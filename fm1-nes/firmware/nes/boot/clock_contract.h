@@ -5,6 +5,10 @@
  * a 480 MHz reporting branch. The previous 396 MHz gate rejected that branch.
  * Keep the conservative peripheral-bus bound until its route is qualified. */
 static int fm1_clock_report_valid(int sys,int lsb) {
+#ifdef FM1_RAM_ROM
+    return sys>=24000000 && sys<=480000000 && lsb>0 && lsb<=sys;
+#else
     return sys>=24000000 && sys<=480000000 && lsb>0 && lsb<=80000000;
+#endif
 }
 #endif

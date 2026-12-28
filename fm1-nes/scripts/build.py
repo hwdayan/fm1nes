@@ -40,6 +40,7 @@ def main():
     p.add_argument('--out',type=Path,help='Firmware output directory (default build/firmware)')
     p.add_argument('--usb-audio',action='store_true',help='Optional MDX-derived UAC1 stereo duplex plus CDC profile')
     p.add_argument('--ram-rom',action='store_true',help='Enable 64 KiB SRAM dynamic iNES ROM loader over CDC (zero flash writes)')
+    p.add_argument('--lcd-rgb565',action='store_true',help='Keep standard 16-bit RGB565 LCD mode (compatible with both real FM-1 and fm1-emu)')
     p.add_argument('--package',type=Path,help='Create a fresh app-only .fm1app after a passed static audit; no device I/O')
     a=p.parse_args();check(CORE,CORE_PIN);check(SDK,SDK_PIN)
     if a.target=='host':
@@ -64,7 +65,8 @@ def main():
     flags=['--controller','0','--peripheral-tests','--lcd-stock-fill','--lcd-stock-dma',
            '--lcd-stock-sequence','--nes-player','--keyscan-dma2','--nes-input-recovery',
            '--keyscan-irq','--keyscan-paced','--nes-audio-priority','--nes-live-fx','--nes-channel-fx',
-           '--nes-render-skip','--lcd-async','--lcd-spi30','--lcd-rgb444','--lcd-direct','--nes-tiles','--nes-volume']
+           '--nes-render-skip','--lcd-async','--lcd-spi30','--nes-tiles','--nes-volume']
+    if not a.lcd_rgb565:flags+=['--lcd-rgb444','--lcd-direct']
     if a.usb_audio:flags+=['--usb-audio']
     if a.ram_rom:flags+=['--ram-rom']
     output=(a.out or ROOT/('build/firmware-audio' if a.usb_audio else 'build/firmware')).resolve()

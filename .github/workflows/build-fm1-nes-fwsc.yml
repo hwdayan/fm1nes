@@ -11,6 +11,14 @@ on:
         options:
           - cdc-only
           - usb-audio
+      lcd_mode:
+        description: "LCD pixel format (rgb565 works on BOTH real FM-1 and fm1-emu; rgb444 is faster on real FM-1)"
+        required: true
+        default: "rgb565"
+        type: choice
+        options:
+          - rgb565
+          - rgb444
       product_id:
         description: "FM-1 .fwsc product identifier"
         required: true
@@ -63,7 +71,10 @@ jobs:
           ulimit -n 8192 || true
           EXTRA_FLAGS=""
           if [ "${{ inputs.profile }}" = "usb-audio" ]; then
-            EXTRA_FLAGS="--usb-audio"
+            EXTRA_FLAGS="$EXTRA_FLAGS --usb-audio"
+          fi
+          if [ "${{ inputs.lcd_mode }}" = "rgb565" ]; then
+            EXTRA_FLAGS="$EXTRA_FLAGS --lcd-rgb565"
           fi
           python3 scripts/build.py firmware --diagnostic --ram-rom $EXTRA_FLAGS --out build/firmware-ramrom
 

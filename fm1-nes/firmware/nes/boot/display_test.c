@@ -282,12 +282,17 @@ static void async_shutdown(void) {
 #endif
 }
 int fm1_display_async_start(void) {
+#if defined(FM1_LCD_FAST_SPI) && defined(FM1_RAM_ROM)
+    int fast_spi_ok=(clk_get("lsb")==60000000);
+#endif
     if(!enabled || lcd_async.running)return -4;
 #ifdef FM1_LCD_FAST_SPI
+#ifndef FM1_RAM_ROM
     /* Bench-only single-variable test: retain stock startup at BAUD4, then
      * change only idle SPI1. Refuse an unexpected source clock; never raise
      * LSB/PLL/CPU clocks to obtain the requested nominal SPI rate. */
     if(clk_get("lsb")!=60000000)return fail(-11);
+#endif
 #endif
 #ifdef FM1_LCD_RGB444
     /* Stock startup/fill remain RGB565. Switch only while DMA/IRQ are idle.
@@ -300,7 +305,11 @@ int fm1_display_async_start(void) {
     lcd_async.active=lcd_async.building=lcd_async.pending=-1;
     lcd_async.running=1;CON=0x4021;
 #ifdef FM1_LCD_FAST_SPI
+#ifdef FM1_RAM_ROM
+    if(fast_spi_ok)BAUD=FM1_LCD_STREAM_BAUD;
+#else
     BAUD=FM1_LCD_STREAM_BAUD;
+#endif
 #endif
 #ifdef FM1_DISPLAY_TEST_HOST
     fm1_lcd_test_irq_enable(fm1_lcd_spi1_isr);

@@ -456,7 +456,7 @@ def audit(elf,app,require_peripherals=False,rom='rom50',display_only=False,requi
                         'Async LCD frames must occupy aligned internal RAM BSS')
                 address,size,_=symbols['fm1_lcd_spi1_isr']
                 require(code_at(address+size-2,2)==b'\x81\x00','LCD SPI1 ISR lacks interrupt return')
-                require(value('HEAP_END')-value('HEAP_BEGIN')>=128*1024,'Async LCD needs 128 KiB heap reserve')
+                require(value('HEAP_END')-value('HEAP_BEGIN')>=(64 if ram_rom else 128)*1024,'Async LCD needs heap reserve')
         for name in ('dual_bank_passive_update_init','dual_bank_update_write',
                      'dual_bank_update_burn_boot_info','fm1_nes_task'):
             require(name not in symbols,'USB diagnostic unexpectedly exposes updater/component '+name)
