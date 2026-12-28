@@ -5,6 +5,7 @@
 #include "system/task.h"
 #include "os/os_api.h"
 #include "system/sys_time.h"
+#include "asm/wdt.h"
 #include "usb/device/cdc.h"
 #include "usb/usb_config.h"
 #include "boot_trace.h"
@@ -65,7 +66,9 @@ static void fm1_usb_task(void *arg) {
     fm1_usb_stage=3;
     for(;;) {
         uint32_t now=timer_get_ms();
+        unsigned rx_rounds=0;
         ++fm1_usb_heartbeat;
+        wdt_clear();
         if(generation!=fm1_cdc_generation || !fm1_cdc_ready(FM1_USB_CONTROLLER)) {
 #ifdef FM1_PERIPHERAL_TESTS
             fm1_peripheral_session_cancel();
@@ -80,14 +83,15 @@ static void fm1_usb_task(void *arg) {
 #endif
                 reply(NULL,"ERR RX_OR_UBOOT_ABORTED\n");
             }
-            n=cdc_read_data(FM1_USB_CONTROLLER,rx,sizeof(rx));
-            if(generation!=fm1_usb_rx_generation()) {
-                generation=fm1_usb_rx_generation();fm1_diag_reset(&protocol);tx_r=tx_w=0;
+            while(rx_rounds++<16u && (n=cdc_read_data(FM1_USB_CONTROLLER,rx,sizeof(rx)))>0) {
+                if(generation!=fm1_usb_rx_generation()) {
+                    generation=fm1_usb_rx_generation();fm1_diag_reset(&protocol);tx_r=tx_w=0;
 #ifdef FM1_PERIPHERAL_TESTS
-                fm1_peripheral_session_cancel();
+                    fm1_peripheral_session_cancel();
 #endif
+                }
+                fm1_diag_feed(&protocol,rx,n,now,reply,NULL);
             }
-            if(n)fm1_diag_feed(&protocol,rx,n,now,reply,NULL);
 #if defined(FM1_USB_AUDIO) && defined(FM1_NES_PLAYER)
             if(protocol.mic_requested) {
                 unsigned request=protocol.mic_requested;char status[160];protocol.mic_requested=0;

@@ -8,6 +8,7 @@
   'use strict';
 
   const MAX_CHUNK_BYTES = 128;
+  const USB_WRITE_SLICE = 60;
 
   class Fm1SerialClient {
     constructor(handlers) {
@@ -45,7 +46,7 @@
       this._readLoop();
       // Auto-probe firmware identity safely via HELLO
       try {
-        await this.sendCommand('HELLO', 1500);
+        await this.sendCommand('HELLO', 1500, (l) => l.startsWith('FM1DIAG/1'));
       } catch (e) {
         this.onLog('WARN', '未收到 HELLO 回應（若剛插上線請手動再點一次 HELLO）');
       }
@@ -89,7 +90,10 @@
 
     _handleLine(line) {
       if (!line) return;
-      this.onLog('RX', line);
+      // Avoid flooding DOM with hundreds of OK ROMDATA lines during upload
+      if (!line.startsWith('OK ROMDATA ') && !line.startsWith('OK DATA ')) {
+        this.onLog('RX', line);
+      }
 
       if (line.startsWith('FM1DIAG/1')) {
         if (line.includes('RAM-ROM=READY')) {
@@ -103,13 +107,17 @@
 
       // Skip periodic heartbeat comments when waiting for command replies
       if (line.startsWith('# ')) return;
-      if (this.pendingResolvers.length > 0) {
-        const resolver = this.pendingResolvers.shift();
-        resolver(line);
+      for (let i = 0; i < this.pendingResolvers.length; i++) {
+        const entry = this.pendingResolvers[i];
+        if (!entry.matcher || entry.matcher(line)) {
+          this.pendingResolvers.splice(i, 1);
+          entry.resolve(line);
+          return;
+        }
       }
     }
 
-    async sendCommand(cmd, timeoutMs = 2000) {
+    async sendCommand(cmd, timeoutMs = 3000, matcher = null, quiet = false) {
       if (!this.connected || !this.writer) {
         throw new Error('尚未連接 FM-1');
       }
@@ -119,22 +127,29 @@
         throw new Error('安全鎖定：本網頁禁止傳送 COMMIT 或 UBOOT CONFIRM');
       }
 
-      this.onLog('TX', trimmed);
+      if (!quiet) this.onLog('TX', trimmed);
       const replyPromise = new Promise((resolve, reject) => {
-        const timer = setTimeout(() => {
-          const idx = this.pendingResolvers.indexOf(onLine);
-          if (idx >= 0) this.pendingResolvers.splice(idx, 1);
-          reject(new Error(`指令逾時：${trimmed}`));
-        }, timeoutMs);
-        const onLine = (line) => {
-          clearTimeout(timer);
-          resolve(line);
+        const entry = {
+          matcher,
+          resolve: (line) => {
+            clearTimeout(timer);
+            resolve(line);
+          }
         };
-        this.pendingResolvers.push(onLine);
+        const timer = setTimeout(() => {
+          const idx = this.pendingResolvers.indexOf(entry);
+          if (idx >= 0) this.pendingResolvers.splice(idx, 1);
+          reject(new Error(`指令逾時：${trimmed.slice(0, 32)}`));
+        }, timeoutMs);
+        this.pendingResolvers.push(entry);
       });
 
-      // Strictly LF-only ('\n')
-      await this.writer.write(this.encoder.encode(trimmed + '\n'));
+      // Strictly LF-only ('\n'), written in <=60-byte USB Bulk OUT slices to avoid
+      // macOS CDC packet coalescing / ZLP stalls on WL82 64-byte endpoint.
+      const payload = this.encoder.encode(trimmed + '\n');
+      for (let pos = 0; pos < payload.length; pos += USB_WRITE_SLICE) {
+        await this.writer.write(payload.subarray(pos, Math.min(pos + USB_WRITE_SLICE, payload.length)));
+      }
       return replyPromise;
     }
 
@@ -143,35 +158,59 @@
       const total = bytes.length;
       const crcHex = global.FM1Ines.hex32(global.FM1Ines.crc32(bytes));
       const lenHex = global.FM1Ines.hex32(total);
+      const isOkOrErr = (prefix) => (line) => line.startsWith(prefix) || line.startsWith('ERR ');
 
-      // Stop running NES first and wait for worker to become idle (busy=0)
+      // 1. Always stop running NES first so CPU is 100% idle and USB CDC is clean
       try {
-        await this.sendCommand('TEST STOP', 1500);
+        await this.sendCommand('TEST STOP', 2000, isOkOrErr('OK TEST'));
       } catch (_) {}
 
-      const isRamRom = this.mode === 'RAM-ROM';
-      if (isRamRom) {
-        for (let attempt = 0; attempt < 15; attempt++) {
-          await new Promise((r) => setTimeout(r, 120));
+      for (let attempt = 0; attempt < 20; attempt++) {
+        await new Promise((r) => setTimeout(r, 120));
+        try {
+          const st = await this.sendCommand('TEST STATUS', 1500, (l) => l.startsWith('TEST STATUS '));
+          if (st.includes('busy=0')) break;
+        } catch (_) {
+          break;
+        }
+      }
+      // Flush any remaining queued peripheral event lines
+      await new Promise((r) => setTimeout(r, 250));
+
+      // 2. Always verify firmware capability via HELLO before deciding mode
+      if (this.mode !== 'RAM-ROM') {
+        for (let attempt = 0; attempt < 3; attempt++) {
           try {
-            const st = await this.sendCommand('TEST STATUS', 1000);
-            if (st.includes('busy=0')) break;
-          } catch (_) {
+            await this.sendCommand('HELLO', 2000, (l) => l.startsWith('FM1DIAG/1'));
             break;
+          } catch (_) {
+            await new Promise((r) => setTimeout(r, 200));
           }
         }
       }
+
+      const isRamRom = this.mode === 'RAM-ROM';
+      if (!isRamRom) {
+        this.onLog('WARN', '目前裝置未回報 RAM-ROM=READY，將執行安全驗證傳輸 (VERIFY-ONLY)');
+      } else {
+        this.onLog('SYS', `開始寫入 FM-1 64 KiB RAM 槽位（${total.toLocaleString()} bytes，CRC=0x${crcHex}）...`);
+      }
+
       const beginCmd = isRamRom
         ? `ROMBEGIN ${lenHex} ${crcHex}`
         : `BEGIN ${lenHex} ${crcHex}`;
       const dataPrefix = isRamRom ? 'ROMDATA' : 'DATA';
       const endCmd = isRamRom ? 'ROMEND' : 'END';
+      const beginOk = isRamRom ? 'OK ROMBEGIN' : 'OK BEGIN';
+      const dataOk = isRamRom ? 'OK ROMDATA ' : 'OK DATA ';
+      const endOk = isRamRom ? 'OK ROMEND' : 'OK VERIFIED';
 
-      const beginResp = await this.sendCommand(beginCmd, 2500);
+      const beginResp = await this.sendCommand(beginCmd, 3000, isOkOrErr(beginOk));
       if (!beginResp.startsWith('OK ')) {
         throw new Error(`裝置拒絕開始傳輸：${beginResp}`);
       }
 
+      let chunkIdx = 0;
       for (let off = 0; off < total; off += MAX_CHUNK_BYTES) {
         const end = Math.min(off + MAX_CHUNK_BYTES, total);
         let hex = '';
@@ -179,20 +218,24 @@
           hex += bytes[i].toString(16).padStart(2, '0');
         }
         const cmd = `${dataPrefix} ${global.FM1Ines.hex32(off)} ${hex}`;
-        const resp = await this.sendCommand(cmd, 2500);
+        const resp = await this.sendCommand(cmd, 5000, isOkOrErr(dataOk), true);
         if (!resp.startsWith('OK ')) {
           throw new Error(`傳輸中斷於 0x${global.FM1Ines.hex32(off)}：${resp}`);
+        }
+        chunkIdx++;
+        if (chunkIdx % 64 === 0 || end === total) {
+          this.onLog('INFO', `已寫入 ${end.toLocaleString()} / ${total.toLocaleString()} bytes`);
         }
         if (onProgress) onProgress(end, total);
       }
 
-      const endResp = await this.sendCommand(endCmd, 3000);
+      const endResp = await this.sendCommand(endCmd, 4000, isOkOrErr(endOk));
       if (!endResp.startsWith('OK ')) {
         throw new Error(`CRC 校驗失敗：${endResp}`);
       }
 
       if (isRamRom) {
-        await this.sendCommand('TEST NES', 2500);
+        await this.sendCommand('TEST NES', 3000, isOkOrErr('OK TEST'));
       }
       return { mode: this.mode, reply: endResp };
     }

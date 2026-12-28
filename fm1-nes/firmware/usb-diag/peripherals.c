@@ -917,7 +917,7 @@ static void fm1_peripheral_task(void *unused) {
         unsigned flags,mode,epoch,session;int rc=0;uint32_t start,last;char line[128];
         flags=take(&control_lock);mode=control.request;control.request=0;epoch=control.request_epoch;session=control.session;
         release(&control_lock,flags);
-        if(!mode){os_time_dly(1);continue;}
+        if(!mode){wdt_clear();os_time_dly(1);continue;}
         snprintf(line,sizeof(line),"TEST START mode=%u sys=%d lsb=%d\n",mode,clk_get("sys"),clk_get("lsb"));event(line);
         start=last=timer_get_ms();
         if(cancelled(epoch,session))rc=-10;
