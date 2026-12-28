@@ -186,7 +186,7 @@ def main():
         target=out/('fm1-'+name);target.write_text(transform(original.read_text(encoding='utf-8')),encoding='utf-8')
         sources.append(target);overlays[str(original)]=hashlib.sha256(original.read_bytes()).hexdigest()
     clang=tool_bin('clang')
-    linker=tool_bin('pi32v2-lto-wrapper','pi32v2-ld','ld')
+    linker=tool_bin('pi32v2-lto-wrapper','lto-wrapper','pi32v2-ld','ld')
     objcopy=tool_bin('llvm-objcopy','objcopy')
     nm=tool_bin('llvm-nm','nm')
     objdump=tool_bin('llvm-objdump','objdump')

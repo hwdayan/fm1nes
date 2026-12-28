@@ -49,7 +49,7 @@ def main():
             run(['cmake','--build',folder,'--config','Release','--parallel','4'])
             run(['ctest','--test-dir',folder,'-C','Release','--output-on-failure'])
         return
-    for names in (('clang',),('pi32v2-lto-wrapper','pi32v2-ld','ld'),('llvm-objcopy','objcopy'),('llvm-nm','nm'),('llvm-objdump','objdump')):
+    for names in (('clang',),('pi32v2-lto-wrapper','lto-wrapper','pi32v2-ld','ld'),('llvm-objcopy','objcopy'),('llvm-nm','nm'),('llvm-objdump','objdump')):
         try:tool_bin(*names)
         except FileNotFoundError as exc:raise SystemExit(str(exc))
     try:rom,digest=resolve_rom(a.rom,a.rom_sha256,a.diagnostic)
