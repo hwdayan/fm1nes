@@ -7,8 +7,8 @@
 (function (global) {
   'use strict';
 
-  const MAX_CHUNK_BYTES = 128;
-  const USB_WRITE_SLICE = 60;
+  // 20 raw bytes -> "ROMDATA 00000000 <40 hex>\n" = 58 bytes total (< 64B single USB Bulk OUT packet, no ZLP/split)
+  const MAX_CHUNK_BYTES = 20;
 
   class Fm1SerialClient {
     constructor(handlers) {
@@ -144,12 +144,9 @@
         this.pendingResolvers.push(entry);
       });
 
-      // Strictly LF-only ('\n'), written in <=60-byte USB Bulk OUT slices to avoid
-      // macOS CDC packet coalescing / ZLP stalls on WL82 64-byte endpoint.
+      // Strictly LF-only ('\n') in a single <=60-byte USB packet (no multi-packet burst race)
       const payload = this.encoder.encode(trimmed + '\n');
-      for (let pos = 0; pos < payload.length; pos += USB_WRITE_SLICE) {
-        await this.writer.write(payload.subarray(pos, Math.min(pos + USB_WRITE_SLICE, payload.length)));
-      }
+      await this.writer.write(payload);
       return replyPromise;
     }
 
@@ -218,12 +215,26 @@
           hex += bytes[i].toString(16).padStart(2, '0');
         }
         const cmd = `${dataPrefix} ${global.FM1Ines.hex32(off)} ${hex}`;
-        const resp = await this.sendCommand(cmd, 5000, isOkOrErr(dataOk), true);
+        let resp;
+        try {
+          resp = await this.sendCommand(cmd, 4000, isOkOrErr(dataOk), true);
+        } catch (err) {
+          // Probe device state so we immediately see if FM-1 is alive or dropped a byte
+          this.onLog('WARN', `在 0x${global.FM1Ines.hex32(off)} 逾時，正在查詢 FM-1 狀態...`);
+          try {
+            await this.writer.write(this.encoder.encode('\n'));
+            await new Promise((r) => setTimeout(r, 80));
+            await this.sendCommand('ROMSTATUS', 1500, (l) => l.startsWith('ROMSTATUS'));
+          } catch (_) {
+            this.onLog('ERR', '裝置無回應（USB CDC 可能已斷線或重開）');
+          }
+          throw err;
+        }
         if (!resp.startsWith('OK ')) {
           throw new Error(`傳輸中斷於 0x${global.FM1Ines.hex32(off)}：${resp}`);
         }
         chunkIdx++;
-        if (chunkIdx % 64 === 0 || end === total) {
+        if (chunkIdx % 128 === 0 || end === total) {
           this.onLog('INFO', `已寫入 ${end.toLocaleString()} / ${total.toLocaleString()} bytes`);
         }
         if (onProgress) onProgress(end, total);
