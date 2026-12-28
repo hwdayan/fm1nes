@@ -82,15 +82,48 @@ jobs:
         run: |
           git clone --depth 1 https://github.com/joakimeriksson/fm1-emu.git /tmp/fm1-emu
           cargo build --release --manifest-path /tmp/fm1-emu/Cargo.toml -p fm1-emu
-          mkdir -p fm1-nes/build/firmware-ramrom/emu-work
+          mkdir -p fm1-nes/build/firmware-ramrom/emu-work/work
           cd fm1-nes/build/firmware-ramrom/emu-work
-          FM1_LCD_TRACE=1 /tmp/fm1-emu/target/release/fm1-emu \
-            --fwsc ../fm1-nes-ramrom.fwsc \
-            --ms 2000 \
-            --snap 500,1000,1500,2000 \
-            --wav emu-audio.wav 2>&1 | tee emu.log || true
-          echo "=== emu.log tail ==="
-          tail -n 60 emu.log
+          python3 - <<'PY'
+          import re, struct, subprocess
+          from pathlib import Path
+          syms = {}
+          for line in Path("../symbols.txt").read_text().splitlines():
+              parts = line.split()
+              if len(parts) >= 4:
+                  syms[parts[3]] = (int(parts[0], 16), int(parts[1], 16))
+          for name in ("fm1_boot_trace", "fm1_usb_stage", "fm1_usb_error", "fm1_display_stage",
+                       "fm1_display_error", "fm1_display_sys_hz", "fm1_display_lsb_hz",
+                       "control", "nes_failure", "ram_rom_buf"):
+              if name in syms:
+                  print(f"SYM {name}: addr=0x{syms[name][0]:08x} size={syms[name][1]}")
+          cmd = [
+              "/tmp/fm1-emu/target/release/fm1-emu",
+              "--fwsc", "../fm1-nes-ramrom.fwsc",
+              "--ms", "2000",
+              "--snap", "500,1000,1500,2000",
+              "--wav", "emu-audio.wav",
+          ]
+          if "control" in syms:
+              addr, sz = syms["control"]
+              cmd += ["--dump", f"0x{addr:x}", str((sz + 3) // 4)]
+          res = subprocess.run(cmd, env={**__import__("os").environ, "FM1_LCD_TRACE": "1"},
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+          Path("emu.log").write_text(res.stdout, encoding="utf-8")
+          # Print non-dump summary and decode ASCII strings from dumped control struct
+          raw_bytes = bytearray()
+          for line in res.stdout.splitlines():
+              m = re.match(r"^\s*0x[0-9a-fA-F]+:\s+([0-9a-fA-F ]+)$", line)
+              if m:
+                  for w in m.group(1).split():
+                      raw_bytes += struct.pack("<I", int(w, 16))
+              else:
+                  print(line)
+          if raw_bytes:
+              print("=== DECODED control.events STRINGS ===")
+              for s in re.findall(rb"[ -~]{4,127}", bytes(raw_bytes)):
+                  print(" ", s.decode("ascii", "replace"))
+          PY
           ls -la work/ || true
 
       - name: Upload firmware artifacts (.fwsc + audit report + emu snapshots)
