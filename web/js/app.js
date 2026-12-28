@@ -266,7 +266,7 @@
       $('btnSerialDisconnect').classList.toggle('hidden', !connected);
       document.querySelectorAll('.drawer-links button[data-cmd]').forEach((b) => { b.disabled = !connected; });
       if (connected) {
-        setDockMsg('✅ 已連上 FM-1！點右邊綠色按鈕把遊戲傳進去吧 🎮', 'ok');
+        setDockMsg('🔍 正在確認 FM-1 專用韌體...');
       } else {
         setDockMsg('接上 USB 線點「連接 FM-1」，傳完就能拔線帶著玩！');
       }
@@ -274,14 +274,17 @@
     },
     onCapability(mode) {
       if (mode === 'RAM-ROM') {
-        setDockMsg('✅ 已連上 FM-1！點右邊按鈕把遊戲送進去開玩 🎮', 'ok');
+        setDockMsg('✅ 已確認紅白機專用韌體！點右邊按鈕送進 FM-1 開玩 🎮', 'ok');
+      } else if (mode === 'VERIFY-ONLY' || mode === 'UNSUPPORTED') {
+        setDockMsg('🛡️ 這台裝置還沒裝「紅白機專用韌體」喔！已自動鎖定傳送以保護原機，請先用 M-Flasher 備份並刷入專用 .fwsc。', 'err');
       }
       updateTransferButton();
     }
   });
 
   function updateTransferButton() {
-    const ready = serialClient.connected && currentRomBytes && currentReport && currentReport.fm1Compatible;
+    const ready = serialClient.connected && serialClient.mode === 'RAM-ROM' &&
+      currentRomBytes && currentReport && currentReport.fm1Compatible;
     $('btnTransferRom').disabled = !ready;
   }
 
