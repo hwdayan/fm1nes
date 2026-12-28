@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FM-1 NES Web Workbench — 驗證・模擬試玩・安全 RAM 載入原型</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">FM-1</div>
+      <div>
+        <h1>M-VAVE FM-1 NES Web Workbench <span class="tag">原型 v0.1</span></h1>
+        <p class="subtitle">純瀏覽器端處理 ・ 零 Flash 寫入設計 ・ 先模擬驗證再上實機</p>
+      </div>
+    </div>
+    <div class="safety-pills">
+      <span class="pill pill-safe" title="你的 .nes 檔只在瀏覽器記憶體中處理，絕不上傳伺服器">🔒 純本機處理</span>
+      <span class="pill pill-safe" title="傳輸協定鎖死不送 COMMIT，僅設計寫入 RAM 槽位">🛡️ 零 Flash 寫入</span>
+      <span class="pill pill-info" id="browserApiBadge">檢查 WebSerial...</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Left Column: ROM Loader + Validator + Live NES Emulator -->
+    <section class="col-main">
+      <!-- Step 1: ROM Loader & Validator -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="step-num">STEP 1</span>
+            <h2>載入 <code>.nes</code> 卡帶並執行 FM-1 嚴格驗證</h2>
+          </div>
+          <button class="btn btn-secondary" id="btnLoadDiag" type="button">
+            🧪 載入內建診斷卡帶（Diagnostic ROM）
+          </button>
+        </div>
+
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="拖放或點擊選擇 .nes 檔案">
+          <input type="file" id="fileInput" accept=".nes,application/octet-stream" hidden />
+          <div class="dropzone-icon">🎮</div>
+          <div class="dropzone-text">
+            <strong>拖放你的 <code>.nes</code> 檔案到這裡</strong>，或點擊選擇檔案
+          </div>
+          <div class="dropzone-hint">
+            依據 <code>Keitark/fm1-nes</code> 規則檢查：iNES 1.0 ・ Mapper 0 (NROM) / Mapper 3 (CNROM) ・ 最大 64 KiB
+          </div>
+        </div>
+
+        <div id="validationBox" class="validation-box hidden">
+          <div class="validation-banner" id="validationBanner"></div>
+
+          <div class="meta-grid" id="romMetaGrid"></div>
+
+          <div id="dirtyHeaderBar" class="notice-bar notice-warn hidden">
+            <div>
+              <strong id="dirtyHeaderTitle">偵測到可安全標準化的標頭</strong>
+              <p id="dirtyHeaderDetail"></p>
+            </div>
+            <button class="btn btn-warn btn-sm" id="btnCleanHeader" type="button">
+              ✨ 轉換記憶體副本為標準 iNES 1.0
+            </button>
+          </div>
+
+          <ul class="check-list" id="checkList"></ul>
+        </div>
+      </div>
+
+      <!-- Step 2: Live Browser NES Emulator + FM-1 27-Key Visualizer -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="step-num">STEP 2</span>
+            <h2>網頁即時模擬試玩（上實機前先測畫面、聲音與鍵位）</h2>
+          </div>
+          <div class="emu-controls">
+            <button class="btn btn-primary btn-sm" id="btnEmuToggle" type="button" disabled>▶ 開始試玩</button>
+            <button class="btn btn-secondary btn-sm" id="btnEmuReset" type="button" disabled>↺ 重置</button>
+            <button class="btn btn-secondary btn-sm" id="btnCropToggle" type="button" title="切換完整 NES 256×240 或 FM-1 實機 240×240 視窗">
+              🖥 螢幕：FM-1 240×240
+            </button>
+          </div>
+        </div>
+
+        <div class="emu-stage">
+          <div class="screen-bezel">
+            <div class="screen-top-label">
+              <span id="screenModeLabel">FM-1 LCD 預覽 (240×240 居中裁切)</span>
+              <span id="emuFpsLabel">IDLE</span>
+            </div>
+            <div class="canvas-wrap crop-240" id="canvasWrap">
+              <canvas id="nesCanvas" width="256" height="240"></canvas>
+              <div class="canvas-overlay" id="canvasOverlay">
+                請先在上方載入 <code>.nes</code> 檔，或點擊「載入內建診斷卡帶」
+              </div>
+            </div>
+            <div class="audio-bar">
+              <button class="btn btn-ghost btn-sm" id="btnMute" type="button">🔊 音效：開啟</button>
+              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="音量" />
+              <span class="hint-inline">電腦鍵盤：方向鍵 / WASD・Z=A・X=B・Shift=Select・Enter=Start</span>
+            </div>
+          </div>
+
+          <div class="fm1-keyboard-panel">
+            <div class="kb-header">
+              <strong>M-VAVE FM-1 實體 27 鍵對應圖（可直接滑鼠點擊或按鍵盤連動）</strong>
+              <span class="kb-sub">對照 <code>fm1_stock_keys.c</code>：最低音 F 到最高音 G</span>
+            </div>
+            <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27 鍵互動鍵盤"></div>
+            <div class="keymap-legend">
+              <span><kbd>最低 F</kbd> ◀ 左</span>
+              <span><kbd>第一 G</kbd> ▼ 下</span>
+              <span><kbd>第一 G#</kbd> ▲ 上</span>
+              <span><kbd>第一 A</kbd> ▶ 右</span>
+              <span><kbd>第一 A#</kbd> Select</span>
+              <span><kbd>第一 C#</kbd> Start</span>
+              <span><kbd>最高 F</kbd> B</span>
+              <span><kbd>最高 G</kbd> A</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: WebSerial + Safety & fm1-emu Guide -->
+    <aside class="col-side">
+      <!-- Step 3: WebSerial RAM Uploader -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <span class="step-num">STEP 3</span>
+            <h2>FM-1 USB 連線與安全傳檔</h2>
+          </div>
+          <span class="status-dot" id="serialDot">未連線</span>
+        </div>
+
+        <p class="card-desc">
+          遵循 <code>firmware/usb-diag/protocol.c</code> 的 <strong>LF-only</strong> 協定與 CRC-32 校驗。
+          本網頁<strong>刻意鎖死不傳送 <code>COMMIT</code> 與 <code>UBOOT CONFIRM</code></strong>，確保零誤寫 Flash 風險。
+        </p>
+
+        <div class="btn-row">
+          <button class="btn btn-primary" id="btnSerialConnect" type="button">🔌 連接 FM-1 (WebSerial)</button>
+          <button class="btn btn-secondary" id="btnSerialDisconnect" type="button" disabled>中斷連線</button>
+        </div>
+
+        <div class="device-cap-box" id="deviceCapBox">
+          尚未偵測裝置。連線後請點 <code>HELLO</code> 辨識韌體模式（<code>VERIFY-ONLY</code> 驗證模式 或 <code>RAM-ROM</code> 動態載入模式）。
+        </div>
+
+        <div class="quick-cmds">
+          <button class="btn btn-ghost btn-xs" data-cmd="HELLO" disabled>HELLO</button>
+          <button class="btn btn-ghost btn-xs" data-cmd="STATUS" disabled>STATUS</button>
+          <button class="btn btn-ghost btn-xs" data-cmd="TEST STATUS" disabled>TEST STATUS</button>
+          <button class="btn btn-ghost btn-xs" data-cmd="TEST STOP" disabled>TEST STOP</button>
+          <button class="btn btn-ghost btn-xs" data-cmd="TEST NES" disabled>TEST NES</button>
+          <button class="btn btn-ghost btn-xs" data-cmd="ABORT" disabled>ABORT</button>
+        </div>
+
+        <div class="upload-actions">
+          <button class="btn btn-accent" id="btnTransferRom" type="button" disabled>
+            🚀 傳輸 ROM 到 FM-1（安全 CRC 校驗）
+          </button>
+          <div class="progress-wrap hidden" id="progressWrap">
+            <div class="progress-bar" id="progressBar"></div>
+          </div>
+          <div class="progress-text" id="progressText"></div>
+        </div>
+
+        <div class="terminal-wrap">
+          <div class="terminal-bar">
+            <span>USB CDC 終端紀錄（LF-only）</span>
+            <button class="btn-link" id="btnClearLog" type="button">清除</button>
+          </div>
+          <pre class="terminal" id="serialLog"></pre>
+        </div>
+      </div>
+
+      <!-- Step 4: Anti-Brick 4-Layer Checklist & fm1-emu Integration -->
+      <div class="card card-safety">
+        <div class="card-header">
+          <div>
+            <span class="step-num">STEP 4</span>
+            <h2>防變磚 4 層護欄 &amp; <code>fm1-emu</code> 模擬連動</h2>
+          </div>
+        </div>
+
+        <div class="fm1-emu-callout">
+          <strong>先在 <code>fm1-emu</code> 跑真正的 FM-1 韌體（.fwsc）！</strong>
+          <p>
+            本頁 Step 2 模擬的是 <code>.nes</code> 遊戲本身；當我們後續透過 GitHub Actions 雲端編譯出改版 FM-1 韌體（<code>.fwsc</code>）後，
+            請先拖進 WebAssembly 版 <strong>FM-1 硬體模擬器</strong> 驗證開機與螢幕，確認完全不會當機再刷進實機：
+          </p>
+          <div class="btn-row">
+            <a class="btn btn-secondary btn-sm" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">
+              🌐 開啟 fm1-emu 線上模擬器 ↗
+            </a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener">
+              💾 M-Flasher 備份工具 ↗
+            </a>
+            <a class="btn btn-ghost btn-sm" href="https://github.com/jvitkauskas/m-bootloader" target="_blank" rel="noopener">
+              🛟 m-bootloader 救援底層 ↗
+            </a>
+          </div>
+        </div>
+
+        <div class="checklist-title">上實機前強制安全檢核（進度自動記憶於本機）：</div>
+        <div class="safety-checklist" id="safetyChecklist">
+          <label class="chk-item">
+            <input type="checkbox" data-chk="backup" />
+            <span><strong>1. 原廠 Flash 完整備份：</strong>已用 <code>M-Flasher</code> 備份整顆 1 MiB Flash（含 <code>.bin</code> 與驗證檔）並妥善保存。</span>
+          </label>
+          <label class="chk-item">
+            <input type="checkbox" data-chk="mboot" />
+            <span><strong>2. 安裝 <code>m-bootloader</code>：</strong>已確認開機按住救援組合鍵可進入 <code>m-bootloader</code> 救援選單（免拆機、免下載器）。</span>
+          </label>
+          <label class="chk-item">
+            <input type="checkbox" data-chk="fm1emu" />
+            <span><strong>3. <code>fm1-emu</code> 韌體模擬過關：</strong>雲端編譯產出的 <code>.fwsc</code> 已先在 <code>fm1-emu</code> 確認可開機、螢幕亮起、不崩潰。</span>
+          </label>
+          <label class="chk-item">
+            <input type="checkbox" data-chk="nespreview" />
+            <span><strong>4. 遊戲驗證與試玩過關：</strong><code>.nes</code> 檔已通過 Step 1 嚴格檢查並在 Step 2 確認畫面／聲音正常。</span>
+          </label>
+        </div>
+
+        <div class="cloud-status">
+          <strong>☁️ 雲端編譯進度（Plan A 路線）</strong>
+          <ol>
+            <li class="done">✅ 原型完成：<code>.nes</code> 嚴格驗證 ＋ 網頁模擬試玩 ＋ 27 鍵互動圖 ＋ WebSerial 協定</li>
+            <li class="done">✅ 韌體改版完成：已在 <code>fm1-nes</code> 加入 64 KiB 純 RAM 載入指令（零 Flash 寫入，已通過 C 單元測試）</li>
+            <li class="done">✅ 雲端編譯就緒：已建立 GitHub Actions (<code>build-fm1-nes-fwsc.yml</code>) 與 <code>pack_fwsc.py</code>，推上 GitHub 即可一鍵編出 <code>.fwsc</code> 丟進 <code>fm1-emu</code> 測試！</li>
+          </ol>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <footer class="footer">
+    本工具為開源實驗原型（搭配 <code>Keitark/fm1-nes</code>），不包含任何商業遊戲 ROM 或原廠韌體映像。
+    所有 <code>.nes</code> 檔案均只在你的瀏覽器本機記憶體中執行。
+  </footer>
+
+  <script src="vendor/jsnes.min.js"></script>
+  <script src="js/ines.js"></script>
+  <script src="js/emulator.js"></script>
+  <script src="js/serial.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

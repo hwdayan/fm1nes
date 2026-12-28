@@ -1,0 +1,88 @@
+name: Build FM-1 NES RAM-ROM Firmware (.fwsc)
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: "Firmware profile (cdc-only is recommended for smallest RAM footprint)"
+        required: true
+        default: "cdc-only"
+        type: choice
+        options:
+          - cdc-only
+          - usb-audio
+      product_id:
+        description: "FM-1 .fwsc product identifier"
+        required: true
+        default: "FM-1_900"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build-fwsc:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install build prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xz-utils gcc libc6-i386 lib32stdc++6
+
+      - name: Download JieLi Linux pi32v2 toolchain
+        run: |
+          mkdir -p "$HOME/.jieli"
+          curl -fL --retry 3 https://pkgman.jieliapp.com/s/linux-toolchain | tar -xJ -C "$HOME/.jieli"
+          TC_ROOT="$(ls -d "$HOME/.jieli"/jieli-linux-toolchains-* | sort | tail -1)"
+          echo "Toolchain root: $TC_ROOT"
+          if [ -d "$TC_ROOT/pi32v2/bin" ]; then
+            TC_BIN="$TC_ROOT/pi32v2/bin"
+          else
+            TC_BIN="$(dirname "$(find "$TC_ROOT" -name clang -type f | head -1)")"
+          fi
+          echo "FM1_TOOLCHAIN_DIR=$TC_BIN" >> "$GITHUB_ENV"
+          ls -la "$TC_BIN"
+
+      - name: Fetch pinned AC79 SDK and PeakRacing NES core
+        working-directory: fm1-nes
+        run: |
+          python3 scripts/dependencies.py --fetch
+
+      - name: Run host C unit tests for RAM-ROM loader & fwsc packer
+        working-directory: fm1-nes
+        run: |
+          python3 tests/test_ram_rom_and_fwsc.py
+
+      - name: Build FM-1 NES RAM-ROM firmware (diagnostic default ROM + 64 KiB RAM slot)
+        working-directory: fm1-nes
+        run: |
+          EXTRA_FLAGS=""
+          if [ "${{ inputs.profile }}" = "usb-audio" ]; then
+            EXTRA_FLAGS="--usb-audio"
+          fi
+          python3 scripts/build.py firmware --diagnostic --ram-rom $EXTRA_FLAGS --out build/firmware-ramrom
+
+      - name: Package & round-trip verify .fwsc (for fm1-emu & M-Flasher)
+        working-directory: fm1-nes
+        run: |
+          python3 scripts/pack_fwsc.py \
+            --app build/firmware-ramrom/fm1-usb-diag.app.bin \
+            --sdk .deps/ac79-sdk \
+            --product "${{ inputs.product_id }}" \
+            --out build/firmware-ramrom/fm1-nes-ramrom.fwsc \
+            --verify
+          sha256sum build/firmware-ramrom/fm1-nes-ramrom.fwsc build/firmware-ramrom/fm1-usb-diag.app.bin
+
+      - name: Upload firmware artifacts (.fwsc + audit report)
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-nes-ramrom-${{ inputs.profile }}
+          path: |
+            fm1-nes/build/firmware-ramrom/fm1-nes-ramrom.fwsc
+            fm1-nes/build/firmware-ramrom/fm1-usb-diag.app.bin
+            fm1-nes/build/firmware-ramrom/static-audit.json
+            fm1-nes/build/firmware-ramrom/build-manifest.json
+          retention-days: 30

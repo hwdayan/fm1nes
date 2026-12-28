@@ -1,0 +1,7 @@
+.DS_Store
+__pycache__/
+*.pyc
+fm1-nes/.deps/
+fm1-nes/build/
+fm1-nes/local/
+fm1-nes/dist/
