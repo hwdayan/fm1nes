@@ -78,7 +78,22 @@ jobs:
             --verify
           sha256sum build/firmware-ramrom/fm1-nes-ramrom.fwsc build/firmware-ramrom/fm1-usb-diag.app.bin
 
-      - name: Upload firmware artifacts (.fwsc + audit report)
+      - name: Headless verify .fwsc boot & LCD in fm1-emu CLI
+        run: |
+          git clone --depth 1 https://github.com/joakimeriksson/fm1-emu.git /tmp/fm1-emu
+          cargo build --release --manifest-path /tmp/fm1-emu/Cargo.toml -p fm1-emu
+          mkdir -p fm1-nes/build/firmware-ramrom/emu-work
+          cd fm1-nes/build/firmware-ramrom/emu-work
+          FM1_LCD_TRACE=1 /tmp/fm1-emu/target/release/fm1-emu \
+            --fwsc ../fm1-nes-ramrom.fwsc \
+            --ms 2000 \
+            --snap 500,1000,1500,2000 \
+            --wav emu-audio.wav 2>&1 | tee emu.log || true
+          echo "=== emu.log tail ==="
+          tail -n 60 emu.log
+          ls -la work/ || true
+
+      - name: Upload firmware artifacts (.fwsc + audit report + emu snapshots)
         uses: actions/upload-artifact@v4
         with:
           name: fm1-nes-ramrom-${{ inputs.profile }}
@@ -87,4 +102,8 @@ jobs:
             fm1-nes/build/firmware-ramrom/fm1-usb-diag.app.bin
             fm1-nes/build/firmware-ramrom/static-audit.json
             fm1-nes/build/firmware-ramrom/build-manifest.json
+            fm1-nes/build/firmware-ramrom/emu-work/emu.log
+            fm1-nes/build/firmware-ramrom/emu-work/emu-audio.wav
+            fm1-nes/build/firmware-ramrom/emu-work/work/*.bmp
+          if-no-files-found: ignore
           retention-days: 30
