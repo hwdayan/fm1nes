@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Build fm1-nes-multi (app.bin + felucca-bsp update loader ota.bin + .fwsc package).
+"""Build fm1-nes-multi (app.bin + PeakRacing/nes + felucca-bsp ota.bin + .fwsc package).
 
 Audits:
   - loader.elf lives 100% in SRAM (zero XIP sections, zero XIP calls/branches)
@@ -25,7 +25,7 @@ import lz4blk  # noqa: E402
 APP_XIP = 0x02000120
 LOADER_LOAD = 0x01C0A800
 LOADER_NAME = b"usb_hid_ota.bin"
-DEFAULT_PRODUCT = "FM-1_7500001"
+DEFAULT_PRODUCT = "FM-1_7500002"
 
 
 def run(cmd, capture=False):
@@ -100,23 +100,43 @@ def build_loader(tc: Path, bsp: Path, out: Path) -> Path:
     return ota_path
 
 
-def build_app(tc: Path, bsp: Path, out: Path) -> Path:
+def build_app(tc: Path, bsp: Path, peak_nes: Path, out: Path) -> Path:
     app_dir = out / "app"
     app_dir.mkdir(parents=True, exist_ok=True)
     cc = [tc / "pi32v2/bin/clang", "-target", "pi32v2"]
-    flags = [
+    inc_flags = [
+        f"-I{PROJ / 'src/nes_shim'}",
+        f"-I{peak_nes / 'inc'}",
+        f"-I{bsp / 'chip'}",
+        f"-I{bsp / 'boards/fm1'}",
+        f"-I{PROJ / 'src'}",
+    ]
+    app_flags = [
         "-Os", "-ffunction-sections", "-fno-builtin",
         "-Wall", "-Werror", "-Wno-unused-function",
-        f"-I{bsp / 'chip'}", f"-I{bsp / 'boards/fm1'}", f"-I{PROJ / 'src'}",
+        *inc_flags,
+    ]
+    nes_flags = [
+        "-O2", "-ffunction-sections", "-fno-builtin",
+        "-Wall", "-Wno-unused-function", "-Wno-unused-variable",
+        *inc_flags,
     ]
     run([*cc, "-c", bsp / "chip/crt0.S", "-o", app_dir / "crt0.o"])
     run([*cc, "-c", bsp / "chip/fm1_vec.S", "-o", app_dir / "vec.o"])
     run([*cc, "-c", bsp / "chip/fm1_isr.S", "-o", app_dir / "isr.o"])
-    run([*cc, *flags, "-c", PROJ / "src/main.c", "-o", app_dir / "main.o"])
+    run([*cc, *app_flags, "-c", PROJ / "src/main.c", "-o", app_dir / "main.o"])
+
+    # Compile PeakRacing/nes core (Apache-2.0): CPU + PPU + main loop (APU is our 32-bit nes_apu_jam.h)
+    nes_objs = []
+    for name in ("nes.c", "nes_cpu.c", "nes_ppu.c"):
+        obj = app_dir / (name + ".o")
+        run([*cc, *nes_flags, "-c", peak_nes / "src" / name, "-o", obj])
+        nes_objs.append(obj)
 
     elf = app_dir / "fm1-nes-multi.elf"
     run([tc / "pi32v2/bin/ld", "--gc-sections", "-e", "_start", "-T", PROJ / "app.ld",
-         app_dir / "crt0.o", app_dir / "vec.o", app_dir / "isr.o", app_dir / "main.o", "-o", elf])
+         app_dir / "crt0.o", app_dir / "vec.o", app_dir / "isr.o", app_dir / "main.o", *nes_objs,
+         "-o", elf])
 
     # Audit .ram_text for zero XIP calls/branches
     ram_dis = run([tc / "common/bin/objdump", "-d", "-mcpu=r3", "-mattr=+fprev1", "-j", ".ram_text", elf], capture=True)
@@ -150,7 +170,9 @@ def build_app(tc: Path, bsp: Path, out: Path) -> Path:
 
     app_bin = out / "fm1-nes-multi.bin"
     app_bin.write_bytes(img)
-    print(f"[OK] app: {len(img)} B ({len(img)/1024:.1f} KiB / {fm1pkg_make.APP_SLOT/1024:.1f} KiB), bss_end={hex(bss_end)} (.ram_text audited)")
+    ram_used = bss_end - 0x01C08000
+    print(f"[OK] app: {len(img)} B ({len(img)/1024:.1f} KiB / {fm1pkg_make.APP_SLOT/1024:.1f} KiB), "
+          f"RAM={ram_used/1024:.1f} KiB / 368.0 KiB, bss_end={hex(bss_end)} (.ram_text audited)")
     return app_bin
 
 
@@ -158,7 +180,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--toolchain", type=Path, default=Path(os.environ.get("JIELI_TOOLCHAIN", "/opt/jieli")))
     ap.add_argument("--bsp", type=Path, required=True, help="Path to felucca-bsp checkout")
-    ap.add_argument("--sdk", type=Path, required=True, help="Path to JieLi AC79 SDK checkout (for 3 Apache-2.0 pack blobs)")
+    ap.add_argument("--peak-nes", type=Path, required=True, help="Path to PeakRacing/nes checkout")
+    ap.add_argument("--sdk", type=Path, required=True, help="Path to JieLi AC79 SDK checkout")
     ap.add_argument("--out", type=Path, default=PROJ / "build")
     ap.add_argument("--product", default=DEFAULT_PRODUCT)
     ap.add_argument("--res", type=Path, default=None, help="Optional RES1 cartridge pack to bundle inside .fwsc")
@@ -169,7 +192,7 @@ def main():
     a.out.mkdir(parents=True, exist_ok=True)
 
     ota_bin = build_loader(a.toolchain, a.bsp, a.out)
-    app_bin = build_app(a.toolchain, a.bsp, a.out)
+    app_bin = build_app(a.toolchain, a.bsp, a.peak_nes, a.out)
 
     fm1pkg_make.SDK = a.sdk
     flash = fm1pkg_make.flash_image(app_bin.read_bytes(), fm1pkg_make.KEY)
