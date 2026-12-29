@@ -1,350 +1,525 @@
-/* Cute minimal controller for FM-1 紅白機小玩家 */
-(function (global) {
-  'use strict';
+// SPDX-License-Identifier: MPL-2.0
+// FM-1 紅白機小玩家 — Multi-Game Persistent Flash Cartridge + Live Preview + WebMIDI OTA & V15 Rollback
 
-  const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-  const SLOT_TO_PAD = {
-    14: { label: '◀', btn: 6 },
-    16: { label: '▼', btn: 5 },
-    17: { label: '▲', btn: 4 },
-    18: { label: '▶', btn: 7 },
-    19: { label: 'SEL', btn: 2 },
-    22: { label: 'STA', btn: 3 },
-    38: { label: 'B', btn: 1 },
-    40: { label: 'A', btn: 0 }
+import {
+  CART_MAX_GAMES,
+  CART_MAX_PAYLOAD,
+  sanitizeTitle,
+  calcCartBytes,
+  requestMidiAccess,
+  detectFm1Device,
+  syncCartridgeToFm1,
+  flashFwscOverMidi
+} from "./cartpack.js?v=10";
+
+const $ = (id) => document.getElementById(id);
+
+const state = {
+  games: [],           // { id, title, fileName, bytes, mapper, mapperName, size }
+  nextId: 1,
+  playingId: null,
+  midiAccess: null,
+  device: null,
+  busy: false,
+  crop240: true
+};
+
+const emu = new window.Fm1NesPreview($("nesCanvas"), (fpsText) => {
+  $("emuFpsLabel").textContent = fpsText;
+});
+
+function padCode(name) {
+  const C = window.jsnes && window.jsnes.Controller;
+  if (!C) return 0;
+  const map = {
+    A: C.BUTTON_A, B: C.BUTTON_B, SELECT: C.BUTTON_SELECT, START: C.BUTTON_START,
+    UP: C.BUTTON_UP, DOWN: C.BUTTON_DOWN, LEFT: C.BUTTON_LEFT, RIGHT: C.BUTTON_RIGHT
+  };
+  return map[name] ?? 0;
+}
+
+/* ---- Interactive 27-Key FM-1 Piano Visualizer ---- */
+const NOTE_NAMES = ["F", "F#", "G", "G#", "A", "A#", "B", "C", "C#", "D", "D#", "E"];
+const PAD_KEYS = {
+  0:  { pad: "LEFT",   label: "◀",   cls: "key-dpad" },
+  2:  { pad: "DOWN",   label: "▼",   cls: "key-dpad" },
+  3:  { pad: "UP",     label: "▲",   cls: "key-dpad" },
+  4:  { pad: "RIGHT",  label: "▶",   cls: "key-dpad" },
+  5:  { pad: "SELECT", label: "SEL", cls: "key-sys"  },
+  8:  { pad: "START",  label: "STA", cls: "key-sys"  },
+  24: { pad: "B",      label: "B",   cls: "key-ab"   },
+  26: { pad: "A",      label: "A",   cls: "key-ab"   }
+};
+
+function buildPiano() {
+  const wrap = $("fm1Piano");
+  wrap.innerHTML = "";
+  const whiteRow = document.createElement("div");
+  whiteRow.className = "piano-whites";
+  const blackRow = document.createElement("div");
+  blackRow.className = "piano-blacks";
+
+  let whiteIdx = 0;
+  for (let i = 0; i < 27; i++) {
+    const note = NOTE_NAMES[i % 12];
+    const isBlack = note.includes("#");
+    const padInfo = PAD_KEYS[i];
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = isBlack ? "pkey pkey-black" : "pkey pkey-white";
+    if (padInfo) btn.classList.add("pkey-mapped", padInfo.cls);
+    btn.dataset.keyIdx = String(i);
+    btn.innerHTML = padInfo
+      ? `<span class="pk-badge">${padInfo.label}</span>`
+      : `<span class="pk-note">${note}</span>`;
+
+    if (padInfo) {
+      const press = (e) => {
+        e.preventDefault();
+        btn.classList.add("active");
+        emu.setButton(padCode(padInfo.pad), true);
+      };
+      const release = (e) => {
+        e.preventDefault();
+        btn.classList.remove("active");
+        emu.setButton(padCode(padInfo.pad), false);
+      };
+      btn.addEventListener("pointerdown", press);
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointerleave", release);
+      btn.addEventListener("pointercancel", release);
+    }
+
+    if (isBlack) {
+      btn.style.left = `calc(${(whiteIdx / 16) * 100}% - 2.6%)`;
+      blackRow.appendChild(btn);
+    } else {
+      whiteRow.appendChild(btn);
+      whiteIdx++;
+    }
+  }
+  wrap.appendChild(whiteRow);
+  wrap.appendChild(blackRow);
+}
+
+/* ---- Keyboard Play Bindings ---- */
+const KB_MAP = {
+  ArrowLeft: "LEFT", KeyA: "LEFT",
+  ArrowRight: "RIGHT", KeyD: "RIGHT",
+  ArrowUp: "UP", KeyW: "UP",
+  ArrowDown: "DOWN", KeyS: "DOWN",
+  KeyZ: "A", KeyJ: "A", Space: "A",
+  KeyX: "B", KeyK: "B",
+  Enter: "START",
+  ShiftRight: "SELECT", ShiftLeft: "SELECT", Tab: "SELECT"
+};
+
+window.addEventListener("keydown", (e) => {
+  if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
+  const pad = KB_MAP[e.code];
+  if (!pad || !state.playingId) return;
+  e.preventDefault();
+  emu.setButton(padCode(pad), true);
+});
+
+window.addEventListener("keyup", (e) => {
+  const pad = KB_MAP[e.code];
+  if (!pad) return;
+  emu.setButton(padCode(pad), false);
+});
+
+/* ---- Cartridge Playlist Management ---- */
+function setSyncMsg(msg, kind = "") {
+  const el = $("syncMsg");
+  el.textContent = msg;
+  el.className = "dock-msg" + (kind ? ` msg-${kind}` : "");
+}
+
+function setFwMsg(msg, kind = "") {
+  const el = $("fwMsg");
+  el.textContent = msg;
+  el.className = "dock-msg" + (kind ? ` msg-${kind}` : "");
+}
+
+function renderCartList() {
+  const listEl = $("gameList");
+  const usedBytes = state.games.length ? calcCartBytes(state.games) : 0;
+  const pct = Math.min(100, (usedBytes / CART_MAX_PAYLOAD) * 100);
+  const usedKb = (usedBytes / 1024).toFixed(1);
+  const maxKb = Math.floor(CART_MAX_PAYLOAD / 1024);
+  const freeKb = Math.max(0, Math.floor((CART_MAX_PAYLOAD - usedBytes) / 1024));
+
+  $("capLabel").textContent = `已用 ${usedKb} / ${maxKb} KB（${state.games.length} 款遊戲）`;
+  $("capHint").textContent = freeKb >= 40
+    ? `還可再塞約 ${Math.floor(freeKb / 32)} 款遊戲`
+    : (freeKb > 0 ? `剩餘 ${freeKb} KB` : "容量已滿！");
+  $("capFill").style.width = `${pct.toFixed(1)}%`;
+  $("capFill").classList.toggle("cap-warn", pct > 85);
+
+  $("btnSyncCart").disabled = state.busy || state.games.length === 0 || usedBytes > CART_MAX_PAYLOAD;
+
+  if (state.games.length === 0) {
+    listEl.innerHTML = `
+      <div class="empty-cart">
+        <div class="empty-emoji">🕹️</div>
+        <div>把多顆 <code>.nes</code> 遊戲拖進來排清單！</div>
+        <div class="empty-sub">支援 Mapper 0（瑪利歐等）、Mapper 2（魂斗羅／洛克人等）、Mapper 3（CNROM）</div>
+      </div>`;
+    return;
+  }
+
+  listEl.innerHTML = "";
+  state.games.forEach((g, idx) => {
+    const row = document.createElement("div");
+    row.className = "game-row" + (g.id === state.playingId ? " is-playing" : "");
+
+    const num = document.createElement("span");
+    num.className = "game-num";
+    num.textContent = String(idx + 1).padStart(2, "0");
+
+    const titleInput = document.createElement("input");
+    titleInput.type = "text";
+    titleInput.className = "game-title-input";
+    titleInput.value = g.title;
+    titleInput.maxLength = 18;
+    titleInput.title = "顯示在 FM-1 螢幕上的英文名稱（最多 18 字）";
+    titleInput.addEventListener("change", () => {
+      g.title = sanitizeTitle(titleInput.value);
+      titleInput.value = g.title;
+    });
+
+    const tag = document.createElement("span");
+    tag.className = "game-tag";
+    tag.textContent = `${Math.ceil(g.size / 1024)}K · ${g.mapperName}`;
+
+    const playBtn = document.createElement("button");
+    playBtn.type = "button";
+    playBtn.className = "icon-btn icon-play";
+    playBtn.title = "在網頁試玩這款遊戲";
+    playBtn.textContent = g.id === state.playingId ? "🔊" : "▶";
+    playBtn.addEventListener("click", () => previewGame(g.id));
+
+    const upBtn = document.createElement("button");
+    upBtn.type = "button";
+    upBtn.className = "icon-btn";
+    upBtn.title = "往上移";
+    upBtn.textContent = "↑";
+    upBtn.disabled = idx === 0;
+    upBtn.addEventListener("click", () => {
+      if (idx === 0) return;
+      [state.games[idx - 1], state.games[idx]] = [state.games[idx], state.games[idx - 1]];
+      renderCartList();
+    });
+
+    const delBtn = document.createElement("button");
+    delBtn.type = "button";
+    delBtn.className = "icon-btn icon-del";
+    delBtn.title = "從清單移除";
+    delBtn.textContent = "✕";
+    delBtn.addEventListener("click", () => {
+      state.games = state.games.filter((x) => x.id !== g.id);
+      if (state.playingId === g.id) {
+        emu.stop();
+        state.playingId = null;
+        $("canvasOverlay").classList.remove("hidden");
+        $("btnEmuToggle").disabled = true;
+        $("btnEmuReset").disabled = true;
+      }
+      renderCartList();
+    });
+
+    row.append(num, titleInput, tag, playBtn, upBtn, delBtn);
+    listEl.appendChild(row);
+  });
+}
+
+function previewGame(gameId) {
+  const g = state.games.find((x) => x.id === gameId);
+  if (!g) return;
+  try {
+    emu.loadRom(g.bytes);
+    emu.setVolume(Number($("volumeSlider").value) / 100);
+    emu.start();
+    state.playingId = g.id;
+    $("canvasOverlay").classList.add("hidden");
+    $("btnEmuToggle").disabled = false;
+    $("btnEmuReset").disabled = false;
+    $("btnEmuToggle").textContent = "⏸ 暫停";
+    $("screenModeLabel").textContent = `試玩：${g.title}`;
+    renderCartList();
+  } catch (err) {
+    setSyncMsg(`網頁試玩失敗：${err.message}`, "err");
+  }
+}
+
+function addRomBytes(rawBytes, fileName) {
+  const v = window.FM1Ines.validateForFm1(rawBytes);
+  let bytes = rawBytes;
+  let info = v;
+  let autoFixed = false;
+
+  if (!v.fm1Compatible && v.canCleanHeader) {
+    bytes = window.FM1Ines.cleanLegacyHeader(rawBytes);
+    info = window.FM1Ines.validateForFm1(bytes);
+    autoFixed = true;
+  }
+
+  if (!info.fm1Compatible) {
+    const firstFail = info.checks.find((c) => c.status === "fail");
+    setSyncMsg(`❌ 無法加入 ${fileName}：${firstFail ? firstFail.text : "格式不支援"}`, "err");
+    return false;
+  }
+
+  if (state.games.length >= CART_MAX_GAMES) {
+    setSyncMsg(`❌ 最多只能放 ${CART_MAX_GAMES} 款遊戲喔！`, "err");
+    return false;
+  }
+
+  const candidate = {
+    id: state.nextId++,
+    title: sanitizeTitle(fileName),
+    fileName,
+    bytes,
+    mapper: info.mapper,
+    mapperName: info.mapperName,
+    size: bytes.length
   };
 
-  const KEYBOARD_TO_SLOT = {
-    ArrowLeft: 14, KeyA: 14,
-    ArrowDown: 16, KeyS: 16,
-    ArrowUp: 17, KeyW: 17,
-    ArrowRight: 18, KeyD: 18,
-    ShiftLeft: 19, ShiftRight: 19,
-    Enter: 22,
-    KeyX: 38, KeyJ: 38,
-    KeyZ: 40, KeyK: 40
-  };
+  const nextTotal = calcCartBytes([...state.games, candidate]);
+  if (nextTotal > CART_MAX_PAYLOAD) {
+    setSyncMsg(`❌ 空間不夠放 ${fileName}（需 ${(bytes.length / 1024).toFixed(0)} KB，已超出 291 KB 上限）`, "err");
+    return false;
+  }
 
-  const $ = (id) => document.getElementById(id);
+  state.games.push(candidate);
+  renderCartList();
+  previewGame(candidate.id);
+  setSyncMsg(
+    autoFixed
+      ? `✅ 已加入「${candidate.title}」（自動修正 NES 2.0 標頭完成！）`
+      : `✅ 已加入「${candidate.title}」（${(bytes.length / 1024).toFixed(0)} KB・${info.mapperName}）`,
+    "ok"
+  );
+  return true;
+}
 
-  let currentRomBytes = null;
-  let currentReport = null;
-  let crop240 = true;
-  const slotKeyEls = new Map();
+async function handleFiles(fileList) {
+  const files = Array.from(fileList || []);
+  for (const f of files) {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    addRomBytes(buf, f.name);
+  }
+}
 
-  // 1. Browser USB badge (Desktop WebSerial or Android WebUSB)
-  const apiBadge = $('browserApiBadge');
-  const transportKind = global.Fm1SerialClient.transportKind();
-  if (transportKind === 'serial') {
-    apiBadge.textContent = '✨ 電腦 USB 直傳';
-    apiBadge.className = 'badge badge-sky';
-  } else if (transportKind === 'usb') {
-    apiBadge.textContent = '📱 手機 USB 直傳';
-    apiBadge.className = 'badge badge-sky';
+/* ---- WebMIDI Connection, Cartridge Sync, and Firmware / V15 Rollback ---- */
+function updateDeviceUi() {
+  const btn = $("btnMidiConnect");
+  const line = $("deviceStatusLine");
+
+  if (!navigator.requestMIDIAccess) {
+    btn.textContent = "⚠️ 需用 Chrome / Edge";
+    line.textContent = "目前瀏覽器不支援 WebMIDI（請改用電腦版或 Android 版 Chrome / Edge）";
+    return;
+  }
+
+  if (!state.device) {
+    btn.textContent = "🔌 連接 FM-1（WebMIDI）";
+    btn.className = "badge badge-sky badge-btn";
+    line.textContent = "尚未偵測到 FM-1 —— 插上 USB 線後點右上角「連接 FM-1」";
+    return;
+  }
+
+  const d = state.device;
+  if (d.isNesMulti) {
+    btn.textContent = `🟢 已連線：${d.id}`;
+    btn.className = "badge badge-mint badge-btn";
+    line.textContent = `已連線 FM-1 紅白機多遊戲版（${d.id}）— 可直接同步遊戲或刷回 V15！`;
+  } else if (d.isStock) {
+    btn.textContent = `🟡 官方韌體：${d.id}`;
+    btn.className = "badge badge-sun badge-btn";
+    line.textContent = `已連線原廠 FM-1（${d.id}）— 可直接在下方刷入「紅白機多遊戲版 .fwsc」！`;
+  } else if (d.isLoader) {
+    btn.textContent = `🟠 更新模式：${d.id}`;
+    btn.className = "badge badge-sun badge-btn";
+    line.textContent = `FM-1 目前在更新載入模式（${d.id}）— 請在下方選取 .fwsc 繼續刷入！`;
   } else {
-    apiBadge.textContent = '⚠️ 請用 Chrome / Edge';
-    apiBadge.className = 'badge badge-sun';
+    btn.textContent = `🟢 已連線：${d.id}`;
+    btn.className = "badge badge-mint badge-btn";
+    line.textContent = `已連線 FM-1（${d.id} / ${d.name}）— 支援 WebMIDI 刷入多遊戲版或回退 V15！`;
   }
+}
 
-  // 2. NES preview emulator
-  const emulator = new global.Fm1NesPreview($('nesCanvas'), (fps) => {
-    $('emuFpsLabel').textContent = fps;
-  });
-
-  // 3. Cute 27-key FM-1 piano
-  function buildFm1Piano() {
-    const host = $('fm1Piano');
-    const inner = document.createElement('div');
-    inner.className = 'piano-inner';
-
-    const whiteKeys = [];
-    const blackKeys = [];
-    for (let slot = 14; slot <= 40; slot++) {
-      const midi = 53 + (slot - 14);
-      const note = NOTE_NAMES[midi % 12];
-      if (note.includes('#')) {
-        blackKeys.push({ slot, note, whiteIndexBefore: whiteKeys.length });
-      } else {
-        whiteKeys.push({ slot, note });
-      }
+async function ensureMidi(silent = false) {
+  try {
+    if (!state.midiAccess) {
+      state.midiAccess = await requestMidiAccess();
     }
-
-    const totalWhites = whiteKeys.length;
-    for (const wk of whiteKeys) {
-      const el = document.createElement('div');
-      const pad = SLOT_TO_PAD[wk.slot];
-      el.className = 'key-white' + (pad ? ' mapped' : '');
-      el.innerHTML = pad
-        ? `<span class="key-pad-tag">${pad.label}</span><span>${wk.note}</span>`
-        : `<span>${wk.note}</span>`;
-      bindPianoKey(el, wk.slot, pad);
-      inner.appendChild(el);
-      slotKeyEls.set(wk.slot, el);
+    state.device = await detectFm1Device(state.midiAccess);
+    updateDeviceUi();
+    if (!state.device && !silent) {
+      setSyncMsg("找不到 FM-1（確認已開機並接上支援傳輸的 USB 線，且沒被其他網頁佔用）", "err");
     }
-
-    for (const bk of blackKeys) {
-      const el = document.createElement('div');
-      const pad = SLOT_TO_PAD[bk.slot];
-      el.className = 'key-black' + (pad ? ' mapped' : '');
-      el.style.left = `${(bk.whiteIndexBefore / totalWhites) * 100}%`;
-      el.innerHTML = pad
-        ? `<span class="key-pad-tag">${pad.label}</span><span>${bk.note}</span>`
-        : `<span>${bk.note}</span>`;
-      bindPianoKey(el, bk.slot, pad);
-      inner.appendChild(el);
-      slotKeyEls.set(bk.slot, el);
-    }
-
-    host.innerHTML = '';
-    host.appendChild(inner);
+    return state.midiAccess;
+  } catch (err) {
+    if (!silent) setSyncMsg(`WebMIDI 連線失敗：${err.message}`, "err");
+    return null;
   }
+}
 
-  function pressSlot(slot, down) {
-    const el = slotKeyEls.get(slot);
-    if (el) el.classList.toggle('pressed', down);
-    const pad = SLOT_TO_PAD[slot];
-    if (pad) emulator.setButton(pad.btn, down);
-  }
+async function onSyncCart() {
+  if (state.busy || state.games.length === 0) return;
+  const access = await ensureMidi(false);
+  if (!access) return;
 
-  function bindPianoKey(el, slot, pad) {
-    if (!pad) return;
-    el.addEventListener('pointerdown', (e) => {
-      e.preventDefault();
-      el.setPointerCapture(e.pointerId);
-      pressSlot(slot, true);
+  state.busy = true;
+  renderCartList();
+  $("syncProgressWrap").classList.remove("hidden");
+  $("syncProgressBar").style.width = "4%";
+  setSyncMsg("📡 正在透過 WebMIDI 寫入多遊戲卡帶到 FM-1 Flash（約 5～15 秒，請勿拔線）...", "");
+
+  try {
+    const res = await syncCartridgeToFm1(access, state.games, (pct) => {
+      $("syncProgressBar").style.width = `${pct}%`;
+      setSyncMsg(`🚀 寫入進度 ${pct}%（請勿拔線）...`, "");
     });
-    const up = () => pressSlot(slot, false);
-    el.addEventListener('pointerup', up);
-    el.addEventListener('pointercancel', up);
+    $("syncProgressBar").style.width = "100%";
+    setSyncMsg(`🎉 同步成功！已永久寫入 ${res.count} 款遊戲（${(res.payloadLen / 1024).toFixed(1)} KB），現在就能拔線開玩！`, "ok");
+  } catch (err) {
+    setSyncMsg(`❌ ${err.message}`, "err");
+  } finally {
+    state.busy = false;
+    renderCartList();
   }
+}
 
-  window.addEventListener('keydown', (e) => {
-    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
-    const slot = KEYBOARD_TO_SLOT[e.code];
-    if (slot !== undefined && currentRomBytes) {
-      e.preventDefault();
-      pressSlot(slot, true);
-    }
-  });
+async function runFirmwareFlash(file, label) {
+  if (!file || state.busy) return;
+  const access = await ensureMidi(false);
+  if (!access) return;
 
-  window.addEventListener('keyup', (e) => {
-    const slot = KEYBOARD_TO_SLOT[e.code];
-    if (slot !== undefined) pressSlot(slot, false);
-  });
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  state.busy = true;
+  renderCartList();
+  $("btnFlashMulti").disabled = true;
+  $("btnFlashV15").disabled = true;
+  $("fwProgressWrap").classList.remove("hidden");
+  $("fwProgressBar").style.width = "3%";
+  setFwMsg(`⏳ 準備刷入 ${label}（${file.name}）...`, "");
 
-  buildFm1Piano();
-
-  // 4. Load & auto-normalize ROM cleanly
-  function setDockMsg(text, kind = '') {
-    const el = $('dockMsg');
-    el.textContent = text;
-    el.className = 'dock-msg' + (kind ? ` ${kind}` : '');
+  try {
+    const installedId = await flashFwscOverMidi(
+      access,
+      bytes,
+      (msg) => setFwMsg(msg, ""),
+      (pct) => { $("fwProgressBar").style.width = `${pct}%`; }
+    );
+    $("fwProgressBar").style.width = "100%";
+    setFwMsg(`🎉 刷入完成！FM-1 目前版本：${installedId}`, "ok");
+    state.device = await detectFm1Device(access);
+    updateDeviceUi();
+  } catch (err) {
+    setFwMsg(`❌ 刷入中斷：${err.message}`, "err");
+  } finally {
+    state.busy = false;
+    $("btnFlashMulti").disabled = false;
+    $("btnFlashV15").disabled = false;
+    renderCartList();
   }
+}
 
-  function loadRomBytes(bytes, name) {
-    let working = new Uint8Array(bytes);
-    let report = global.FM1Ines.validateForFm1(working);
-    let autoNormalized = false;
+/* ---- Wire DOM Events ---- */
+$("btnPickRom").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", (e) => {
+  handleFiles(e.target.files);
+  e.target.value = "";
+});
 
-    // Automatically clean harmless NES 2.0 / legacy header tags in memory so users never get stuck!
-    if (!report.fm1Compatible && report.canCleanHeader) {
-      working = global.FM1Ines.cleanLegacyHeader(working);
-      report = global.FM1Ines.validateForFm1(working);
-      autoNormalized = true;
-    }
+$("btnAddDemo").addEventListener("click", () => {
+  const rom = window.FM1Ines.makeDiagnosticRom(1);
+  addRomBytes(rom, "DEMO CHECKER.nes");
+});
 
-    currentRomBytes = working;
-    currentReport = report;
-
-    const pill = $('romStatusPill');
-    const shortName = name.replace(/\.nes$/i, '');
-    if (report.fm1Compatible) {
-      pill.className = 'rom-pill ok';
-      pill.textContent = autoNormalized
-        ? `✅ ${shortName}（已自動轉成 FM-1 相容格式！）`
-        : `✅ ${shortName}（FM-1 可玩！）`;
-    } else if (report.previewCompatible) {
-      pill.className = 'rom-pill warn';
-      pill.textContent = `😅 ${shortName}（網頁可玩，但 Mapper ${report.mapper} 尚不支援 FM-1）`;
-    } else {
-      pill.className = 'rom-pill err';
-      pill.textContent = `❌ ${shortName}（格式不符，請選 .nes 檔案）`;
-    }
-
-    if (report.previewCompatible) {
-      try {
-        emulator.loadRom(currentRomBytes);
-        $('canvasOverlay').classList.add('hidden');
-        $('btnEmuToggle').disabled = false;
-        $('btnEmuReset').disabled = false;
-        emulator.start();
-        $('btnEmuToggle').textContent = '⏸ 暫停';
-      } catch (err) {
-        $('canvasOverlay').classList.remove('hidden');
-        $('btnEmuToggle').disabled = true;
-        $('btnEmuReset').disabled = true;
-      }
-    } else {
-      emulator.stop();
-      $('canvasOverlay').classList.remove('hidden');
-      $('btnEmuToggle').disabled = true;
-      $('btnEmuReset').disabled = true;
-    }
-
-    updateTransferButton();
-  }
-
-  // Drag & drop anywhere on console card + buttons
-  const dropzone = $('dropzone');
-  const fileInput = $('fileInput');
-  $('btnPickRom').addEventListener('click', () => fileInput.click());
-  $('canvasOverlay').addEventListener('click', () => fileInput.click());
-
-  dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('dragover'); });
-  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
-  dropzone.addEventListener('drop', (e) => {
+// Drag & Drop anywhere on the page
+const dz = $("dropzone");
+["dragenter", "dragover"].forEach((ev) => {
+  document.body.addEventListener(ev, (e) => {
     e.preventDefault();
-    dropzone.classList.remove('dragover');
-    const file = e.dataTransfer.files && e.dataTransfer.files[0];
-    if (file) readUserFile(file);
+    dz.classList.add("dragover");
   });
-  fileInput.addEventListener('change', () => {
-    const file = fileInput.files && fileInput.files[0];
-    if (file) readUserFile(file);
-    fileInput.value = '';
+});
+["dragleave", "drop"].forEach((ev) => {
+  document.body.addEventListener(ev, (e) => {
+    e.preventDefault();
+    dz.classList.remove("dragover");
   });
-
-  function readUserFile(file) {
-    const reader = new FileReader();
-    reader.onload = () => loadRomBytes(new Uint8Array(reader.result), file.name);
-    reader.readAsArrayBuffer(file);
+});
+document.body.addEventListener("drop", (e) => {
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    handleFiles(e.dataTransfer.files);
   }
+});
 
-  $('btnLoadDiag').addEventListener('click', () => {
-    loadRomBytes(global.FM1Ines.makeDiagnosticRom(1), '測試卡帶');
-  });
-
-  // Emulator controls
-  $('btnEmuToggle').addEventListener('click', () => {
-    if (emulator.running) {
-      emulator.stop();
-      $('btnEmuToggle').textContent = '▶ 繼續';
-    } else {
-      emulator.start();
-      $('btnEmuToggle').textContent = '⏸ 暫停';
-    }
-  });
-
-  $('btnEmuReset').addEventListener('click', () => emulator.reset());
-
-  $('btnCropToggle').addEventListener('click', () => {
-    crop240 = !crop240;
-    $('canvasWrap').classList.toggle('crop-240', crop240);
-    $('btnCropToggle').textContent = crop240 ? '🖼 240×240' : '🖼 完整畫面';
-    $('screenModeLabel').textContent = crop240 ? 'FM-1 螢幕預覽' : '完整紅白機畫面';
-  });
-
-  let muted = false;
-  $('btnMute').addEventListener('click', () => {
-    muted = !muted;
-    emulator.setMuted(muted);
-    $('btnMute').textContent = muted ? '🔇' : '🔊';
-  });
-
-  $('volumeSlider').addEventListener('input', (e) => {
-    emulator.setVolume(Number(e.target.value) / 100);
-  });
-
-  // 5. WebSerial dock
-  const serialLogEl = $('serialLog');
-  function appendLog(tag, msg) {
-    const ts = new Date().toLocaleTimeString('zh-Hant', { hour12: false });
-    serialLogEl.textContent += `[${ts}] ${tag.padEnd(4)} | ${msg}\n`;
-    serialLogEl.scrollTop = serialLogEl.scrollHeight;
+// Emulator controls
+$("btnEmuToggle").addEventListener("click", () => {
+  if (emu.running) {
+    emu.stop();
+    $("btnEmuToggle").textContent = "▶ 繼續";
+  } else {
+    emu.start();
+    $("btnEmuToggle").textContent = "⏸ 暫停";
   }
+});
+$("btnEmuReset").addEventListener("click", () => {
+  if (state.playingId) previewGame(state.playingId);
+});
+$("btnCropToggle").addEventListener("click", () => {
+  state.crop240 = !state.crop240;
+  $("canvasWrap").classList.toggle("crop-240", state.crop240);
+  $("btnCropToggle").textContent = state.crop240 ? "🖼 240×240" : "🖼 256×240";
+});
+$("btnMute").addEventListener("click", () => {
+  emu.setMuted(!emu.muted);
+  $("btnMute").textContent = emu.muted ? "🔇" : "🔊";
+});
+$("volumeSlider").addEventListener("input", (e) => {
+  emu.setVolume(Number(e.target.value) / 100);
+});
 
-  const serialClient = new global.Fm1SerialClient({
-    onLog: appendLog,
-    onState(connected) {
-      $('btnSerialConnect').classList.toggle('hidden', connected);
-      $('btnSerialDisconnect').classList.toggle('hidden', !connected);
-      document.querySelectorAll('.drawer-links button[data-cmd]').forEach((b) => { b.disabled = !connected; });
-      if (connected) {
-        setDockMsg('🔍 正在確認 FM-1 專用韌體...');
-      } else {
-        setDockMsg('接上 USB 線點「連接 FM-1」，傳完就能拔線帶著玩！');
-      }
-      updateTransferButton();
-    },
-    onCapability(mode) {
-      if (mode === 'RAM-ROM') {
-        setDockMsg('✅ 已確認紅白機專用韌體！點右邊按鈕送進 FM-1 開玩 🎮', 'ok');
-      } else if (mode === 'VERIFY-ONLY' || mode === 'UNSUPPORTED') {
-        setDockMsg('🛡️ 這台裝置還沒裝「紅白機專用韌體」喔！已自動鎖定傳送以保護原機，請先用 M-Flasher 備份並刷入專用 .fwsc。', 'err');
-      }
-      updateTransferButton();
-    }
-  });
+// Guide tabs (Gamepad vs JAM Mode)
+$("tabPadGuide").addEventListener("click", () => {
+  $("tabPadGuide").classList.add("active");
+  $("tabJamGuide").classList.remove("active");
+  $("padGuideBody").classList.remove("hidden");
+  $("jamGuideBody").classList.add("hidden");
+  $("kbTip").textContent = "方向鍵 / WASD・Z=A・X=B・Enter=開始";
+});
+$("tabJamGuide").addEventListener("click", () => {
+  $("tabJamGuide").classList.add("active");
+  $("tabPadGuide").classList.remove("active");
+  $("padGuideBody").classList.add("hidden");
+  $("jamGuideBody").classList.remove("hidden");
+  $("kbTip").textContent = "在 FM-1 遊戲中按 PLAY 即可進入！";
+});
 
-  function updateTransferButton() {
-    const ready = serialClient.connected && serialClient.mode === 'RAM-ROM' &&
-      currentRomBytes && currentReport && currentReport.fm1Compatible;
-    $('btnTransferRom').disabled = !ready;
-  }
+// WebMIDI & Firmware buttons
+$("btnMidiConnect").addEventListener("click", () => ensureMidi(false));
+$("btnSyncCart").addEventListener("click", onSyncCart);
 
-  $('btnSerialConnect').addEventListener('click', async () => {
-    try {
-      await serialClient.connect();
-    } catch (err) {
-      setDockMsg(`連線失敗：${err.message}`, 'err');
-      appendLog('ERR', err.message);
-    }
-  });
+$("btnFlashMulti").addEventListener("click", () => $("fwMultiInput").click());
+$("fwMultiInput").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (f) runFirmwareFlash(f, "紅白機多遊戲版");
+});
 
-  $('btnSerialDisconnect').addEventListener('click', () => serialClient.disconnect());
+$("btnFlashV15").addEventListener("click", () => $("fwV15Input").click());
+$("fwV15Input").addEventListener("change", (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if (f) runFirmwareFlash(f, "官方 V15 / 自訂韌體");
+});
 
-  document.querySelectorAll('.drawer-links button[data-cmd]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      try {
-        await serialClient.sendCommand(btn.dataset.cmd, 2000);
-      } catch (err) {
-        appendLog('ERR', err.message);
-      }
-    });
-  });
-
-  $('btnTransferRom').addEventListener('click', async () => {
-    if (!currentRomBytes || !currentReport || !currentReport.fm1Compatible) return;
-    const btn = $('btnTransferRom');
-    const pWrap = $('progressWrap');
-    const pBar = $('progressBar');
-
-    btn.disabled = true;
-    pWrap.classList.remove('hidden');
-    pBar.style.width = '0%';
-    setDockMsg('🚀 傳送遊戲中，請先不要拔線喔...');
-
-    try {
-      const res = await serialClient.transferRom(currentRomBytes, (sent, total) => {
-        const pct = Math.round((sent / total) * 100);
-        pBar.style.width = `${pct}%`;
-        setDockMsg(`🚀 傳送中 ${pct}%...`);
-      });
-      pBar.style.width = '100%';
-      setDockMsg(
-        res.mode === 'RAM-ROM'
-          ? '🎉 傳好了！FM-1 已經開玩，現在可以拔掉 USB 線囉！'
-          : '✅ 驗證傳送完成！',
-        'ok'
-      );
-    } catch (err) {
-      setDockMsg(`😅 傳送中斷了：${err.message}（再試一次就好）`, 'err');
-      appendLog('ERR', err.message);
-    } finally {
-      updateTransferButton();
-    }
-  });
-
-  $('btnClearLog').addEventListener('click', () => { serialLogEl.textContent = ''; });
-  appendLog('SYS', 'FM-1 紅白機小玩家就緒！');
-})(window);
+// Boot init
+buildPiano();
+renderCartList();
+updateDeviceUi();

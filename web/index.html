@@ -3,120 +3,190 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FM-1 紅白機小玩家 🍄</title>
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <title>FM-1 紅白機小玩家 🍄 多遊戲卡帶＋光鍵盤版</title>
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="page">
-    <!-- Cute Minimal Header -->
+    <!-- Cute Header -->
     <header class="header">
       <div class="logo-wrap">
         <div class="logo-icon" aria-hidden="true">🍄</div>
         <div>
           <h1>FM-1 紅白機小玩家</h1>
-          <p class="tagline">拖進 .nes → 網頁試玩 → 一鍵傳到 FM-1！</p>
+          <p class="tagline">排多款遊戲 → 關機都在 → 一鍵切換光鍵盤 JAM 演奏！</p>
         </div>
       </div>
       <div class="badges">
-        <span class="badge badge-mint">🔒 純本機安全</span>
-        <span class="badge badge-sky" id="browserApiBadge">USB 檢查中</span>
+        <span class="badge badge-mint">🔒 純本機零上傳</span>
+        <button class="badge badge-sky badge-btn" id="btnMidiConnect" type="button">🔌 連接 FM-1（WebMIDI）</button>
       </div>
     </header>
 
-    <!-- Main Cute Console Card -->
-    <main class="console-card" id="dropzone">
-      <input type="file" id="fileInput" accept=".nes,application/octet-stream" hidden />
-
-      <!-- Top Action Strip: Load ROM -->
-      <div class="rom-strip">
-        <button class="btn btn-pop" id="btnPickRom" type="button">📂 選擇 .nes 遊戲</button>
-        <button class="btn btn-cream" id="btnLoadDiag" type="button">🧪 測試卡帶</button>
-        <div class="rom-pill" id="romStatusPill">還沒選遊戲，拖進來或點左邊按鈕 ✨</div>
-      </div>
-
-      <!-- Screen Bezel -->
-      <div class="bezel">
-        <div class="bezel-top">
-          <div class="bezel-dots" aria-hidden="true">
-            <span class="dot dot-r"></span>
-            <span class="dot dot-y"></span>
-            <span class="dot dot-g"></span>
+    <!-- Main 2-Column Interactive Workspace -->
+    <div class="grid-main">
+      <!-- Left: Browser Preview + Interactive 27-Key Piano / JAM Guide -->
+      <section class="console-card" id="dropzone">
+        <div class="bezel">
+          <div class="bezel-top">
+            <div class="bezel-dots" aria-hidden="true">
+              <span class="dot dot-r"></span>
+              <span class="dot dot-y"></span>
+              <span class="dot dot-g"></span>
+            </div>
+            <span class="bezel-title" id="screenModeLabel">FM-1 螢幕預覽</span>
+            <span class="fps-chip" id="emuFpsLabel">READY</span>
           </div>
-          <span class="bezel-title" id="screenModeLabel">FM-1 螢幕預覽</span>
-          <span class="fps-chip" id="emuFpsLabel">READY</span>
-        </div>
 
-        <div class="canvas-wrap crop-240" id="canvasWrap">
-          <canvas id="nesCanvas" width="256" height="240"></canvas>
-          <div class="canvas-overlay" id="canvasOverlay">
-            <div class="overlay-bubble">
-              <div class="overlay-emoji">🎮</div>
-              <div class="overlay-title">把 .nes 卡帶拖到這裡！</div>
-              <div class="overlay-sub">先在網頁試玩，喜歡再傳給 FM-1</div>
+          <div class="canvas-wrap crop-240" id="canvasWrap">
+            <canvas id="nesCanvas" width="256" height="240"></canvas>
+            <div class="canvas-overlay" id="canvasOverlay">
+              <div class="overlay-bubble">
+                <div class="overlay-emoji">🎮</div>
+                <div class="overlay-title">拖進一顆或多顆 .nes！</div>
+                <div class="overlay-sub">點右側清單任一遊戲就能先試玩 ✨</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="emu-bar">
+            <div class="emu-bar-left">
+              <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled>▶ 開始</button>
+              <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled>↺ 重來</button>
+              <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">🖼 240×240</button>
+            </div>
+            <div class="emu-bar-right">
+              <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
+              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="音量" />
             </div>
           </div>
         </div>
 
-        <div class="emu-bar">
-          <div class="emu-bar-left">
-            <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled>▶ 開始</button>
-            <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled>↺ 重來</button>
-            <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">🖼 240×240</button>
+        <!-- Interactive 27-Key Piano & JAM Mode Cheat Sheet -->
+        <div class="piano-card">
+          <div class="piano-head">
+            <div class="mode-tabs">
+              <button class="tab-pill active" id="tabPadGuide" type="button">🎮 遊戲按鍵</button>
+              <button class="tab-pill" id="tabJamGuide" type="button">🎹 JAM 光鍵盤引擎</button>
+            </div>
+            <span class="kb-tip" id="kbTip">方向鍵 / WASD・Z=A・X=B・Enter=開始</span>
           </div>
-          <div class="emu-bar-right">
-            <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
-            <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="音量" />
+          <div id="padGuideBody">
+            <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27 鍵互動鍵盤"></div>
+          </div>
+          <div class="jam-guide hidden" id="jamGuideBody">
+            <div class="jam-grid">
+              <div class="jam-chip"><strong>PLAY 鍵</strong><span>一鍵切換 JAM 光鍵盤模式（BGM 繼續播＋亮燈！）</span></div>
+              <div class="jam-chip"><strong>FX / PRESETS</strong><span>換音色：同遊戲方波 / FM 鐘琴 / 鋸齒波 / 溫潤三角波</span></div>
+              <div class="jam-chip"><strong>ENV・LFO・ARP・SEQ</strong><span>單獨靜音 P1主旋律 / P2和聲 / Bass / 鼓（卡拉 OK！）</span></div>
+              <div class="jam-chip"><strong>KNOB 1～4 旋鈕</strong><span>濾波 Cutoff・Lo-Fi 碎裂・顫音・立體聲回音 Echo</span></div>
+              <div class="jam-chip"><strong>OCT- / OCT+</strong><span>演奏鍵盤升降八度（±2 八度）</span></div>
+              <div class="jam-chip"><strong>HOME 鍵</strong><span>隨時返回多遊戲開機選單</span></div>
+            </div>
           </div>
         </div>
-      </div>
+      </section>
 
-      <!-- Send to FM-1 Dock -->
-      <div class="fm1-dock">
-        <div class="dock-row">
-          <button class="btn btn-sky btn-lg" id="btnSerialConnect" type="button">🔌 連接 FM-1</button>
-          <button class="btn btn-cream btn-lg hidden" id="btnSerialDisconnect" type="button">斷開連接</button>
-          <button class="btn btn-mint btn-lg flex-1" id="btnTransferRom" type="button" disabled>
-            🚀 傳到 FM-1 開玩！
+      <!-- Right: Multi-Game Persistent Flash Cartridge Builder -->
+      <section class="console-card cart-card">
+        <input type="file" id="fileInput" accept=".nes,application/octet-stream" multiple hidden />
+
+        <div class="cart-head">
+          <div>
+            <h2>🎒 我的多遊戲卡帶</h2>
+            <p class="cart-sub">寫進 FM-1 Flash，關機拔線都不會不見！</p>
+          </div>
+          <div class="cart-actions">
+            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button">➕ 加入 .nes</button>
+            <button class="btn btn-cream btn-mini" id="btnAddDemo" type="button">🧪 測試卡帶</button>
+          </div>
+        </div>
+
+        <!-- Flash Capacity Meter (291 KiB) -->
+        <div class="cap-box">
+          <div class="cap-row">
+            <span id="capLabel">已用 0.0 / 291 KB（0 款遊戲）</span>
+            <span class="cap-hint" id="capHint">支援 Mapper 0 / 2 / 3</span>
+          </div>
+          <div class="cap-track">
+            <div class="cap-fill" id="capFill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Game Playlist -->
+        <div class="game-list" id="gameList">
+          <div class="empty-cart">
+            <div class="empty-emoji">🕹️</div>
+            <div>把多顆 <code>.nes</code> 遊戲拖進來排清單！</div>
+            <div class="empty-sub">支援《瑪利歐》、《魂斗羅》、《洛克人》、《坦克大戰》等（約可塞 7～12 款）</div>
+          </div>
+        </div>
+
+        <!-- Sync Button + Progress -->
+        <div class="sync-dock">
+          <button class="btn btn-mint btn-lg full-w" id="btnSyncCart" type="button" disabled>
+            🚀 同步這批遊戲到 FM-1（關機不遺失！）
           </button>
+          <div class="progress-wrap hidden" id="syncProgressWrap">
+            <div class="progress-bar" id="syncProgressBar"></div>
+          </div>
+          <div class="dock-msg" id="syncMsg">電腦 Chrome/Edge 或 Android 手機 Chrome 都能直接用 WebMIDI 同步！</div>
         </div>
+      </section>
+    </div>
 
-        <div class="progress-wrap hidden" id="progressWrap">
-          <div class="progress-bar" id="progressBar"></div>
+    <!-- Firmware Installer & One-Click V15 Rollback Card -->
+    <section class="console-card fw-card">
+      <input type="file" id="fwMultiInput" accept=".fwsc,application/octet-stream" hidden />
+      <input type="file" id="fwV15Input" accept=".fwsc,application/octet-stream" hidden />
+
+      <div class="fw-head">
+        <div>
+          <h2>🔧 韌體管理 ＆ 一鍵刷回官方 V15（免開 M-Flasher！）</h2>
+          <p class="cart-sub" id="deviceStatusLine">尚未偵測到 FM-1 —— 插上 USB 線後點右上角「連接 FM-1」</p>
         </div>
-        <div class="dock-msg" id="dockMsg">接上 USB 線點「連接 FM-1」，傳完就能拔線帶著玩！</div>
       </div>
 
-      <!-- Cute Interactive 27-Key FM-1 Piano -->
-      <div class="piano-card">
-        <div class="piano-head">
-          <span>🎹 FM-1 實體按鍵對照（可直接點或用鍵盤玩）</span>
-          <span class="kb-tip">鍵盤：方向鍵 / WASD・Z=A・X=B・Enter=開始</span>
+      <div class="fw-grid">
+        <div class="fw-box fw-box-nes">
+          <div class="fw-title">🍄 安裝／更新「紅白機多遊戲＋JAM 版」</div>
+          <p class="fw-desc">選擇從 GitHub Actions 下載的 <code>fm1-nes-multi.fwsc</code>，透過 WebMIDI 直接刷入 FM-1。</p>
+          <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button">📦 選擇多遊戲版 .fwsc 並刷入</button>
         </div>
-        <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27 鍵互動鍵盤"></div>
-      </div>
-    </main>
 
-    <!-- Collapsible Advanced / Rescue Drawer (keeps main screen super clean!) -->
+        <div class="fw-box fw-box-v15">
+          <div class="fw-title">↩️ 一鍵刷回官方 V15（或其他合成器韌體）</div>
+          <p class="fw-desc">選擇你本機留存的原廠 <code>FM-1.fwsc</code>（或其他相容 <code>.fwsc</code>），一鍵刷回就能回 thefirmwarehub！</p>
+          <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button">↩️ 選擇本機 V15 .fwsc 刷回</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap hidden" id="fwProgressWrap">
+        <div class="progress-bar" id="fwProgressBar"></div>
+      </div>
+      <div class="dock-msg" id="fwMsg">🔒 法律安全：本網頁不內建或散佈任何商業遊戲 ROM 或 M-VAVE 原廠檔案，全部由你本機載入直接傳送。</div>
+    </section>
+
+    <!-- Collapsible Rescue / Tip Drawer -->
     <details class="more-drawer">
-      <summary>🧰 小工具與連線紀錄（平常不用點開）</summary>
+      <summary>🛟 第一次從舊版升級 / 救磚工具說明</summary>
       <div class="drawer-body">
+        <p class="drawer-note">
+          • 如果你的 FM-1 目前裝的是<strong>舊版 CDC 測試韌體</strong>，請先用一次 <strong>M-Flasher</strong> 刷入 <code>fm1-nes-multi.fwsc</code>；之後換遊戲、升級韌體或刷回官方 V15，全部都在這個網頁用 <strong>WebMIDI</strong> 一鍵搞定！<br />
+          • 隨時保有 <code>m-bootloader</code> 安全網：關機按住 <strong>REC</strong> 開機進下載模式、按住 <strong>PLAY</strong> 開機進救援選單。
+        </p>
         <div class="drawer-links">
-          <a class="btn btn-mini btn-cream" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener">💾 M-Flasher 備份/還原</a>
+          <a class="btn btn-mini btn-cream" href="https://github.com/hwdayan/fm1nes/actions" target="_blank" rel="noopener">☁️ 下載最新雲端編譯韌體</a>
+          <a class="btn btn-mini btn-cream" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener">💾 M-Flasher 救磚工具</a>
           <a class="btn btn-mini btn-cream" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">🕹 fm1-emu 模擬器</a>
-          <button class="btn btn-mini btn-cream" data-cmd="HELLO" disabled>HELLO</button>
-          <button class="btn btn-mini btn-cream" data-cmd="TEST STOP" disabled>停止遊戲</button>
-          <button class="btn btn-mini btn-cream" data-cmd="TEST NES" disabled>重啟遊戲</button>
-          <button class="btn btn-mini btn-cream" id="btnClearLog" type="button">清除紀錄</button>
         </div>
-        <pre class="mini-log" id="serialLog"></pre>
       </div>
     </details>
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=9"></script>
-  <script src="js/emulator.js?v=9"></script>
-  <script src="js/serial.js?v=9"></script>
-  <script src="js/app.js?v=9"></script>
+  <script src="js/ines.js?v=11"></script>
+  <script src="js/emulator.js?v=11"></script>
+  <script type="module" src="js/app.js?v=11"></script>
 </body>
 </html>
