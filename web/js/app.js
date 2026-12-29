@@ -32,10 +32,14 @@
   let crop240 = true;
   const slotKeyEls = new Map();
 
-  // 1. Browser USB badge
+  // 1. Browser USB badge (Desktop WebSerial or Android WebUSB)
   const apiBadge = $('browserApiBadge');
-  if (global.Fm1SerialClient.isSupported()) {
-    apiBadge.textContent = '✨ 支援 USB 直傳';
+  const transportKind = global.Fm1SerialClient.transportKind();
+  if (transportKind === 'serial') {
+    apiBadge.textContent = '✨ 電腦 USB 直傳';
+    apiBadge.className = 'badge badge-sky';
+  } else if (transportKind === 'usb') {
+    apiBadge.textContent = '📱 手機 USB 直傳';
     apiBadge.className = 'badge badge-sky';
   } else {
     apiBadge.textContent = '⚠️ 請用 Chrome / Edge';
