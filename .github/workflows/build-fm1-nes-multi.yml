@@ -25,10 +25,18 @@ jobs:
           git clone https://github.com/hugelton/felucca-bsp.git .deps/felucca-bsp
           git -C .deps/felucca-bsp checkout 7d779f0eb604261a8c5c48e1a2e69d6f608b1b25
 
-      - name: Fetch JieLi AC79 SDK (3 Apache-2.0 pack blobs only)
+      - name: Fetch JieLi AC79 SDK (3 Apache-2.0 pack blobs only from Gitee)
         run: |
-          git clone --depth 1 --filter=blob:none --sparse https://github.com/JieLi-Tech/fw-AC79_AIoT_SDK.git .deps/ac79-sdk
-          git -C .deps/ac79-sdk sparse-checkout set cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin
+          mkdir -p .deps/ac79-sdk
+          cd .deps/ac79-sdk
+          git init -q .
+          git fetch -q --depth 1 --filter=blob:none "https://gitee.com/Jieli-Tech/fw-AC79_AIoT_SDK.git" d179b4484759423312073f5fbb232501aa491047
+          git sparse-checkout init --no-cone
+          git sparse-checkout set /LICENSE /cpu/wl82/tools/uboot.boot /cpu/wl82/tools/cfg_tool.bin /cpu/wl82/tools/cfg/eq_cfg_hw.bin
+          git checkout -q FETCH_HEAD
+          echo "4e3b4c220dc96641cb5a723f41e68ce41d5261ae9434bb33fbd7f2c59976ded4  cpu/wl82/tools/uboot.boot" | sha256sum -c -
+          echo "276579954f076886a6a7694f65dc71c034a63a2c204b76749065c0ac7b010d1b  cpu/wl82/tools/cfg_tool.bin" | sha256sum -c -
+          echo "41167491bffed4651750719c973d2758adeb9021a5670d02d6a53c85ed80ea7d  cpu/wl82/tools/cfg/eq_cfg_hw.bin" | sha256sum -c -
 
       - name: Install JieLi Linux pi32v2 toolchain
         run: |
@@ -36,11 +44,13 @@ jobs:
           curl -fL "https://pkgman.jieliapp.com/s/linux-toolchain" -o /tmp/jieli-toolchain.tar.xz
           tar -xf /tmp/jieli-toolchain.tar.xz -C "$HOME/.jieli"
           TC_DIR=$(find "$HOME/.jieli" -maxdepth 2 -type d -name pi32v2 | head -n 1 | xargs dirname)
-          echo "JIELI_TOOLCHAIN=$TC_DIR" >> "$GITHUB_ENV"
-          echo "Found toolchain at $TC_DIR"
+          sudo ln -sfn "$TC_DIR" /opt/jieli
+          echo "JIELI_TOOLCHAIN=/opt/jieli" >> "$GITHUB_ENV"
+          echo "Found toolchain at $TC_DIR (linked to /opt/jieli)"
 
       - name: Build fm1-nes-multi.fwsc (app + ota.bin loader + audits)
         run: |
+          ulimit -n 8192 || true
           python3 fm1-nes-multi/scripts/build_multi.py \
             --toolchain "$JIELI_TOOLCHAIN" \
             --bsp .deps/felucca-bsp \
