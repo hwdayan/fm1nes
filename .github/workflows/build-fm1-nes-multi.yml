@@ -1,0 +1,74 @@
+name: Build & Verify FM-1 NES Multi (felucca-bsp)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'fm1-nes-multi/**'
+      - '.github/workflows/build-fm1-nes-multi.yml'
+
+jobs:
+  build-multi:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run host C unit tests (cart_pack)
+        run: |
+          cc -std=c11 -O1 -Wall -Wextra -Werror fm1-nes-multi/tests/test_cart_pack.c -o /tmp/test_cart_pack
+          /tmp/test_cart_pack
+
+      - name: Fetch pinned felucca-bsp (MPL-2.0)
+        run: |
+          git clone https://github.com/hugelton/felucca-bsp.git .deps/felucca-bsp
+          git -C .deps/felucca-bsp checkout 7d779f0eb604261a8c5c48e1a2e69d6f608b1b25
+
+      - name: Fetch JieLi AC79 SDK (3 Apache-2.0 pack blobs only)
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/JieLi-Tech/fw-AC79_AIoT_SDK.git .deps/ac79-sdk
+          git -C .deps/ac79-sdk sparse-checkout set cpu/wl82/tools/uboot.boot cpu/wl82/tools/cfg_tool.bin cpu/wl82/tools/cfg/eq_cfg_hw.bin
+
+      - name: Install JieLi Linux pi32v2 toolchain
+        run: |
+          mkdir -p "$HOME/.jieli"
+          curl -fL "https://pkgman.jieliapp.com/s/linux-toolchain" -o /tmp/jieli-toolchain.tar.xz
+          tar -xf /tmp/jieli-toolchain.tar.xz -C "$HOME/.jieli"
+          TC_DIR=$(find "$HOME/.jieli" -maxdepth 2 -type d -name pi32v2 | head -n 1 | xargs dirname)
+          echo "JIELI_TOOLCHAIN=$TC_DIR" >> "$GITHUB_ENV"
+          echo "Found toolchain at $TC_DIR"
+
+      - name: Build fm1-nes-multi.fwsc (app + ota.bin loader + audits)
+        run: |
+          python3 fm1-nes-multi/scripts/build_multi.py \
+            --toolchain "$JIELI_TOOLCHAIN" \
+            --bsp .deps/felucca-bsp \
+            --sdk .deps/ac79-sdk \
+            --out fm1-nes-multi/build
+
+      - name: Build fm1-emu headless CLI & verify boot + LCD menu screenshot
+        run: |
+          git clone --depth 1 https://github.com/joakimeriksson/fm1-emu.git /tmp/fm1-emu
+          cargo build --release --manifest-path /tmp/fm1-emu/Cargo.toml -p fm1-emu
+          mkdir -p fm1-nes-multi/build/emu-verify/work
+          cd fm1-nes-multi/build/emu-verify
+          /tmp/fm1-emu/target/release/fm1-emu \
+            --fwsc ../fm1-nes-multi.fwsc \
+            --ms 1200 \
+            --snap 600,1200 \
+            | tee emu.log
+          grep -q "display_on=true" emu.log
+          test -s work/lcd.bmp
+          ls -lh ../fm1-nes-multi.fwsc work/
+
+      - name: Upload fm1-nes-multi.fwsc and fm1-emu LCD screenshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: fm1-nes-multi-milestone1
+          path: |
+            fm1-nes-multi/build/fm1-nes-multi.fwsc
+            fm1-nes-multi/build/fm1-nes-multi.bin
+            fm1-nes-multi/build/loader/ota.bin
+            fm1-nes-multi/build/emu-verify/work/*.bmp
+            fm1-nes-multi/build/emu-verify/emu.log
