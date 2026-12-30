@@ -3,616 +3,678 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FM-1 8-Bit Pocket — Quick Guide</title>
+  <title>Jamtendo · 操作指南 Quick Guide</title>
+  <link rel="stylesheet" href="styles.css?v=26" />
   <style>
-    :root {
-      --bg: #fff8ee;
-      --dot: #f2e1c9;
-      --card: #ffffff;
-      --soft: #fff4e6;
-      --ink: #2b2636;
-      --muted: #6f677d;
-      --red: #d43248;
-      --red-soft: #ffe8ec;
-      --gold: #eab32e;
-      --gold-soft: #fff5d4;
-      --mint: #1eb57e;
-      --mint-soft: #e3faf0;
-      --sky: #3a97f0;
-      --sky-soft: #e7f3ff;
-      --border: #2b2636;
-      --line: #eee0cd;
-      --shadow: 4px 4px 0 #2b2636;
-      --shadow-sm: 2px 2px 0 #2b2636;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "SF Pro Rounded", "PingFang TC", "Hiragino Maru Gothic ProN", "Noto Sans TC", -apple-system, sans-serif;
-      color: var(--ink);
-      background-color: var(--bg);
-      background-image: radial-gradient(var(--dot) 1.4px, transparent 1.4px);
-      background-size: 20px 20px;
-      line-height: 1.65;
-    }
-    a { color: var(--red); text-decoration: none; }
-    a:hover { text-decoration: underline; }
-
-    /* Top bar */
-    .topbar {
-      position: sticky; top: 0; z-index: 40;
-      background: rgba(255, 248, 238, 0.92);
-      backdrop-filter: blur(10px);
-      border-bottom: 2px solid var(--line);
-    }
-    .topbar-inner {
-      max-width: 980px; margin: 0 auto; padding: 11px 18px;
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
-    }
-    .back-link {
-      display: inline-flex; align-items: center; gap: 6px;
-      background: var(--card); border: 2px solid var(--border); border-radius: 999px;
-      padding: 5px 14px; font-weight: 800; font-size: 13px; color: var(--ink);
-      box-shadow: var(--shadow-sm);
-    }
-    .back-link:hover { text-decoration: none; transform: translate(-1px, -1px); }
-    .top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .lang-bar {
-      display: inline-flex; gap: 2px; background: var(--soft);
-      padding: 3px; border-radius: 999px; border: 2px solid var(--border); box-shadow: var(--shadow-sm);
-    }
-    .lang-btn {
-      border: none; background: transparent; color: var(--muted);
-      padding: 4px 11px; border-radius: 999px; font-family: inherit;
-      font-weight: 800; font-size: 12.5px; cursor: pointer;
-    }
-    .lang-btn.active { background: var(--ink); color: #fff; }
-    .ver-pill {
-      font-size: 11.5px; font-weight: 800; padding: 5px 10px; border-radius: 999px;
-      background: var(--gold-soft); color: #755000; border: 2px solid var(--border);
+    /* Manual-specific editorial layout refinements */
+    .manual-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
     }
 
-    /* Main Layout */
-    .wrap { max-width: 980px; margin: 0 auto; padding: 22px 18px 52px; display: flex; flex-direction: column; gap: 20px; }
-
-    /* Cute Compact Hero */
-    .hero {
-      background: var(--card);
-      border: 3px solid var(--border);
-      border-radius: 26px;
-      padding: 22px 24px;
-      box-shadow: var(--shadow);
-      display: flex; align-items: center; gap: 18px;
-    }
-    @media (max-width: 600px) { .hero { flex-direction: column; text-align: center; } }
-    .hero-badge {
-      width: 62px; height: 62px; flex-shrink: 0; border-radius: 20px;
-      background: var(--red); border: 3px solid var(--border); box-shadow: var(--shadow-sm);
-      display: flex; align-items: center; justify-content: center; font-size: 32px;
-      transform: rotate(-4deg);
-    }
-    .hero h1 { margin: 0 0 4px; font-size: 22px; line-height: 1.3; }
-    .hero p { margin: 0; font-size: 14px; color: var(--muted); }
-
-    /* Cards */
     .card {
-      background: var(--card); border: 3px solid var(--border); border-radius: 24px;
-      padding: 20px 22px; box-shadow: var(--shadow);
+      background: var(--sand);
+      border: 2.5px solid var(--ink);
+      border-radius: 22px;
+      padding: 20px 22px;
+      box-shadow: 0 3px 0 rgba(23, 24, 26, 0.85);
+      position: relative;
+      overflow: hidden;
     }
-    .card-head {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
-      gap: 10px; margin-bottom: 14px;
-    }
-    .title-row { display: flex; align-items: center; gap: 10px; }
-    .sec-num {
-      display: inline-flex; align-items: center; justify-content: center;
-      width: 30px; height: 30px; border-radius: 10px;
-      background: var(--gold); color: var(--ink); font-weight: 900; font-size: 13px;
-      border: 2px solid var(--border); flex-shrink: 0;
-    }
-    .card h2 { margin: 0; font-size: 18px; }
-    .sub { color: var(--muted); font-size: 13.5px; margin: 3px 0 0; }
 
-    /* Mode Switcher */
-    .seg-bar {
-      display: inline-flex; background: var(--soft); padding: 3px;
-      border-radius: 14px; border: 2px solid var(--border); gap: 3px;
+    .card .brick-trim {
+      margin: -20px -22px 16px;
     }
-    .seg-btn {
-      border: none; background: transparent; color: var(--muted);
-      font-family: inherit; font-weight: 800; font-size: 13px;
-      padding: 6px 14px; border-radius: 10px; cursor: pointer;
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
     }
-    .seg-btn.active { background: var(--ink); color: #fff; }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .sec-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 10px;
+      background: var(--honey);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 13px;
+      border: 2.5px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .card h2 { margin: 0; font-size: 1.12rem; font-weight: 900; }
+    .sub { color: var(--muted); font-size: 0.84rem; margin: 3px 0 0; font-weight: 700; }
 
     /* Hardware Map Container */
     .svg-box {
-      background: #1a181e; border-radius: 18px; padding: 14px;
-      border: 3px solid var(--border); overflow-x: auto;
+      background: #17181a;
+      border-radius: 18px;
+      padding: 14px;
+      border: 2.5px solid var(--ink);
+      overflow-x: auto;
     }
     .svg-box svg { width: 100%; min-width: 680px; height: auto; display: block; }
     .ctl-dim { opacity: 0.24; transition: opacity 0.2s ease; }
     .ctl-on  { opacity: 1; transition: opacity 0.2s ease; }
 
     .map-legend {
-      display: flex; flex-wrap: wrap; gap: 14px; align-items: center;
-      margin-top: 10px; font-size: 12.5px; color: var(--muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 0.78rem;
+      color: var(--muted);
     }
-    .leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; }
-    .leg-dot { width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--border); }
+    .leg-item { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+    .leg-dot { width: 12px; height: 12px; border-radius: 4px; border: 1.5px solid var(--ink); }
 
     /* Clean Grids */
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    @media (max-width: 760px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
-    @media (max-width: 540px) { .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+    @media (max-width: 760px) { .grid-3 { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) { .grid-2 { grid-template-columns: 1fr; } }
 
     .mini-card {
-      background: var(--soft); border: 2px solid var(--line); border-radius: 16px; padding: 14px 15px;
+      background: #ffffff;
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 0 rgba(23, 24, 26, 0.12);
     }
-    .mini-card h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; gap: 7px; }
-    .mini-card p { margin: 0; font-size: 13.5px; color: var(--muted); }
+    .mini-card h3 {
+      margin: 0 0 6px;
+      font-size: 0.94rem;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .mini-card p { margin: 0; font-size: 0.82rem; color: var(--muted); font-weight: 700; line-height: 1.55; }
+
     .step-tag {
-      display: inline-flex; padding: 1px 8px; border-radius: 999px; font-size: 11px;
-      font-weight: 900; background: var(--red); color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 900;
+      background: var(--orange);
+      color: var(--sand);
+      border: 2px solid var(--ink);
     }
 
     .kbd {
-      display: inline-block; padding: 0 6px; border-radius: 6px; font-size: 11.5px; font-weight: 800;
-      background: var(--ink); color: #fff8ee; border-bottom: 2px solid #000; vertical-align: 1px;
+      display: inline-block;
+      padding: 0 6px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 900;
+      background: var(--ink);
+      color: var(--sand);
+      border-bottom: 2px solid #000;
+      vertical-align: 1px;
     }
-    .kbd-red  { background: var(--red); border-bottom-color: #8f1625; }
-    .kbd-mint { background: var(--mint); border-bottom-color: #107852; }
-    .kbd-gold { background: #d4960d; border-bottom-color: #8a6000; }
+    .kbd-red  { background: var(--orange); border-bottom-color: var(--orange-deep); }
+    .kbd-mint { background: var(--cactus); border-bottom-color: var(--cactus-deep); }
+    .kbd-gold { background: var(--honey); color: var(--ink); border-bottom-color: var(--honey-deep); }
 
     /* 2x2 Voice Grid matching physical ENV/LFO/ARP/SEQ */
     .voice-quad {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      background: #221e28; border-radius: 16px; padding: 12px; border: 2px solid var(--border);
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 9px;
+      background: var(--sand-warm);
+      border-radius: 16px;
+      padding: 12px;
+      border: 2.5px solid var(--ink);
     }
     .v-tile {
-      border-radius: 11px; padding: 10px 12px; color: #fff8ee;
-      display: flex; flex-direction: column; gap: 2px;
+      border-radius: 14px;
+      padding: 11px 12px;
+      border: 2px solid var(--ink);
+      box-shadow: 0 2px 0 rgba(23, 24, 26, 0.7);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
     }
-    .v-tile strong { font-size: 13.5px; }
-    .v-tile span { font-size: 12px; opacity: 0.85; }
-    .vt-lead { background: #5a2230; border: 1.5px solid #ff7a90; }
-    .vt-harm { background: #52421c; border: 1.5px solid #f5c842; }
-    .vt-bass { background: #1c3a54; border: 1.5px solid #5cc4ff; }
-    .vt-drum { background: #1a4734; border: 1.5px solid #4be39c; }
+    .v-tile strong { font-size: 0.85rem; font-weight: 900; }
+    .v-tile span { font-size: 0.76rem; font-weight: 700; opacity: 0.88; }
+    .vt-lead { background: var(--orange-soft); color: var(--ink); }
+    .vt-harm { background: var(--honey-soft); color: var(--ink); }
+    .vt-bass { background: #cfe3f0; color: var(--ink); }
+    .vt-drum { background: var(--cactus-soft); color: var(--ink); }
 
-    .knob-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
-    @media (max-width: 640px) { .knob-row { grid-template-columns: 1fr 1fr; } }
+    .knob-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; margin-top: 12px; }
+    @media (max-width: 680px) { .knob-row { grid-template-columns: 1fr 1fr; } }
     .knob-pill {
-      background: var(--soft); border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px;
+      background: #ffffff;
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
     }
-    .knob-pill .kn { font-size: 11.5px; font-weight: 900; color: var(--sky); letter-spacing: 0.4px; }
-    .knob-pill strong { display: block; font-size: 14px; margin: 2px 0; }
-    .knob-pill span { font-size: 12.5px; color: var(--muted); }
+    .knob-pill .kn { font-size: 0.7rem; font-weight: 900; color: var(--sea-deep); letter-spacing: 0.04em; }
+    .knob-pill strong { display: block; font-size: 0.86rem; font-weight: 900; margin: 2px 0; }
+    .knob-pill span { font-size: 0.76rem; color: var(--muted); font-weight: 700; }
 
     /* LED Preview Row */
     .led-strip {
-      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 12px;
     }
     @media (max-width: 600px) { .led-strip { grid-template-columns: 1fr; } }
     .led-chip {
-      display: flex; align-items: center; gap: 10px;
-      background: #201c26; color: #fff8ee; border-radius: 14px; padding: 10px 12px;
-      font-size: 12.5px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--ink);
+      color: var(--sand);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.78rem;
+      font-weight: 700;
     }
     .led-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
-    .ld-full { background: #ffe45e; box-shadow: 0 0 10px #ffe45e; }
-    .ld-mid  { background: #7ad7ff; opacity: 0.72; box-shadow: 0 0 6px #7ad7ff; }
-    .ld-off  { background: #3b3545; border: 1.5px dashed #827894; }
+    .ld-full { background: var(--honey); box-shadow: 0 0 10px var(--honey); }
+    .ld-mid  { background: var(--sky-top); opacity: 0.82; box-shadow: 0 0 6px var(--sky-top); }
+    .ld-off  { background: #36393e; border: 1.5px dashed #8a929b; }
 
     /* Theme Swatches */
     .swatch-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 10px; }
-    @media (max-width: 600px) { .swatch-row { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 640px) { .swatch-row { grid-template-columns: repeat(2, 1fr); } }
     .swatch {
-      border-radius: 12px; padding: 9px 10px; border: 2px solid var(--border);
-      font-size: 12px; font-weight: 800; display: flex; flex-direction: column; gap: 5px;
+      border-radius: 14px;
+      padding: 9px 10px;
+      border: 2px solid var(--ink);
+      font-size: 0.75rem;
+      font-weight: 900;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
     }
     .sw-bars { display: flex; gap: 3px; height: 10px; border-radius: 4px; overflow: hidden; }
     .sw-bars span { flex: 1; }
 
     .tip-note {
-      margin-top: 12px; background: var(--mint-soft); border: 2px solid #96e0c2;
-      border-radius: 14px; padding: 11px 14px; font-size: 13px; color: #124c35;
+      margin-top: 12px;
+      background: var(--cactus-soft);
+      border: 2px solid var(--ink);
+      border-radius: 14px;
+      padding: 11px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink);
     }
 
-    footer {
-      text-align: center; font-size: 12px; color: var(--muted); padding-top: 4px;
+    .ver-pill {
+      font-size: 0.72rem;
+      font-weight: 900;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--honey-soft);
+      color: var(--ink);
+      border: 2.5px solid var(--ink);
     }
-    footer a { color: var(--ink); text-decoration: underline; text-underline-offset: 2px; }
   </style>
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <a class="back-link" id="backFlasherLink" href="index.html" data-i18n="back_flasher">← 回到網頁傳檔器</a>
-      <div class="top-right">
-        <div class="lang-bar" role="group" aria-label="Language switcher">
-          <button class="lang-btn active" data-lang="zh" type="button">繁中</button>
-          <button class="lang-btn" data-lang="en" type="button">EN</button>
-          <button class="lang-btn" data-lang="ja" type="button">日本語</button>
+  <div class="world-stage" id="worldStage">
+    <!-- Full-page faint rising pixel bubbles & vertical swaying botanical kelp -->
+    <canvas class="bg-ambient-canvas" id="bgAmbientCanvas" width="320" height="280" aria-hidden="true"></canvas>
+
+    <div class="world-inner manual-wrap">
+      <!-- Top Header HUD -->
+      <header class="hud-header">
+        <div class="brand-hud">
+          <!-- Smooth Banana-Submarine Logo -->
+          <svg class="fruit-svg" width="52" height="38" viewBox="0 0 64 46" aria-hidden="true">
+            <path d="M32 13 V6 C32 4, 34 4, 38 4" fill="none" stroke="#17181a" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="38.5" cy="4.2" r="2.2" fill="#479263" stroke="#17181a" stroke-width="1.8"/>
+            <ellipse cx="8" cy="24" rx="3.2" ry="6.5" fill="#e86430" stroke="#17181a" stroke-width="2.4"/>
+            <path d="M11 24 C14 14, 29 11, 44 13 C54 14.5, 59 19, 58 25 C56 33, 45 38, 29 37 C17 36.5, 10 31, 11 24 Z" fill="#f1b84d" stroke="#17181a" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M19 19 C28 16, 40 16, 48 18" fill="none" stroke="#fce1a1" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="26" cy="25.5" r="4.6" fill="#9bc7e2" stroke="#17181a" stroke-width="2.3"/>
+            <circle cx="24.5" cy="24" r="1.4" fill="#fbfaf2"/>
+            <circle cx="40" cy="25.5" r="4.6" fill="#9bc7e2" stroke="#17181a" stroke-width="2.3"/>
+            <circle cx="38.5" cy="24" r="1.4" fill="#fbfaf2"/>
+            <circle cx="57" cy="24" r="2.4" fill="#bd491d"/>
+          </svg>
+          <div>
+            <h1 data-i18n="hero_title">Jamtendo · 操作指南</h1>
+            <p class="tagline" data-i18n="hero_sub">一台 FM-1 裝進多款 8-Bit 卡匣，隨時定格循環、調慢跟彈！</p>
+          </div>
         </div>
-        <span class="ver-pill">v3.2 · FM-1_7500010</span>
-      </div>
+
+        <div class="hud-right">
+          <a class="px-btn b-white" id="backFlasherLink" href="index.html" data-i18n="back_flasher">← 回到傳檔首頁</a>
+
+          <!-- Synced Ocean / Warm Sand Theme Switcher -->
+          <div class="pill-bar" role="group" aria-label="Theme switcher">
+            <button class="pill-btn active" data-bg="ocean" type="button" data-i18n="bg_ocean">復古海藍</button>
+            <button class="pill-btn" data-bg="sand" type="button" data-i18n="bg_sand">暖白沙灘</button>
+          </div>
+
+          <div class="pill-bar" role="group" aria-label="Language switcher">
+            <button class="pill-btn lang-btn active" data-lang="zh" type="button">繁中</button>
+            <button class="pill-btn lang-btn" data-lang="en" type="button">EN</button>
+            <button class="pill-btn lang-btn" data-lang="ja" type="button">日本語</button>
+          </div>
+
+          <span class="ver-pill">v3.2 · FM-1_7500010</span>
+        </div>
+      </header>
+
+      <!-- 01. True-Proportion FM-1 Hardware Map -->
+      <section class="card" id="sec-map">
+        <div class="brick-trim" aria-hidden="true"></div>
+        <div class="card-head">
+          <div class="title-row">
+            <span class="sec-num">01</span>
+            <div>
+              <h2 data-i18n="map_title">實體按鍵對照圖（按 FM-1 原機排列）</h2>
+              <p class="sub" data-i18n="map_sub">點右側切換模式，目前沒用到的按鍵會先暗掉，亮起來的就是可以直接按的！</p>
+            </div>
+          </div>
+          <div class="pill-bar">
+            <button class="pill-btn active" id="btnMapGame" type="button" data-i18n="map_btn_game">遊戲模式</button>
+            <button class="pill-btn" id="btnMapJam" type="button" data-i18n="map_btn_jam">JAM 工作室</button>
+          </div>
+        </div>
+
+        <div class="svg-box">
+          <!-- True M-VAVE FM-1 Real Photo Proportions -->
+          <svg viewBox="0 0 920 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FM-1 Real Layout Diagram">
+            <rect x="8" y="8" width="904" height="366" rx="22" fill="#23252a" stroke="#566370" stroke-width="2.5"/>
+            <rect x="20" y="18" width="880" height="214" rx="14" fill="#2a2d33" stroke="#424852" stroke-width="1.5"/>
+
+            <!-- LEFT PANEL: 2x2 Knobs (MASTER/SELECT over PRESETS/ALGORITHM) + OCT-/OCT+ -->
+            <g id="ctl-master" class="ctl-on">
+              <circle cx="64" cy="64" r="18" fill="#17181a" stroke="#f1b84d" stroke-width="2.5"/>
+              <line x1="64" y1="64" x2="74" y2="53" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="64" y="94" fill="#fce1a1" font-size="9.5" font-weight="800" text-anchor="middle">MASTER</text>
+              <text id="lbl-master" x="64" y="106" fill="#e2e6eb" font-size="9" text-anchor="middle">總音量</text>
+            </g>
+
+            <g id="ctl-select" class="ctl-on">
+              <circle cx="144" cy="64" r="18" fill="#17181a" stroke="#64a3cc" stroke-width="2.5"/>
+              <line x1="144" y1="64" x2="154" y2="53" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="144" y="94" fill="#a8d1ea" font-size="9.5" font-weight="800" text-anchor="middle">SELECT</text>
+              <text id="lbl-select" x="144" y="106" fill="#dcebf5" font-size="9" text-anchor="middle">選單 / 調速</text>
+            </g>
+
+            <g id="ctl-pre" class="ctl-on">
+              <circle cx="64" cy="136" r="18" fill="#17181a" stroke="#76b98b" stroke-width="2.5"/>
+              <line x1="64" y1="136" x2="75" y2="127" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="64" y="166" fill="#a8dcb7" font-size="9.5" font-weight="800" text-anchor="middle">PRESETS</text>
+              <text id="lbl-pre" x="64" y="178" fill="#dcf2e3" font-size="9" text-anchor="middle">換主奏音色</text>
+            </g>
+
+            <g id="ctl-alg" class="ctl-on">
+              <circle cx="144" cy="136" r="18" fill="#17181a" stroke="#e86430" stroke-width="2.5"/>
+              <line x1="144" y1="136" x2="144" y2="120" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="144" y="166" fill="#f5a280" font-size="9.5" font-weight="800" text-anchor="middle">ALGORITHM</text>
+              <text id="lbl-alg" x="144" y="178" fill="#f8d7c9" font-size="9" text-anchor="middle">選聲部</text>
+            </g>
+
+            <g id="ctl-oct" class="ctl-on">
+              <rect x="44" y="188" width="54" height="26" rx="6" fill="#3a3f47" stroke="#8f9aa6" stroke-width="1.5"/>
+              <text x="71" y="205" fill="#fbfaf2" font-size="9.5" font-weight="800" text-anchor="middle">OCT-</text>
+              <rect x="108" y="188" width="54" height="26" rx="6" fill="#3a3f47" stroke="#8f9aa6" stroke-width="1.5"/>
+              <text x="135" y="205" fill="#fbfaf2" font-size="9.5" font-weight="800" text-anchor="middle">OCT+</text>
+              <text id="lbl-oct" x="103" y="226" fill="#d0d7df" font-size="8.5" text-anchor="middle">八度切換</text>
+            </g>
+
+            <!-- CENTER: 1:1 Square 240x240 IPS TFT Screen -->
+            <g id="svg-lcd">
+              <rect x="200" y="34" width="166" height="166" rx="12" fill="#111214" stroke="#f1b84d" stroke-width="2.5"/>
+              <rect x="208" y="42" width="150" height="150" rx="6" fill="#1b2633"/>
+              <rect x="208" y="42" width="150" height="22" rx="4" fill="#e86430"/>
+              <text id="lbl-scr-hdr" x="283" y="57" fill="#fbfaf2" font-size="10" font-weight="800" text-anchor="middle">Jamtendo · 60Hz</text>
+              <text id="lbl-scr-mid" x="283" y="106" fill="#fce1a1" font-size="11" font-weight="800" text-anchor="middle">240×240 IPS</text>
+              <text id="lbl-scr-sub" x="283" y="126" fill="#76b98b" font-size="9.5" text-anchor="middle">PLAY 進演奏工作室</text>
+              <text id="lbl-scr-bot" x="283" y="178" fill="#cbd5e1" font-size="9" text-anchor="middle">REC 錄一段配樂</text>
+              <text x="283" y="216" fill="#8f9aa6" font-size="9" font-weight="700" text-anchor="middle">1.54&quot; SCREEN</text>
+            </g>
+
+            <!-- RIGHT TOP ROW: 4 Parameter Knobs (KNOB 1..4) -->
+            <g id="ctl-k1" class="ctl-on">
+              <circle cx="445" cy="64" r="19" fill="#17181a" stroke="#64a3cc" stroke-width="2.5"/>
+              <line x1="445" y1="64" x2="456" y2="53" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="445" y="95" fill="#a8d1ea" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 1</text>
+              <text id="lbl-k1" x="445" y="107" fill="#dcebf5" font-size="9" text-anchor="middle">波形</text>
+            </g>
+            <g id="ctl-k2" class="ctl-on">
+              <circle cx="572" cy="64" r="19" fill="#17181a" stroke="#64a3cc" stroke-width="2.5"/>
+              <line x1="572" y1="64" x2="572" y2="47" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="572" y="95" fill="#a8d1ea" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 2</text>
+              <text id="lbl-k2" x="572" y="107" fill="#dcebf5" font-size="9" text-anchor="middle">8b/16b/Flt</text>
+            </g>
+            <g id="ctl-k3" class="ctl-on">
+              <circle cx="698" cy="64" r="19" fill="#17181a" stroke="#64a3cc" stroke-width="2.5"/>
+              <line x1="698" y1="64" x2="710" y2="56" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="698" y="95" fill="#a8d1ea" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 3</text>
+              <text id="lbl-k3" x="698" y="107" fill="#dcebf5" font-size="9" text-anchor="middle">導引燈數</text>
+            </g>
+            <g id="ctl-k4" class="ctl-on">
+              <circle cx="825" cy="64" r="19" fill="#17181a" stroke="#64a3cc" stroke-width="2.5"/>
+              <line x1="825" y1="64" x2="836" y2="54" stroke="#fbfaf2" stroke-width="2.5" stroke-linecap="round"/>
+              <text x="825" y="95" fill="#a8d1ea" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 4</text>
+              <text id="lbl-k4" x="825" y="107" fill="#dcebf5" font-size="9" text-anchor="middle">空間殘響</text>
+            </g>
+
+            <!-- RIGHT BOTTOM: 2x6 Real FM-1 Button Matrix -->
+            <g id="ctl-fx" class="ctl-on">
+              <rect x="394" y="126" width="72" height="40" rx="8" fill="#2c3e52" stroke="#64a3cc" stroke-width="1.8"/>
+              <text x="430" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">FX</text>
+              <text id="lbl-fx" x="430" y="158" fill="#cfe3f0" font-size="9" text-anchor="middle">效果/原音</text>
+            </g>
+            <g id="ctl-sel" class="ctl-on">
+              <rect x="476" y="126" width="72" height="40" rx="8" fill="#4f3e1d" stroke="#f1b84d" stroke-width="1.8"/>
+              <text x="512" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">SEL</text>
+              <text id="lbl-sel" x="512" y="158" fill="#fce1a1" font-size="9" text-anchor="middle">閃燈續播</text>
+            </g>
+            <g id="ctl-env" class="ctl-on">
+              <rect x="558" y="126" width="72" height="40" rx="8" fill="#592c1e" stroke="#e86430" stroke-width="1.8"/>
+              <text x="594" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">ENV</text>
+              <text id="lbl-env" x="594" y="158" fill="#f5cfc0" font-size="9" text-anchor="middle">主旋律</text>
+            </g>
+            <g id="ctl-lfo" class="ctl-on">
+              <rect x="640" y="126" width="72" height="40" rx="8" fill="#52401d" stroke="#f1b84d" stroke-width="1.8"/>
+              <text x="676" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">LFO</text>
+              <text id="lbl-lfo" x="676" y="158" fill="#fce1a1" font-size="9" text-anchor="middle">和聲</text>
+            </g>
+            <g id="ctl-edit" class="ctl-on">
+              <rect x="722" y="126" width="72" height="40" rx="8" fill="#2d4157" stroke="#64a3cc" stroke-width="1.8"/>
+              <text x="758" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">EDIT</text>
+              <text id="lbl-edit" x="758" y="158" fill="#cfe3f0" font-size="9" text-anchor="middle">細調頁</text>
+            </g>
+            <g id="ctl-glo" class="ctl-on">
+              <rect x="804" y="126" width="72" height="40" rx="8" fill="#52401d" stroke="#f1b84d" stroke-width="1.8"/>
+              <text x="840" y="143" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">GLO</text>
+              <text id="lbl-glo" x="840" y="158" fill="#fce1a1" font-size="9" text-anchor="middle">配色/語言</text>
+            </g>
+
+            <!-- Row 2: HOME | SAVE | ARP | SEQ | PLAY | REC -->
+            <g id="ctl-home" class="ctl-on">
+              <rect x="394" y="176" width="72" height="40" rx="8" fill="#323b47" stroke="#8fb3cc" stroke-width="1.8"/>
+              <text x="430" y="193" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">HOME</text>
+              <text id="lbl-home" x="430" y="208" fill="#d3e3ee" font-size="9" text-anchor="middle">回選單</text>
+            </g>
+            <g id="ctl-save" class="ctl-dim">
+              <rect x="476" y="176" width="72" height="40" rx="8" fill="#2b2e33" stroke="#5e646e" stroke-width="1.5"/>
+              <text x="512" y="193" fill="#cbd0d6" font-size="10.5" font-weight="800" text-anchor="middle">SAVE</text>
+              <text id="lbl-save" x="512" y="208" fill="#949ba3" font-size="9" text-anchor="middle">預留</text>
+            </g>
+            <g id="ctl-arp" class="ctl-on">
+              <rect x="558" y="176" width="72" height="40" rx="8" fill="#223e5c" stroke="#64a3cc" stroke-width="1.8"/>
+              <text x="594" y="193" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">ARP</text>
+              <text id="lbl-arp" x="594" y="208" fill="#cfe3f0" font-size="9" text-anchor="middle">低音</text>
+            </g>
+            <g id="ctl-seq" class="ctl-on">
+              <rect x="640" y="176" width="72" height="40" rx="8" fill="#214a32" stroke="#76b98b" stroke-width="1.8"/>
+              <text x="676" y="193" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">SEQ</text>
+              <text id="lbl-seq" x="676" y="208" fill="#cde3d2" font-size="9" text-anchor="middle">鼓組</text>
+            </g>
+            <g id="ctl-play" class="ctl-on">
+              <rect x="722" y="176" width="72" height="40" rx="8" fill="#2e6d47" stroke="#76b98b" stroke-width="2"/>
+              <text x="758" y="193" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">PLAY</text>
+              <text id="lbl-play" x="758" y="208" fill="#cde3d2" font-size="9" text-anchor="middle">進工作室</text>
+            </g>
+            <g id="ctl-rec" class="ctl-on">
+              <rect x="804" y="176" width="72" height="40" rx="8" fill="#b3441b" stroke="#f2946d" stroke-width="2"/>
+              <text x="840" y="193" fill="#fbfaf2" font-size="10.5" font-weight="900" text-anchor="middle">REC</text>
+              <text id="lbl-rec" x="840" y="208" fill="#f5cfc0" font-size="9" text-anchor="middle">錄循環</text>
+            </g>
+
+            <!-- BOTTOM FULL-WIDTH: 27-Key Piano -->
+            <g id="svg-piano" transform="translate(22, 246)">
+              <rect x="0" y="0" width="876" height="114" rx="12" fill="#14161a" stroke="#424852"/>
+              <g id="svg-white-keys"></g>
+              <g id="svg-black-keys"></g>
+              <text id="lbl-piano-hint" x="438" y="106" fill="#fce1a1" font-size="11" font-weight="800" text-anchor="middle"></text>
+            </g>
+          </svg>
+        </div>
+
+        <div class="map-legend">
+          <span class="leg-item"><span class="leg-dot" style="background:#479263;"></span><span data-i18n="leg_on">亮起＝此模式可用</span></span>
+          <span class="leg-item"><span class="leg-dot" style="background:#3a3f47; opacity:0.4;"></span><span data-i18n="leg_dim">暗掉＝目前未啟用（預留擴充）</span></span>
+        </div>
+      </section>
+
+      <!-- 02. 3-Step Quick Start (with matching smooth fruit icons!) -->
+      <section class="card" id="sec-quick">
+        <div class="card-head">
+          <div class="title-row">
+            <span class="sec-num">02</span>
+            <div>
+              <h2 data-i18n="quick_title">三步驟立刻上手</h2>
+              <p class="sub" data-i18n="quick_sub">只要記住 PLAY 和 REC，就能在遊戲和音樂演奏之間自由切換。</p>
+            </div>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="mini-card">
+            <h3>
+              <svg class="fruit-svg" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M9 7 C5 17, 5 31, 9 41 L41 26 C44 24.8, 44 23.2, 41 22 Z" fill="#479263" stroke="#17181a" stroke-width="3" stroke-linejoin="round"/>
+                <path d="M15.5 12.5 C13.5 19.5, 13.5 28.5, 15.5 35.5 L38 25 C39.5 24.4, 39.5 23.6, 38 23 Z" fill="#e86430"/>
+              </svg>
+              <span data-i18n="q1_t">選一款開玩</span>
+            </h3>
+            <p data-i18n="q1_d">轉 <span class="kbd">SELECT</span> 挑遊戲，按 <span class="kbd kbd-mint">PLAY</span> 開始。左下琴鍵是方向鍵，右下 F5/G5 是 B/A。</p>
+          </div>
+          <div class="mini-card">
+            <h3>
+              <svg class="fruit-svg" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 11 C19 6, 13 7, 13 12 C16 14, 21 13.5, 24 11 Z" fill="#479263" stroke="#17181a" stroke-width="2.6"/>
+                <circle cx="24" cy="28" r="15" fill="#e86430" stroke="#17181a" stroke-width="3"/>
+              </svg>
+              <span data-i18n="q2_t">抓配樂循環</span>
+            </h3>
+            <p data-i18n="q2_d">聽到喜歡的旋律，短按 <span class="kbd kbd-red">REC</span> 錄音，再短按一次就進入 <strong>JAM 工作室</strong>無限循環！長按 <span class="kbd kbd-red">REC</span>（0.7 秒）可清除錄音。</p>
+          </div>
+          <div class="mini-card">
+            <h3>
+              <svg class="fruit-svg" width="26" height="26" viewBox="0 0 48 48" aria-hidden="true">
+                <path d="M24 5 L29.5 15 L41 17.5 L33 26.5 L35.5 38.5 L24 33 L12.5 38.5 L15 26.5 L7 17.5 L18.5 15 Z" fill="#f1b84d" stroke="#17181a" stroke-width="3" stroke-linejoin="round"/>
+              </svg>
+              <span data-i18n="q3_t">暫停與回遊戲</span>
+            </h3>
+            <p data-i18n="q3_d">工作室裡按第 1 下 <span class="kbd kbd-mint">PLAY</span> 暫停音樂（此時 <span class="kbd kbd-gold">SEL</span> 會閃燈，按一下就續播）；再按第 2 下 <span class="kbd kbd-mint">PLAY</span> 回到遊戲。</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 03. JAM Studio -->
+      <section class="card" id="sec-jam">
+        <div class="card-head">
+          <div class="title-row">
+            <span class="sec-num">03</span>
+            <div>
+              <h2 data-i18n="jam_title">JAM 演奏工作室：拆聲部＋換音色</h2>
+              <p class="sub" data-i18n="jam_sub">四顆實體鍵剛好排成田字，對應四個聲部；轉 ALGORITHM 挑想改的那一軌。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="voice-quad">
+            <div class="v-tile vt-lead">
+              <strong data-i18n="vq_lead_t">ENV · 主旋律</strong>
+              <span data-i18n="vq_lead_d">按下靜音當卡拉 OK 伴奏</span>
+            </div>
+            <div class="v-tile vt-harm">
+              <strong data-i18n="vq_harm_t">LFO · 和聲</strong>
+              <span data-i18n="vq_harm_d">可單獨換波形或開關</span>
+            </div>
+            <div class="v-tile vt-bass">
+              <strong data-i18n="vq_bass_t">ARP · 低音</strong>
+              <span data-i18n="vq_bass_d">換鋸齒波更有律動感</span>
+            </div>
+            <div class="v-tile vt-drum">
+              <strong data-i18n="vq_drum_t">SEQ · 鼓組</strong>
+              <span data-i18n="vq_drum_d">5 種復古鼓與碎拍音色</span>
+            </div>
+          </div>
+
+          <div class="mini-card" style="display:flex; flex-direction:column; justify-content:center; gap:9px;">
+            <p data-i18n="jam_p1"></p>
+            <p data-i18n="jam_p2"></p>
+            <p data-i18n="jam_p3"></p>
+          </div>
+        </div>
+
+        <div class="knob-row">
+          <div class="knob-pill">
+            <span class="kn">KNOB 1</span>
+            <strong data-i18n="k1_t">10 種波形</strong>
+            <span data-i18n="k1_d">方波、鐘琴、鋸齒、毛蟲 ByteBeat 等</span>
+          </div>
+          <div class="knob-pill">
+            <span class="kn">KNOB 2</span>
+            <strong data-i18n="k2_t">質地切換</strong>
+            <span data-i18n="k2_d">8-Bit 顆粒 / 16-Bit 乾淨 / Float 柔順</span>
+          </div>
+          <div class="knob-pill">
+            <span class="kn">KNOB 3</span>
+            <strong data-i18n="k3_t">導引燈數</strong>
+            <span data-i18n="k3_d">預設亮最高音 1 顆，可放寬到全亮</span>
+          </div>
+          <div class="knob-pill">
+            <span class="kn">KNOB 4</span>
+            <strong data-i18n="k4_t">空間殘響</strong>
+            <span data-i18n="k4_d">幫旋律加一點立體聲房間感</span>
+          </div>
+        </div>
+
+        <div class="tip-note" data-i18n="edit_tip"></div>
+      </section>
+
+      <!-- 04. Lights & GLO Themes -->
+      <section class="card" id="sec-glo">
+        <div class="card-head">
+          <div class="title-row">
+            <span class="sec-num">04</span>
+            <div>
+              <h2 data-i18n="glo_title">鍵盤引導燈 ＆ GLO 個人設定</h2>
+              <p class="sub" data-i18n="glo_sub">跟最亮的燈彈就是主旋律；隨時按 GLO 可換配色、語言與燈光偏好。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="led-strip">
+          <div class="led-chip">
+            <span class="led-dot ld-full"></span>
+            <span data-i18n="led_a"></span>
+          </div>
+          <div class="led-chip">
+            <span class="led-dot ld-mid"></span>
+            <span data-i18n="led_b"></span>
+          </div>
+          <div class="led-chip">
+            <span class="led-dot ld-off"></span>
+            <span data-i18n="led_c"></span>
+          </div>
+        </div>
+
+        <p class="sub" style="margin-bottom:6px;" data-i18n="glo_desc"></p>
+
+        <div class="swatch-row">
+          <div class="swatch" style="background:#1b1418; color:#fff5dc;">
+            <span data-i18n="th_1">經典紅白</span>
+            <div class="sw-bars"><span style="background:#b41c2e"></span><span style="background:#e8b438"></span></div>
+          </div>
+          <div class="swatch" style="background:#102042; color:#fff;">
+            <span data-i18n="th_2">水管英雄</span>
+            <div class="sw-bars"><span style="background:#d92626"></span><span style="background:#ffd52e"></span><span style="background:#3be06e"></span></div>
+          </div>
+          <div class="swatch" style="background:#1d1633; color:#fff6fb;">
+            <span data-i18n="th_3">粉紅星星</span>
+            <div class="sw-bars"><span style="background:#e04f8b"></span><span style="background:#ffd84d"></span><span style="background:#68d8ff"></span></div>
+          </div>
+          <div class="swatch" style="background:#0d1f17; color:#f4fce8;">
+            <span data-i18n="th_4">翡翠勇者</span>
+            <div class="sw-bars"><span style="background:#1b6e47"></span><span style="background:#f5c83b"></span><span style="background:#5ce1ff"></span></div>
+          </div>
+          <div class="swatch" style="background:#e2d0b9; color:#261a14;">
+            <span data-i18n="th_5">復古奶茶</span>
+            <div class="sw-bars"><span style="background:#b83748"></span><span style="background:#b54b14"></span><span style="background:#167a4e"></span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 05. Sync Games & Safe Rollback -->
+      <section class="card" id="sec-safe">
+        <div class="card-head">
+          <div class="title-row">
+            <span class="sec-num">05</span>
+            <div>
+              <h2 data-i18n="safe_title">裝遊戲、更新韌體與還原原廠</h2>
+              <p class="sub" data-i18n="safe_sub">電腦或 Android 手機開 Chrome 接線就能用，免登入、免裝驅動。</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="mini-card">
+            <h3 data-i18n="s1_t">雙向管理多款卡匣（291 KB）</h3>
+            <p data-i18n="s1_d"></p>
+          </div>
+          <div class="mini-card">
+            <h3 data-i18n="s2_t">防變磚保護與刷回 V15</h3>
+            <p data-i18n="s2_d"></p>
+          </div>
+        </div>
+      </section>
+
+      <footer class="site-footer" data-i18n="footer_txt"></footer>
     </div>
-  </header>
 
-  <main class="wrap">
-    <!-- Cute Compact Header -->
-    <section class="hero">
-      <div class="hero-badge" aria-hidden="true">🍄</div>
-      <div>
-        <h1 data-i18n="hero_title">FM-1 蘑菇小玩家 · 快速上手指南</h1>
-        <p data-i18n="hero_sub">一台 FM-1 裝進多款經典 8-Bit 卡帶，聽到喜歡的配樂還能隨時定格循環、調慢跟彈！</p>
-      </div>
-    </section>
+    <!-- Editorial Terracotta Brick & Cactus-Green Stage Floor -->
+    <div class="brick-floor">
+      <span class="floor-badge">Jamtendo · QUICK GUIDE</span>
+      <span class="floor-badge">POWERED BY FELUCCA-BSP</span>
+    </div>
+  </div>
 
-    <!-- 01. True-Proportion FM-1 Hardware Map -->
-    <section class="card" id="sec-map">
-      <div class="card-head">
-        <div class="title-row">
-          <span class="sec-num">01</span>
-          <div>
-            <h2 data-i18n="map_title">實體按鍵對照圖（按 FM-1 原機排列）</h2>
-            <p class="sub" data-i18n="map_sub">點右側切換模式，目前沒用到的按鍵會先暗掉，亮起來的就是可以直接按的！</p>
-          </div>
-        </div>
-        <div class="seg-bar">
-          <button class="seg-btn active" id="btnMapGame" type="button" data-i18n="map_btn_game">遊戲模式</button>
-          <button class="seg-btn" id="btnMapJam" type="button" data-i18n="map_btn_jam">JAM 工作室</button>
-        </div>
-      </div>
+  <script type="module">
+    import { initOceanStage } from "./js/ocean_stage.js?v=26";
 
-      <div class="svg-box">
-        <!-- Real M-VAVE FM-1 Proportions: Wide pocket synth (~2.45:1), Left knobs + OCT-/OCT+, Square 1:1 IPS LCD, Right 4 Knobs + PRESETS over 2x6 Button Matrix (FX..GLO / HOME..REC), Bottom 27-Key Piano -->
-        <svg viewBox="0 0 920 382" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FM-1 Real Layout Diagram">
-          <!-- Outer Body -->
-          <rect x="8" y="8" width="904" height="366" rx="22" fill="#26232b" stroke="#50495b" stroke-width="2.5"/>
-          <rect x="20" y="18" width="880" height="214" rx="14" fill="#2e2a34" stroke="#3f3949" stroke-width="1.5"/>
+    initOceanStage({
+      stageEl: document.getElementById("worldStage"),
+      bgCanvas: document.getElementById("bgAmbientCanvas"),
+      bannerCanvas: null,
+      themeButtons: document.querySelectorAll("[data-bg]")
+    });
 
-          <!-- LEFT PANEL (Exact Real Photo 2x2 Knobs: MASTER/SELECT, PRESETS/ALGORITHM + OCT-/OCT+) -->
-          <g id="ctl-master" class="ctl-on">
-            <circle cx="64" cy="64" r="18" fill="#17151c" stroke="#eab32e" stroke-width="2.5"/>
-            <line x1="64" y1="64" x2="74" y2="53" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="64" y="94" fill="#ffe184" font-size="9.5" font-weight="800" text-anchor="middle">MASTER</text>
-            <text id="lbl-master" x="64" y="106" fill="#d8d2e3" font-size="9" text-anchor="middle">總音量</text>
-          </g>
-
-          <g id="ctl-select" class="ctl-on">
-            <circle cx="144" cy="64" r="18" fill="#17151c" stroke="#5cc4ff" stroke-width="2.5"/>
-            <line x1="144" y1="64" x2="154" y2="53" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="144" y="94" fill="#9ed8ff" font-size="9.5" font-weight="800" text-anchor="middle">SELECT</text>
-            <text id="lbl-select" x="144" y="106" fill="#d8efff" font-size="9" text-anchor="middle">選單 / 調速</text>
-          </g>
-
-          <g id="ctl-pre" class="ctl-on">
-            <circle cx="64" cy="136" r="18" fill="#17151c" stroke="#4be39c" stroke-width="2.5"/>
-            <line x1="64" y1="136" x2="75" y2="127" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="64" y="166" fill="#82f5be" font-size="9.5" font-weight="800" text-anchor="middle">PRESETS</text>
-            <text id="lbl-pre" x="64" y="178" fill="#d6ffeb" font-size="9" text-anchor="middle">換主奏音色</text>
-          </g>
-
-          <g id="ctl-alg" class="ctl-on">
-            <circle cx="144" cy="136" r="18" fill="#17151c" stroke="#ff7a90" stroke-width="2.5"/>
-            <line x1="144" y1="136" x2="144" y2="120" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="144" y="166" fill="#ff9eb0" font-size="9.5" font-weight="800" text-anchor="middle">ALGORITHM</text>
-            <text id="lbl-alg" x="144" y="178" fill="#ffdbe2" font-size="9" text-anchor="middle">選聲部</text>
-          </g>
-
-          <g id="ctl-oct" class="ctl-on">
-            <rect x="44" y="188" width="54" height="26" rx="6" fill="#3a3444" stroke="#9b8fb0" stroke-width="1.5"/>
-            <text x="71" y="205" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">OCT-</text>
-            <rect x="108" y="188" width="54" height="26" rx="6" fill="#3a3444" stroke="#9b8fb0" stroke-width="1.5"/>
-            <text x="135" y="205" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">OCT+</text>
-            <text id="lbl-oct" x="103" y="226" fill="#cfc7db" font-size="8.5" text-anchor="middle">八度切換</text>
-          </g>
-
-          <!-- CENTER: 1:1 Square 240x240 IPS TFT Screen -->
-          <g id="svg-lcd">
-            <rect x="200" y="34" width="166" height="166" rx="12" fill="#110f14" stroke="#eab32e" stroke-width="2.5"/>
-            <rect x="208" y="42" width="150" height="150" rx="6" fill="#191418"/>
-            <rect x="208" y="42" width="150" height="22" rx="4" fill="#c82b40"/>
-            <text id="lbl-scr-hdr" x="283" y="57" fill="#fff8ee" font-size="10" font-weight="800" text-anchor="middle">8-BIT GAME · 60Hz</text>
-            <text id="lbl-scr-mid" x="283" y="106" fill="#ffe184" font-size="11" font-weight="800" text-anchor="middle">240×240 IPS</text>
-            <text id="lbl-scr-sub" x="283" y="126" fill="#9cf5c8" font-size="9.5" text-anchor="middle">PLAY 進演奏工作室</text>
-            <text id="lbl-scr-bot" x="283" y="178" fill="#cfc7db" font-size="9" text-anchor="middle">REC 錄一段配樂</text>
-            <text x="283" y="216" fill="#8d849c" font-size="9" font-weight="700" text-anchor="middle">1.54&quot; SCREEN</text>
-          </g>
-
-          <!-- RIGHT TOP ROW: 4 Parameter Knobs (KNOB1..KNOB4 evenly spaced as on real FM-1!) -->
-          <g id="ctl-k1" class="ctl-on">
-            <circle cx="445" cy="64" r="19" fill="#17151c" stroke="#5cc4ff" stroke-width="2.5"/>
-            <line x1="445" y1="64" x2="456" y2="53" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="445" y="95" fill="#9ed8ff" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 1</text>
-            <text id="lbl-k1" x="445" y="107" fill="#d8efff" font-size="9" text-anchor="middle">波形</text>
-          </g>
-          <g id="ctl-k2" class="ctl-on">
-            <circle cx="572" cy="64" r="19" fill="#17151c" stroke="#5cc4ff" stroke-width="2.5"/>
-            <line x1="572" y1="64" x2="572" y2="47" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="572" y="95" fill="#9ed8ff" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 2</text>
-            <text id="lbl-k2" x="572" y="107" fill="#d8efff" font-size="9" text-anchor="middle">8b/16b/Flt</text>
-          </g>
-          <g id="ctl-k3" class="ctl-on">
-            <circle cx="698" cy="64" r="19" fill="#17151c" stroke="#5cc4ff" stroke-width="2.5"/>
-            <line x1="698" y1="64" x2="710" y2="56" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="698" y="95" fill="#9ed8ff" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 3</text>
-            <text id="lbl-k3" x="698" y="107" fill="#d8efff" font-size="9" text-anchor="middle">導引燈數</text>
-          </g>
-          <g id="ctl-k4" class="ctl-on">
-            <circle cx="825" cy="64" r="19" fill="#17151c" stroke="#5cc4ff" stroke-width="2.5"/>
-            <line x1="825" y1="64" x2="836" y2="54" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
-            <text x="825" y="95" fill="#9ed8ff" font-size="9.5" font-weight="800" text-anchor="middle">KNOB 4</text>
-            <text id="lbl-k4" x="825" y="107" fill="#d8efff" font-size="9" text-anchor="middle">空間殘響</text>
-          </g>
-
-          <!-- RIGHT BOTTOM: Exact 2x6 Real FM-1 Function Button Matrix -->
-          <!-- Row 1: FX | SEL | ENV | LFO | EDIT | GLO -->
-          <g id="ctl-fx" class="ctl-on">
-            <rect x="394" y="126" width="72" height="40" rx="8" fill="#3a2f4a" stroke="#b996ff" stroke-width="1.8"/>
-            <text x="430" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">FX</text>
-            <text id="lbl-fx" x="430" y="158" fill="#e1d1ff" font-size="9" text-anchor="middle">效果/原音</text>
-          </g>
-          <g id="ctl-sel" class="ctl-on">
-            <rect x="476" y="126" width="72" height="40" rx="8" fill="#473a1e" stroke="#f5c842" stroke-width="1.8"/>
-            <text x="512" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SEL</text>
-            <text id="lbl-sel" x="512" y="158" fill="#ffebad" font-size="9" text-anchor="middle">閃燈續播</text>
-          </g>
-          <g id="ctl-env" class="ctl-on">
-            <rect x="558" y="126" width="72" height="40" rx="8" fill="#4e232e" stroke="#ff7a90" stroke-width="1.8"/>
-            <text x="594" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">ENV</text>
-            <text id="lbl-env" x="594" y="158" fill="#ffc4cf" font-size="9" text-anchor="middle">主旋律</text>
-          </g>
-          <g id="ctl-lfo" class="ctl-on">
-            <rect x="640" y="126" width="72" height="40" rx="8" fill="#4d3d1c" stroke="#eab32e" stroke-width="1.8"/>
-            <text x="676" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">LFO</text>
-            <text id="lbl-lfo" x="676" y="158" fill="#ffe7a6" font-size="9" text-anchor="middle">和聲</text>
-          </g>
-          <g id="ctl-edit" class="ctl-on">
-            <rect x="722" y="126" width="72" height="40" rx="8" fill="#472852" stroke="#d88cff" stroke-width="1.8"/>
-            <text x="758" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">EDIT</text>
-            <text id="lbl-edit" x="758" y="158" fill="#f0c7ff" font-size="9" text-anchor="middle">細調頁</text>
-          </g>
-          <g id="ctl-glo" class="ctl-on">
-            <rect x="804" y="126" width="72" height="40" rx="8" fill="#524018" stroke="#eab32e" stroke-width="1.8"/>
-            <text x="840" y="143" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">GLO</text>
-            <text id="lbl-glo" x="840" y="158" fill="#ffe58f" font-size="9" text-anchor="middle">配色/語言</text>
-          </g>
-
-          <!-- Row 2: HOME | SAVE | ARP | SEQ | PLAY | REC -->
-          <g id="ctl-home" class="ctl-on">
-            <rect x="394" y="176" width="72" height="40" rx="8" fill="#323747" stroke="#8fb3e8" stroke-width="1.8"/>
-            <text x="430" y="193" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">HOME</text>
-            <text id="lbl-home" x="430" y="208" fill="#cde0ff" font-size="9" text-anchor="middle">回選單</text>
-          </g>
-          <g id="ctl-save" class="ctl-dim">
-            <rect x="476" y="176" width="72" height="40" rx="8" fill="#2c2933" stroke="#625c6e" stroke-width="1.5"/>
-            <text x="512" y="193" fill="#cfc9d8" font-size="10.5" font-weight="800" text-anchor="middle">SAVE</text>
-            <text id="lbl-save" x="512" y="208" fill="#9a93a6" font-size="9" text-anchor="middle">預留</text>
-          </g>
-          <g id="ctl-arp" class="ctl-on">
-            <rect x="558" y="176" width="72" height="40" rx="8" fill="#1d384f" stroke="#5cc4ff" stroke-width="1.8"/>
-            <text x="594" y="193" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">ARP</text>
-            <text id="lbl-arp" x="594" y="208" fill="#bfe6ff" font-size="9" text-anchor="middle">低音</text>
-          </g>
-          <g id="ctl-seq" class="ctl-on">
-            <rect x="640" y="176" width="72" height="40" rx="8" fill="#1c4232" stroke="#4be39c" stroke-width="1.8"/>
-            <text x="676" y="193" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">SEQ</text>
-            <text id="lbl-seq" x="676" y="208" fill="#c2ffe1" font-size="9" text-anchor="middle">鼓組</text>
-          </g>
-          <g id="ctl-play" class="ctl-on">
-            <rect x="722" y="176" width="72" height="40" rx="8" fill="#156b48" stroke="#4be39c" stroke-width="2"/>
-            <text x="758" y="193" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">PLAY</text>
-            <text id="lbl-play" x="758" y="208" fill="#cbffe7" font-size="9" text-anchor="middle">進工作室</text>
-          </g>
-          <g id="ctl-rec" class="ctl-on">
-            <rect x="804" y="176" width="72" height="40" rx="8" fill="#9c1a2c" stroke="#ff7486" stroke-width="2"/>
-            <text x="840" y="193" fill="#fff" font-size="10.5" font-weight="900" text-anchor="middle">REC</text>
-            <text id="lbl-rec" x="840" y="208" fill="#ffd6dc" font-size="9" text-anchor="middle">錄循環</text>
-          </g>
-
-          <!-- BOTTOM FULL-WIDTH: 27-Key Piano (F3..G5) -->
-          <g id="svg-piano" transform="translate(22, 246)">
-            <rect x="0" y="0" width="876" height="114" rx="12" fill="#15121a" stroke="#3f3949"/>
-            <g id="svg-white-keys"></g>
-            <g id="svg-black-keys"></g>
-            <text id="lbl-piano-hint" x="438" y="106" fill="#ffe484" font-size="11" font-weight="800" text-anchor="middle"></text>
-          </g>
-        </svg>
-      </div>
-
-      <div class="map-legend">
-        <span class="leg-item"><span class="leg-dot" style="background:#4be39c;"></span><span data-i18n="leg_on">亮起＝此模式可用</span></span>
-        <span class="leg-item"><span class="leg-dot" style="background:#3e3947; opacity:0.4;"></span><span data-i18n="leg_dim">暗掉＝目前未啟用（預留擴充）</span></span>
-      </div>
-    </section>
-
-    <!-- 02. 3-Step Quick Start -->
-    <section class="card" id="sec-quick">
-      <div class="card-head">
-        <div class="title-row">
-          <span class="sec-num">02</span>
-          <div>
-            <h2 data-i18n="quick_title">三步驟立刻上手</h2>
-            <p class="sub" data-i18n="quick_sub">只要記住 PLAY 和 REC，就能在遊戲和音樂演奏之間自由切換。</p>
-          </div>
-        </div>
-      </div>
-      <div class="grid-3">
-        <div class="mini-card">
-          <h3><span class="step-tag">1</span> <span data-i18n="q1_t">選一款開玩</span></h3>
-          <p data-i18n="q1_d">轉 <span class="kbd">SELECT</span> 挑遊戲，按 <span class="kbd kbd-mint">PLAY</span> 開始。左下琴鍵是方向鍵，右下 F5/G5 是 B/A。</p>
-        </div>
-        <div class="mini-card">
-          <h3><span class="step-tag">2</span> <span data-i18n="q2_t">抓配樂循環</span></h3>
-          <p data-i18n="q2_d">聽到喜歡的旋律，短按 <span class="kbd kbd-red">REC</span> 錄音，再短按一次就進入 <strong>JAM 工作室</strong>無限循環！長按 <span class="kbd kbd-red">REC</span>（0.7 秒）可清除錄音。</p>
-        </div>
-        <div class="mini-card">
-          <h3><span class="step-tag">3</span> <span data-i18n="q3_t">暫停與回遊戲</span></h3>
-          <p data-i18n="q3_d">工作室裡按第 1 下 <span class="kbd kbd-mint">PLAY</span> 暫停音樂（此時 <span class="kbd kbd-gold">SEL</span> 會閃燈，按一下就續播）；再按第 2 下 <span class="kbd kbd-mint">PLAY</span> 回到遊戲。</p>
-        </div>
-      </div>
-    </section>
-
-    <!-- 03. JAM Studio (Simple & Visual) -->
-    <section class="card" id="sec-jam">
-      <div class="card-head">
-        <div class="title-row">
-          <span class="sec-num">03</span>
-          <div>
-            <h2 data-i18n="jam_title">JAM 演奏工作室：拆聲部＋換音色</h2>
-            <p class="sub" data-i18n="jam_sub">四顆實體鍵剛好排成田字，對應四個聲部；轉 ALGORITHM 挑想改的那一軌。</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="voice-quad">
-          <div class="v-tile vt-lead">
-            <strong data-i18n="vq_lead_t">ENV · 主旋律</strong>
-            <span data-i18n="vq_lead_d">按下靜音當卡拉 OK 伴奏</span>
-          </div>
-          <div class="v-tile vt-harm">
-            <strong data-i18n="vq_harm_t">LFO · 和聲</strong>
-            <span data-i18n="vq_harm_d">可單獨換波形或開關</span>
-          </div>
-          <div class="v-tile vt-bass">
-            <strong data-i18n="vq_bass_t">ARP · 低音</strong>
-            <span data-i18n="vq_bass_d">換鋸齒波更有律動感</span>
-          </div>
-          <div class="v-tile vt-drum">
-            <strong data-i18n="vq_drum_t">SEQ · 鼓組</strong>
-            <span data-i18n="vq_drum_d">5 種復古鼓與碎拍音色</span>
-          </div>
-        </div>
-
-        <div class="mini-card" style="display:flex; flex-direction:column; justify-content:center; gap:8px;">
-          <p data-i18n="jam_p1"><strong>調慢練琴：</strong>轉 <span class="kbd">SELECT</span> 可把速度降到 <strong>35%～150%</strong>，音高完全不變調。</p>
-          <p data-i18n="jam_p2"><strong>一鍵原音對比：</strong>隨時按 <span class="kbd">FX</span> 秒切「效果器 ON」與「100% 純淨原音」。</p>
-          <p data-i18n="jam_p3"><strong>手彈永遠複音：</strong>轉 <span class="kbd">PRESETS</span> 換自己的主奏音色，最多可同時彈 6 個音。</p>
-        </div>
-      </div>
-
-      <div class="knob-row">
-        <div class="knob-pill">
-          <span class="kn">KNOB 1</span>
-          <strong data-i18n="k1_t">10 種波形</strong>
-          <span data-i18n="k1_d">方波、鐘琴、鋸齒、毛蟲 ByteBeat 等</span>
-        </div>
-        <div class="knob-pill">
-          <span class="kn">KNOB 2</span>
-          <strong data-i18n="k2_t">質地切換</strong>
-          <span data-i18n="k2_d">8-Bit 顆粒 / 16-Bit 乾淨 / Float 柔順</span>
-        </div>
-        <div class="knob-pill">
-          <span class="kn">KNOB 3</span>
-          <strong data-i18n="k3_t">導引燈數</strong>
-          <span data-i18n="k3_d">預設亮最高音 1 顆，可放寬到全亮</span>
-        </div>
-        <div class="knob-pill">
-          <span class="kn">KNOB 4</span>
-          <strong data-i18n="k4_t">空間殘響</strong>
-          <span data-i18n="k4_d">幫旋律加一點立體聲房間感</span>
-        </div>
-      </div>
-
-      <div class="tip-note" data-i18n="edit_tip">
-        想要進階細調？按一下 <strong>EDIT</strong> 會切到第 2 頁，讓 K1～K4 變成 <strong>濾波 / 起音 / 尾音 / 音量</strong>，再按一次就回來。
-      </div>
-    </section>
-
-    <!-- 04. Lights & GLO Themes -->
-    <section class="card" id="sec-glo">
-      <div class="card-head">
-        <div class="title-row">
-          <span class="sec-num">04</span>
-          <div>
-            <h2 data-i18n="glo_title">鍵盤引導燈 ＆ GLO 個人設定</h2>
-            <p class="sub" data-i18n="glo_sub">跟最亮的燈彈就是主旋律；隨時按 GLO 可換配色、語言與燈光偏好。</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="led-strip">
-        <div class="led-chip">
-          <span class="led-dot ld-full"></span>
-          <span data-i18n="led_a"><strong>最亮：</strong>主旋律，直接跟著彈</span>
-        </div>
-        <div class="led-chip">
-          <span class="led-dot ld-mid"></span>
-          <span data-i18n="led_b"><strong>微亮：</strong>和聲與低音參考</span>
-        </div>
-        <div class="led-chip">
-          <span class="led-dot ld-off"></span>
-          <span data-i18n="led_c"><strong>不亮：</strong>自己按的鍵不擋視線</span>
-        </div>
-      </div>
-
-      <p class="sub" style="margin-bottom:6px;" data-i18n="glo_desc">按 <span class="kbd kbd-gold">GLO</span> 開啟設定（<span class="kbd">SELECT</span> 上下選、<span class="kbd kbd-mint">PLAY</span> 改數值）：可調整 <strong>5 套復古配色</strong>、<strong>中/英/日語言</strong>、效果音燈、玩家鍵燈與主奏音量比例。</p>
-
-      <div class="swatch-row">
-        <div class="swatch" style="background:#1b1418; color:#fff5dc;">
-          <span data-i18n="th_1">經典紅白</span>
-          <div class="sw-bars"><span style="background:#b41c2e"></span><span style="background:#e8b438"></span></div>
-        </div>
-        <div class="swatch" style="background:#102042; color:#fff;">
-          <span data-i18n="th_2">水管英雄</span>
-          <div class="sw-bars"><span style="background:#d92626"></span><span style="background:#ffd52e"></span><span style="background:#3be06e"></span></div>
-        </div>
-        <div class="swatch" style="background:#1d1633; color:#fff6fb;">
-          <span data-i18n="th_3">粉紅星星</span>
-          <div class="sw-bars"><span style="background:#e04f8b"></span><span style="background:#ffd84d"></span><span style="background:#68d8ff"></span></div>
-        </div>
-        <div class="swatch" style="background:#0d1f17; color:#f4fce8;">
-          <span data-i18n="th_4">翡翠勇者</span>
-          <div class="sw-bars"><span style="background:#1b6e47"></span><span style="background:#f5c83b"></span><span style="background:#5ce1ff"></span></div>
-        </div>
-        <div class="swatch" style="background:#e2d0b9; color:#261a14;">
-          <span data-i18n="th_5">復古奶茶</span>
-          <div class="sw-bars"><span style="background:#b83748"></span><span style="background:#b54b14"></span><span style="background:#167a4e"></span></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- 05. Sync Games & Safe Rollback -->
-    <section class="card" id="sec-safe">
-      <div class="card-head">
-        <div class="title-row">
-          <span class="sec-num">05</span>
-          <div>
-            <h2 data-i18n="safe_title">裝遊戲、更新韌體與還原原廠</h2>
-            <p class="sub" data-i18n="safe_sub">電腦或 Android 手機開 Chrome 接線就能用，免登入、免裝驅動。</p>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid-2">
-        <div class="mini-card">
-          <h3 data-i18n="s1_t">雙向管理多款卡帶（291 KB）</h3>
-          <p data-i18n="s1_d">在 <a href="index.html">網頁傳檔器</a> 可一鍵線上安裝最新韌體；連上 FM-1 後會自動列出機內遊戲與容量，直接按 <code>✕</code> 單獨刪除、或拖入新的 <code>.nes</code> / <code>.zip</code> 追加，關機都不會遺失。</p>
-        </div>
-        <div class="mini-card">
-          <h3 data-i18n="s2_t">不變磚保護與刷回 V15</h3>
-          <p data-i18n="s2_d">絕不改動開機引導區（<code>m-bootloader</code>）。隨時可載入本機的原廠 <code>FM-1.fwsc</code> 一鍵刷回。<br />救援熱鍵：按住 <span class="kbd kbd-red">REC</span> 開機＝下載模式；按住 <span class="kbd kbd-mint">PLAY</span> 開機＝救援選單。</p>
-        </div>
-      </div>
-    </section>
-
-    <footer data-i18n="footer_txt">
-      基於 <a href="https://github.com/hugelton/felucca-bsp" target="_blank" rel="noopener"><strong>felucca-bsp</strong></a>（Hügelton Instruments · MPL-2.0）基底開發 · 8-Bit 核心採用 PeakRacing/nes（Apache-2.0）
-    </footer>
-  </main>
-
-  <script>
     const I18N = {
       zh: {
-        back_flasher: "← 回到網頁傳檔器",
-        hero_title: "FM-1 蘑菇小玩家 · 快速上手指南",
-        hero_sub: "一台 FM-1 裝進多款經典 8-Bit 卡帶，聽到喜歡的配樂還能隨時定格循環、調慢跟彈！",
+        back_flasher: "← 回到傳檔首頁",
+        bg_ocean: "復古海藍",
+        bg_sand: "暖白沙灘",
+        hero_title: "Jamtendo · 操作指南",
+        hero_sub: "一台 FM-1 裝進多款 8-Bit 卡匣，聽到喜歡的配樂隨時定格循環、調慢跟彈！",
         map_title: "實體按鍵對照圖（按 FM-1 原機排列）",
         map_sub: "點右側切換模式，目前沒用到的按鍵會先暗掉，亮起來的就是可以直接按的！",
         map_btn_game: "遊戲模式",
@@ -650,8 +712,8 @@
         th_1: "經典紅白", th_2: "水管英雄", th_3: "粉紅星星", th_4: "翡翠勇者", th_5: "復古奶茶",
         safe_title: "裝遊戲、更新韌體與還原原廠",
         safe_sub: "電腦或 Android 手機開 Chrome 接線就能用，免登入、免裝驅動。",
-        s1_t: "雙向管理多款卡帶（291 KB）",
-        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 可一鍵線上安裝最新韌體；連上 FM-1 後會自動列出機內遊戲與容量，直接按 <code>✕</code> 單獨刪除、或拖入新的 <code>.nes</code> / <code>.zip</code> 追加，關機都不會遺失。",
+        s1_t: "雙向管理多款卡匣（291 KB）",
+        s1_d: "在 <a href='index.html'>Jamtendo 網頁傳檔器</a> 可一鍵線上安裝最新韌體；連上 FM-1 後會自動列出機內遊戲與容量，直接按 <code>✕</code> 單獨刪除、或拖入新的 <code>.nes</code> / <code>.zip</code> 追加，關機都不會遺失。",
         s2_t: "防變磚防護與刷回 V15",
         s2_d: "網頁會在刷前自動核對 <code>FM-1</code> 型號、UFW 校驗碼、官方 V15/V16 SHA-256 與 <code>felucca-bsp</code> 載入器，並攔截非相容（如 M-VAVE Open）或損毀檔案；且絕不改動開機引導區（<code>m-bootloader</code>）。<br />救援熱鍵：按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
         footer_txt: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments · MPL-2.0）基底開發 · 8-Bit 核心採用 PeakRacing/nes（Apache-2.0）· 獨立開源社群作品，與任何遊戲主機品牌無關",
@@ -660,7 +722,7 @@
           k1: "即時波形", k2: "即時質地", k3: "未啟用", k4: "即時殘響", pre: "未啟用",
           fx: "效果/原音", sel: "未啟用", env: "靜音主旋律", lfo: "靜音和聲", edit: "未啟用", glo: "配色/語言",
           home: "回選單", save: "未啟用", arp: "靜音低音", seq: "靜音鼓組", play: "進工作室", rec: "錄循環",
-          scr_hdr: "8-BIT GAME · 60Hz", scr_mid: "240×240 遊戲中", scr_sub: "PLAY 進工作室", scr_bot: "REC 短按錄配樂",
+          scr_hdr: "Jamtendo · 60Hz", scr_mid: "240×240 遊戲中", scr_sub: "PLAY 進工作室", scr_bot: "REC 短按錄配樂",
           piano: "遊戲手把：F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
         },
         svg_jam: {
@@ -673,9 +735,11 @@
         }
       },
       en: {
-        back_flasher: "← Back to Web Flasher",
-        hero_title: "FM-1 8-Bit Pocket · Quick Guide",
-        hero_sub: "Pack classic 8-bit cartridges onto your FM-1, freeze-loop any soundtrack on the fly, and jam along!",
+        back_flasher: "← Back to Jamtendo",
+        bg_ocean: "Ocean",
+        bg_sand: "Sand",
+        hero_title: "Jamtendo · Quick Guide",
+        hero_sub: "Pack classic 8-bit cartridges onto your FM-1, freeze-loop any soundtrack, and jam along!",
         map_title: "Hardware Control Map (True FM-1 Layout)",
         map_sub: "Switch modes on the right — unused controls dim out so you immediately see what's active.",
         map_btn_game: "Game Mode",
@@ -714,7 +778,7 @@
         safe_title: "Manage Games, Updates & Rollback",
         safe_sub: "Works right in Desktop or Android Chrome — no login, no drivers.",
         s1_t: "Two-Way Multi-Cart (291 KB)",
-        s1_d: "Click once on the <a href='index.html'>Web Flasher</a> to install the latest firmware. Connecting FM-1 loads all installed games so you can delete with <code>✕</code> or append new <code>.nes</code> / <code>.zip</code> files.",
+        s1_d: "Click once on the <a href='index.html'>Jamtendo Web Flasher</a> to install the latest firmware. Connecting FM-1 loads all installed games so you can delete with <code>✕</code> or append new <code>.nes</code> / <code>.zip</code> files.",
         s2_t: "Brick-Proof Guards & V15 Rollback",
         s2_d: "Before flashing a single byte, the page verifies <code>FM-1</code> model ID, UFW CRCs, official V15/V16 SHA-256 &amp; <code>felucca-bsp</code> safe loader, blocking wrong/corrupt packages or incompatible M-VAVE Open firmware. Never touches <code>m-bootloader</code>.<br />Rescue keys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
         footer_txt: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by PeakRacing/nes (Apache-2.0) · Independent open-source project, not affiliated with any console manufacturer.",
@@ -723,7 +787,7 @@
           k1: "Live Wave", k2: "Texture", k3: "Unused", k4: "Reverb", pre: "Unused",
           fx: "FX / RAW", sel: "Unused", env: "Mute Lead", lfo: "Mute Harm", edit: "Unused", glo: "Settings",
           home: "Menu", save: "Unused", arp: "Mute Bass", seq: "Mute Drum", play: "To Studio", rec: "Rec Loop",
-          scr_hdr: "8-BIT GAME · 60Hz", scr_mid: "240×240 LIVE", scr_sub: "PLAY → JAM Studio", scr_bot: "REC to capture loop",
+          scr_hdr: "Jamtendo · 60Hz", scr_mid: "240×240 LIVE", scr_sub: "PLAY → JAM Studio", scr_bot: "REC to capture loop",
           piano: "Gamepad: F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
         },
         svg_jam: {
@@ -736,8 +800,10 @@
         }
       },
       ja: {
-        back_flasher: "← ウェブフラッシャーへ戻る",
-        hero_title: "FM-1 8-Bit ポケット · かんたんガイド",
+        back_flasher: "← Jamtendo へ戻る",
+        bg_ocean: "海ブルー",
+        bg_sand: "砂ビーチ",
+        hero_title: "Jamtendo · かんたんガイド",
         hero_sub: "FM-1 に複数の 8-Bit カセットを保存！好きなBGMをその場でループ＆スロー練習できます。",
         map_title: "実機パネル操作マップ（FM-1 実機配置）",
         map_sub: "右のボタンでモード切替。使わないボタンは暗くなるので、押せる場所が一目で分かります。",
@@ -777,7 +843,7 @@
         safe_title: "ゲーム管理・更新・純正復元",
         safe_sub: "PC や Android の Chrome からケーブル1本で使えます。ログイン・ドライバ不要！",
         s1_t: "双方向マルチカセット管理（291 KB）",
-        s1_d: "<a href='index.html'>ウェブフラッシャー</a> からボタン1つで最新ファームを導入。接続すると本体内のゲーム一覧を読み込み、<code>✕</code> で個別削除や <code>.nes</code> / <code>.zip</code> の追加ができます。",
+        s1_d: "<a href='index.html'>Jamtendo ウェブフラッシャー</a> からボタン1つで最新ファームを導入。接続すると本体内のゲーム一覧を読み込み、<code>✕</code> で個別削除や <code>.nes</code> / <code>.zip</code> の追加ができます。",
         s2_t: "文鎮化防止ガード ＆ V15 復元",
         s2_d: "書込前に <code>FM-1</code> 型番・UFW CRC・純正 V15/V16 SHA-256・<code>felucca-bsp</code> ローダーを自動検証し、破損ファイルや非互換ファーム（M-VAVE Open等）を安全ブロック。<code>m-bootloader</code> も保護されます。<br />レスキューキー：<span class='kbd kbd-red'>REC</span>＋電源＝書込モード / <span class='kbd kbd-mint'>PLAY</span>＋電源＝レスキューメニュー。",
         footer_txt: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは PeakRacing/nes（Apache-2.0）を使用 · 独立したオープンソース作品であり、各ゲーム機メーカーとは無関係です。",
@@ -786,7 +852,7 @@
           k1: "波形", k2: "質感", k3: "未使用", k4: "残響", pre: "未使用",
           fx: "FX/原音", sel: "未使用", env: "主旋律", lfo: "ハモリ", edit: "未使用", glo: "設定",
           home: "メニュー", save: "未使用", arp: "ベース", seq: "ドラム", play: "スタジオへ", rec: "ループ録音",
-          scr_hdr: "8-BIT GAME · 60Hz", scr_mid: "240×240 プレイ中", scr_sub: "PLAY でスタジオへ", scr_bot: "REC 短押しで録音",
+          scr_hdr: "Jamtendo · 60Hz", scr_mid: "240×240 プレイ中", scr_sub: "PLAY でスタジオへ", scr_bot: "REC 短押しで録音",
           piano: "ゲーム操作：F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
         },
         svg_jam: {
@@ -800,7 +866,6 @@
       }
     };
 
-    /* Active vs dimmed controls per mode — unused controls dim cleanly! */
     const ACTIVE_CONTROLS = {
       game: new Set([
         "ctl-master", "ctl-alg", "ctl-k1", "ctl-k2", "ctl-k4",
@@ -837,31 +902,31 @@
       for (let i = 0; i < 27; i++) {
         if (!isBlack[i]) {
           const isPad = !!padLabels[i];
-          let fill = "#f5f1e9", op = "1";
+          let fill = "#fbfaf2", op = "1";
           if (curMapMode === "game") {
-            fill = isPad ? "#ffd8df" : "#6c6577";
+            fill = isPad ? "#f5cfc0" : "#6b727a";
             op = isPad ? "1" : "0.28";
           } else if (jamDemoLit[i] === "full") {
-            fill = "#ffe45e";
+            fill = "#f1b84d";
           } else if (jamDemoLit[i] === "mid") {
-            fill = "#8ad8ff";
+            fill = "#64a3cc";
           }
-          wg.innerHTML += `<rect x="${wx}" y="8" width="${whiteW - 3}" height="76" rx="5" fill="${fill}" opacity="${op}" stroke="#2f2938" stroke-width="1.2"/>`;
+          wg.innerHTML += `<rect x="${wx}" y="8" width="${whiteW - 3}" height="76" rx="5" fill="${fill}" opacity="${op}" stroke="#23252a" stroke-width="1.2"/>`;
           if (curMapMode === "game" && isPad) {
-            wg.innerHTML += `<text x="${wx + (whiteW - 3) / 2}" y="73" fill="#a81427" font-size="12" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
+            wg.innerHTML += `<text x="${wx + (whiteW - 3) / 2}" y="73" fill="#bd491d" font-size="12" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
           }
           wx += whiteW;
         } else {
           const isPad = !!padLabels[i];
           const bx = wx - 17;
-          let fill = "#231f2a", op = "1";
+          let fill = "#23252a", op = "1";
           if (curMapMode === "game") {
-            fill = isPad ? "#c82b40" : "#2b2733";
+            fill = isPad ? "#e86430" : "#2a2d33";
             op = isPad ? "1" : "0.28";
           }
-          bg.innerHTML += `<rect x="${bx}" y="8" width="32" height="48" rx="4" fill="${fill}" opacity="${op}" stroke="#0d0b10" stroke-width="1.2"/>`;
+          bg.innerHTML += `<rect x="${bx}" y="8" width="32" height="48" rx="4" fill="${fill}" opacity="${op}" stroke="#0d0e10" stroke-width="1.2"/>`;
           if (curMapMode === "game" && isPad) {
-            bg.innerHTML += `<text x="${bx + 16}" y="40" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
+            bg.innerHTML += `<text x="${bx + 16}" y="40" fill="#fbfaf2" font-size="10" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
           }
         }
       }

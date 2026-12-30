@@ -3,129 +3,218 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FM-1 蘑菇小玩家 🍄 8-Bit 多卡帶＋光鍵盤工作室</title>
-  <link rel="stylesheet" href="styles.css?v=24" />
+  <title>Jamtendo · 8-Bit 多卡匣＋光鍵盤演奏工作室</title>
+  <link rel="stylesheet" href="styles.css?v=26" />
 </head>
 <body>
-  <div class="page">
-    <!-- Cute Header -->
-    <header class="header">
-      <div class="logo-wrap">
-        <div class="logo-icon" aria-hidden="true">🍄</div>
-        <div>
-          <h1 data-i18n="brand_title">FM-1 蘑菇小玩家</h1>
-          <p class="tagline" data-i18n="brand_tagline">排多款 8-Bit 卡帶 → 關機都在 → 一鍵切換光鍵盤 JAM 演奏！</p>
-        </div>
-      </div>
-      <div class="badges">
-        <div class="lang-bar" role="group" aria-label="Language switcher">
-          <button class="lang-btn active" data-lang="zh" type="button">繁中</button>
-          <button class="lang-btn" data-lang="en" type="button">EN</button>
-          <button class="lang-btn" data-lang="ja" type="button">日本語</button>
-        </div>
-        <a class="badge badge-mint badge-btn" id="manualLink" href="manual.html" style="text-decoration:none;" data-i18n="btn_manual">📖 操作手冊</a>
-        <button class="badge badge-sky badge-btn" id="btnMidiConnect" type="button">🔌 連接 FM-1（WebMIDI）</button>
-      </div>
-    </header>
+  <div class="world-stage" id="worldStage">
+    <!-- Full-page faint rising pixel bubbles & tall vertical swaying botanical kelp -->
+    <canvas class="bg-ambient-canvas" id="bgAmbientCanvas" width="320" height="280" aria-hidden="true"></canvas>
 
-    <!-- Main 2-Column Interactive Workspace -->
-    <div class="grid-main">
-      <!-- Left: Browser Preview + Interactive 27-Key Piano / JAM Guide -->
-      <section class="console-card" id="dropzone">
-        <div class="bezel">
-          <div class="bezel-top">
-            <div class="bezel-dots" aria-hidden="true">
-              <span class="dot dot-r"></span>
-              <span class="dot dot-y"></span>
-              <span class="dot dot-g"></span>
-            </div>
-            <span class="bezel-title" id="screenModeLabel" data-i18n="screen_3d">FM-1 3D 玩法預覽</span>
-            <div class="bezel-top-right">
-              <button class="stage-toggle-btn" id="btnStageToggle" type="button" data-i18n="btn_to_emu">🎮 試玩畫面</button>
-              <span class="fps-chip" id="emuFpsLabel">3D LIVE</span>
-            </div>
-          </div>
-
-          <div class="canvas-wrap mode-3d" id="canvasWrap">
-            <!-- Live Interactive 3D FM-1 Showcase (default until first .nes plays!) -->
-            <div class="showcase-stage" id="showcaseStage">
-              <div class="showcase-mount" id="showcaseMount"></div>
-              <button class="sc-sound-btn" id="btnScSound" type="button" data-i18n="sc_sound_on">🔊 開聲音看示範</button>
-              <div class="sc-caption-bar" id="scCaptionBar">
-                <span class="sc-cap-tag" id="scCapTag">01 玩遊戲</span>
-                <span class="sc-cap-txt" id="scCapTxt">裝進多款 8-Bit 卡帶，左下方向、右下 B/A 開玩！</span>
-              </div>
-            </div>
-
-            <!-- Real NES Browser Preview Canvas (auto-activates when .nes loads/plays) -->
-            <canvas id="nesCanvas" class="hidden" width="256" height="240"></canvas>
-            <div class="canvas-overlay hidden" id="canvasOverlay">
-              <div class="overlay-bubble">
-                <div class="overlay-emoji">🍄</div>
-                <div class="overlay-title" data-i18n="overlay_title">拖進 .nes 或 .zip 都能直接讀！</div>
-                <div class="overlay-sub" data-i18n="overlay_sub">支援水管蘑菇等經典 8-Bit 卡帶，點右側就能先試玩 ✨</div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Emulator Controls Bar (shown when playing a .nes game) -->
-          <div class="emu-bar hidden" id="emuBar">
-            <div class="emu-bar-left">
-              <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled data-i18n="btn_play">▶ 開始</button>
-              <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled data-i18n="btn_reset">↺ 重來</button>
-              <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">🖼 240×240</button>
-            </div>
-            <div class="emu-bar-right">
-              <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
-              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="Volume" />
-            </div>
+    <div class="world-inner">
+      <!-- Header HUD -->
+      <header class="hud-header">
+        <div class="brand-hud">
+          <!-- Smooth Yellow Banana-Submarine Logo -->
+          <svg class="fruit-svg" width="52" height="38" viewBox="0 0 64 46" aria-hidden="true">
+            <path d="M32 13 V6 C32 4, 34 4, 38 4" fill="none" stroke="#17181a" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="38.5" cy="4.2" r="2.2" fill="#479263" stroke="#17181a" stroke-width="1.8"/>
+            <ellipse cx="8" cy="24" rx="3.2" ry="6.5" fill="#e86430" stroke="#17181a" stroke-width="2.4"/>
+            <path d="M11 24 C14 14, 29 11, 44 13 C54 14.5, 59 19, 58 25 C56 33, 45 38, 29 37 C17 36.5, 10 31, 11 24 Z" fill="#f1b84d" stroke="#17181a" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M19 19 C28 16, 40 16, 48 18" fill="none" stroke="#fce1a1" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="26" cy="25.5" r="4.6" fill="#9bc7e2" stroke="#17181a" stroke-width="2.3"/>
+            <circle cx="24.5" cy="24" r="1.4" fill="#fbfaf2"/>
+            <circle cx="40" cy="25.5" r="4.6" fill="#9bc7e2" stroke="#17181a" stroke-width="2.3"/>
+            <circle cx="38.5" cy="24" r="1.4" fill="#fbfaf2"/>
+            <circle cx="57" cy="24" r="2.4" fill="#bd491d"/>
+          </svg>
+          <div>
+            <h1 data-i18n="brand_title">Jamtendo</h1>
+            <p class="tagline" data-i18n="brand_tagline">插卡匣 · 錄 A-B · 光鍵盤即興演奏！</p>
           </div>
         </div>
 
-        <!-- Interactive 27-Key Piano & JAM Mode Cheat Sheet -->
-        <div class="piano-card">
-          <div class="piano-head">
-            <div class="mode-tabs">
-              <button class="tab-pill active" id="tabPadGuide" type="button" data-i18n="tab_pad">🎮 遊戲按鍵</button>
-              <button class="tab-pill" id="tabJamGuide" type="button" data-i18n="tab_jam">🎹 JAM 光鍵盤引擎</button>
-            </div>
-            <span class="kb-tip" id="kbTip">WASD ＋ J=B・K=A（或 方向鍵 ＋ Z=B・X=A）· Enter=開始</span>
+        <div class="hud-right">
+          <!-- Ocean / Warm Sand Background Theme Switcher (kept for designer preview!) -->
+          <div class="pill-bar" role="group" aria-label="Theme switcher">
+            <button class="pill-btn active" data-bg="ocean" type="button" data-i18n="bg_ocean">復古海藍</button>
+            <button class="pill-btn" data-bg="sand" type="button" data-i18n="bg_sand">暖白沙灘</button>
           </div>
-          <div id="padGuideBody">
-            <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27-Key Piano"></div>
+
+          <!-- Trilingual Switcher -->
+          <div class="pill-bar" role="group" aria-label="Language switcher">
+            <button class="pill-btn lang-btn active" data-lang="zh" type="button">繁中</button>
+            <button class="pill-btn lang-btn" data-lang="en" type="button">EN</button>
+            <button class="pill-btn lang-btn" data-lang="ja" type="button">日本語</button>
           </div>
-          <div class="jam-guide hidden" id="jamGuideBody">
-            <div class="jam-grid">
-              <div class="jam-chip"><strong data-i18n="jam_1_t"></strong><span data-i18n="jam_1_d"></span></div>
-              <div class="jam-chip"><strong data-i18n="jam_2_t"></strong><span data-i18n="jam_2_d"></span></div>
-              <div class="jam-chip"><strong data-i18n="jam_3_t"></strong><span data-i18n="jam_3_d"></span></div>
-              <div class="jam-chip"><strong data-i18n="jam_4_t"></strong><span data-i18n="jam_4_d"></span></div>
-              <div class="jam-chip"><strong data-i18n="jam_5_t"></strong><span data-i18n="jam_5_d"></span></div>
-              <div class="jam-chip"><strong data-i18n="jam_6_t"></strong><span data-i18n="jam_6_d"></span></div>
-            </div>
+
+          <!-- Manual Guide Button with Smooth Golden Pineapple ?-Cube -->
+          <a class="px-btn b-white" id="manualLink" href="manual.html">
+            <svg class="fruit-svg" width="18" height="18" viewBox="0 0 28 28" aria-hidden="true">
+              <path d="M14 5 L10 1 M14 5 L14 0.5 M14 5 L18 1" stroke="#479263" stroke-width="2.6" stroke-linecap="round"/>
+              <rect x="4" y="6" width="20" height="19" rx="6" fill="#f1b84d" stroke="#17181a" stroke-width="2.3"/>
+              <path d="M11.5 12 C11.5 10, 16.5 10, 16.5 12.2 C16.5 13.8, 14 14.3, 14 16" fill="none" stroke="#fbfaf2" stroke-width="2.4" stroke-linecap="round"/>
+              <circle cx="14" cy="19.6" r="1.4" fill="#fbfaf2"/>
+            </svg>
+            <span data-i18n="btn_manual">操作手冊 ↗</span>
+          </a>
+
+          <!-- Connect FM-1 Button with Smooth Cactus-Green Pipe -->
+          <button class="px-btn b-mint" id="btnMidiConnect" type="button">
+            <svg class="fruit-svg" width="18" height="18" viewBox="0 0 28 28" aria-hidden="true">
+              <rect x="4" y="4" width="20" height="8" rx="4" fill="#76b98b" stroke="#17181a" stroke-width="2.2"/>
+              <rect x="6.5" y="12" width="15" height="12" rx="3" fill="#76b98b" stroke="#17181a" stroke-width="2.2"/>
+              <line x1="10" y1="6.5" x2="10" y2="21.5" stroke="#fbfaf2" stroke-width="2.3" stroke-linecap="round" opacity="0.85"/>
+            </svg>
+            <span id="btnMidiLabel">連接 FM-1</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Live 60fps 8-Bit Underwater Platformer × Yellow Submarine + Tall Giant Pineapple Banner -->
+      <section class="sub-stage" aria-label="8-Bit Underwater Stage">
+        <div class="arcade-hud">
+          <div class="hud-chip">
+            <svg class="fruit-svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="9.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.3"/>
+              <circle cx="12" cy="12" r="6" fill="#fce1a1"/>
+              <line x1="12" y1="6" x2="12" y2="18" stroke="#f1b84d" stroke-width="1.5"/>
+              <line x1="6" y1="12" x2="18" y2="12" stroke="#f1b84d" stroke-width="1.5"/>
+            </svg>
+            <span class="gold" id="hudCoins">× 08</span>
+            <span style="opacity:0.75;">· WORLD 2-2</span>
+          </div>
+          <div class="hud-chip">
+            <span>⏱</span>
+            <span id="hudClock">282</span>
           </div>
         </div>
+        <canvas id="oceanCanvas" width="440" height="86"></canvas>
       </section>
 
-      <!-- Right Column: Multi-Game Cartridge + Cute Quick Highlights Card -->
-      <div class="right-col">
-        <section class="console-card cart-card">
+      <!-- Main 2-Column Workspace (Balanced equal-height left & right cards!) -->
+      <div class="grid-main">
+        <!-- Left Column: Live 3D FM-1 / NES Preview + Piano -->
+        <section class="console-card" id="dropzone">
+            <div class="bezel">
+              <div class="bezel-top">
+                <div class="bezel-dots" aria-hidden="true">
+                  <span class="dot dot-r"></span>
+                  <span class="dot dot-y"></span>
+                  <span class="dot dot-g"></span>
+                </div>
+                <span class="bezel-title" id="screenModeLabel" data-i18n="screen_3d">FM-1 3D 玩法預覽</span>
+                <div class="bezel-top-right">
+                  <button class="stage-toggle-btn" id="btnStageToggle" type="button" data-i18n="btn_to_emu">試玩畫面</button>
+                  <span class="fps-chip" id="emuFpsLabel">3D LIVE</span>
+                </div>
+              </div>
+
+              <div class="canvas-wrap mode-3d" id="canvasWrap">
+                <!-- Live Interactive 3D Cream-Chocolate FM-1 Showcase -->
+                <div class="showcase-stage" id="showcaseStage">
+                  <div class="showcase-mount" id="showcaseMount"></div>
+                  <button class="sc-sound-btn" id="btnScSound" type="button" data-i18n="sc_sound_on">開聲音看示範</button>
+                  <div class="sc-caption-bar" id="scCaptionBar">
+                    <span class="sc-cap-tag" id="scCapTag">01 玩遊戲</span>
+                    <span class="sc-cap-txt" id="scCapTxt">插進 8-Bit 卡匣，左下方向、右下 B/A 開玩！</span>
+                  </div>
+                </div>
+
+                <!-- Real Browser NES Preview Canvas -->
+                <canvas id="nesCanvas" class="hidden" width="256" height="240"></canvas>
+                <div class="canvas-overlay hidden" id="canvasOverlay">
+                  <div class="overlay-bubble">
+                    <svg class="fruit-svg" width="54" height="48" viewBox="0 0 64 56" style="margin:0 auto;" aria-hidden="true">
+                      <path d="M24 11 C21 4, 28 3, 32 9 C36 3, 43 4, 40 11 Z" fill="#479263" stroke="#17181a" stroke-width="2.6" stroke-linejoin="round"/>
+                      <rect x="6" y="9" width="52" height="36" rx="9" fill="#e86430" stroke="#17181a" stroke-width="2.8"/>
+                      <rect x="15" y="17" width="34" height="21" rx="5" fill="#64a3cc" stroke="#17181a" stroke-width="2.4"/>
+                      <ellipse cx="30" cy="26" rx="7" ry="4" fill="#f1b84d" stroke="#17181a" stroke-width="1.8"/>
+                      <rect x="16" y="45" width="32" height="8" rx="3.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.6"/>
+                    </svg>
+                    <div class="overlay-title" data-i18n="overlay_title">拖進 .nes 或 .zip 都能直接讀！</div>
+                    <div class="overlay-sub" data-i18n="overlay_sub">支援經典 8-Bit 卡匣，點右側就能先試玩！</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Emulator Controls Bar -->
+              <div class="emu-bar hidden" id="emuBar">
+                <div class="emu-bar-left">
+                  <button class="btn btn-mini btn-sun" id="btnEmuToggle" type="button" disabled data-i18n="btn_play">▶ 開始</button>
+                  <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled data-i18n="btn_reset">↺ 重來</button>
+                  <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">240×240</button>
+                </div>
+                <div class="emu-bar-right">
+                  <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
+                  <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="Volume" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive 27-Key Piano & JAM Mode Cheat Sheet -->
+            <div class="piano-card">
+              <div class="piano-head">
+                <div class="mode-tabs">
+                  <button class="tab-pill active" id="tabPadGuide" type="button" data-i18n="tab_pad">遊戲按鍵</button>
+                  <button class="tab-pill" id="tabJamGuide" type="button" data-i18n="tab_jam">JAM 光鍵盤</button>
+                </div>
+                <span class="kb-tip" id="kbTip">WASD ＋ J=B・K=A（或 方向鍵 ＋ Z=B・X=A）· Enter=開始</span>
+              </div>
+              <div id="padGuideBody">
+                <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27-Key Piano"></div>
+              </div>
+              <div class="jam-guide hidden" id="jamGuideBody">
+                <div class="jam-grid">
+                  <div class="jam-chip"><strong data-i18n="jam_1_t"></strong><span data-i18n="jam_1_d"></span></div>
+                  <div class="jam-chip"><strong data-i18n="jam_2_t"></strong><span data-i18n="jam_2_d"></span></div>
+                  <div class="jam-chip"><strong data-i18n="jam_3_t"></strong><span data-i18n="jam_3_d"></span></div>
+                  <div class="jam-chip"><strong data-i18n="jam_4_t"></strong><span data-i18n="jam_4_d"></span></div>
+                  <div class="jam-chip"><strong data-i18n="jam_5_t"></strong><span data-i18n="jam_5_d"></span></div>
+                  <div class="jam-chip"><strong data-i18n="jam_6_t"></strong><span data-i18n="jam_6_d"></span></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+        <!-- Right Column: Jamtendo Multi-Game Fruit Cartridge Pack -->
+        <section class="console-card cart-card" id="cartDropCard">
+          <div class="brick-trim" aria-hidden="true"></div>
           <input type="file" id="fileInput" accept=".nes,.zip,application/zip,application/octet-stream" multiple hidden />
 
           <div class="cart-head">
             <div>
-              <h2 data-i18n="cart_title">🎒 我的 8-Bit 多遊戲卡帶</h2>
-              <p class="cart-sub" data-i18n="cart_sub">寫進 FM-1，關機拔線都不會不見！</p>
+              <h2>
+                <!-- Smooth Strawberry-Crown Famicom Cartridge Icon -->
+                <svg class="fruit-svg" width="32" height="30" viewBox="0 0 40 38" aria-hidden="true">
+                  <path d="M14 7 C12 3, 17 2, 20 6 C23 2, 28 3, 26 7 Z" fill="#479263" stroke="#17181a" stroke-width="2.2" stroke-linejoin="round"/>
+                  <rect x="4" y="6" width="32" height="24" rx="6" fill="#e86430" stroke="#17181a" stroke-width="2.5"/>
+                  <rect x="10" y="30" width="20" height="5" rx="2.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.2"/>
+                  <line x1="15" y1="31" x2="15" y2="34" stroke="#c78b22" stroke-width="1.6"/>
+                  <line x1="20" y1="31" x2="20" y2="34" stroke="#c78b22" stroke-width="1.6"/>
+                  <line x1="25" y1="31" x2="25" y2="34" stroke="#c78b22" stroke-width="1.6"/>
+                  <rect x="10" y="11" width="20" height="14" rx="3.5" fill="#fbfaf2" stroke="#17181a" stroke-width="2"/>
+                  <rect x="11" y="12" width="18" height="7" rx="2" fill="#64a3cc"/>
+                  <circle cx="20" cy="15.5" r="2.8" fill="#f1b84d"/>
+                </svg>
+                <span data-i18n="cart_title">我的 8-Bit 遊戲卡匣</span>
+              </h2>
+              <p class="cart-sub" data-i18n="cart_sub">存進 FM-1，關機拔線都在！</p>
             </div>
-            <div class="cart-actions">
-              <button class="btn btn-pop btn-mini" id="btnPickRom" type="button" data-i18n="btn_add_rom">➕ 加入 .nes / .zip</button>
-            </div>
+            <button class="px-btn b-coral" id="btnPickRom" type="button" data-i18n="btn_add_rom">＋ 插入 .nes / .zip</button>
           </div>
 
-          <!-- Flash Capacity Meter (291 KiB) -->
+          <!-- Brick & Lemon-Slice Flash Capacity Meter (291 KiB) -->
           <div class="cap-box">
             <div class="cap-row">
-              <span id="capLabel">已用 0.0 / 291 KB（0 款遊戲）</span>
+              <span class="cap-label-wrap">
+                <svg class="fruit-svg" width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.2"/>
+                  <circle cx="12" cy="12" r="6" fill="#fce1a1"/>
+                  <path d="M12 6 V18 M6 12 H18" stroke="#f1b84d" stroke-width="1.5"/>
+                </svg>
+                <span id="capLabel">已用 0.0 / 291 KB（0 款遊戲）</span>
+              </span>
               <span class="cap-hint" id="capHint"></span>
             </div>
             <div class="cap-track">
@@ -133,13 +222,13 @@
             </div>
           </div>
 
-          <!-- Game Playlist -->
+          <!-- Editable Game Playlist / Fruit Cartridge Drop Zone -->
           <div class="game-list" id="gameList"></div>
 
           <!-- Sync Button + Progress -->
           <div class="sync-dock">
-            <button class="btn btn-mint btn-lg full-w" id="btnSyncCart" type="button" disabled>
-              🚀 同步到 FM-1
+            <button class="px-btn b-mint btn-lg full-w" id="btnSyncCart" type="button" disabled>
+              同步遊戲到 FM-1 ↗
             </button>
             <div class="progress-wrap hidden" id="syncProgressWrap">
               <div class="progress-bar" id="syncProgressBar"></div>
@@ -147,98 +236,167 @@
             <div class="dock-msg" id="syncMsg"></div>
           </div>
         </section>
-
-        <!-- Fun Highlights Card (fills the right column cleanly!) -->
-        <section class="console-card fun-card">
-          <div class="fun-head">
-            <h2 data-i18n="fun_title">✨ 裝好就能玩、能錄、能彈！</h2>
-          </div>
-          <div class="fun-list">
-            <div class="fun-item">
-              <span class="fun-key fun-key-mint">PLAY</span>
-              <div>
-                <strong data-i18n="fun_1_t">一鍵切換「玩遊戲 ↔ 光鍵盤演奏」</strong>
-                <span data-i18n="fun_1_d">想玩就玩，按一下 PLAY 就進演奏模式跟著亮燈彈！</span>
-              </div>
-            </div>
-            <div class="fun-item">
-              <span class="fun-key fun-key-red">REC</span>
-              <div>
-                <strong data-i18n="fun_2_t">隨時錄一段 A-B 配樂循環</strong>
-                <span data-i18n="fun_2_d">短按開始、再按一下就無限循環（長按可清除）。</span>
-              </div>
-            </div>
-            <div class="fun-item">
-              <span class="fun-key fun-key-gold">JAM</span>
-              <div>
-                <strong data-i18n="fun_3_t">變慢練琴・拆聲部・換 10 種音色</strong>
-                <span data-i18n="fun_3_d">轉 SELECT 放慢不變調，田字四鍵還能關掉主旋律當伴奏！</span>
-              </div>
-            </div>
-          </div>
-        </section>
       </div>
+
+      <!-- Full-Width 3 Smooth Shape-Matched Fruit Action Cards -->
+      <div class="act-grid-3">
+        <!-- PLAY: Watermelon Triangle on Honey Yellow -->
+        <div class="act-tile at-yellow">
+          <svg class="fruit-svg" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M9 7 C5 17, 5 31, 9 41 L41 26 C44 24.8, 44 23.2, 41 22 Z" fill="#479263" stroke="#17181a" stroke-width="2.8" stroke-linejoin="round"/>
+            <path d="M13 10.5 C10.5 18.5, 10.5 29.5, 13 37.5 L39 25.2 C40.5 24.5, 40.5 23.5, 39 22.8 Z" fill="#fbfaf2"/>
+            <path d="M15.5 12.5 C13.5 19.5, 13.5 28.5, 15.5 35.5 L38 25 C39.5 24.4, 39.5 23.6, 38 23 Z" fill="#e86430" stroke="#17181a" stroke-width="1.8" stroke-linejoin="round"/>
+            <ellipse cx="21.5" cy="23.5" rx="2.7" ry="3.3" fill="#fbfaf2"/>
+            <ellipse cx="28" cy="23.5" rx="2.7" ry="3.3" fill="#fbfaf2"/>
+            <circle cx="22.1" cy="23.8" r="1.6" fill="#17181a"/>
+            <circle cx="28.6" cy="23.8" r="1.6" fill="#17181a"/>
+            <ellipse cx="19" cy="17.5" rx="1.1" ry="1.8" fill="#17181a" transform="rotate(-25 19 17.5)"/>
+            <ellipse cx="19" cy="30.5" rx="1.1" ry="1.8" fill="#17181a" transform="rotate(25 19 30.5)"/>
+            <ellipse cx="33.5" cy="24" rx="1.5" ry="1" fill="#17181a"/>
+          </svg>
+          <div>
+            <strong data-i18n="fun_1_t">PLAY 切換演奏</strong>
+            <span data-i18n="fun_1_d">玩遊戲 ↔ 光鍵盤跟彈</span>
+          </div>
+        </div>
+
+        <!-- REC: Glossy Cherry Circle on Blush Terracotta -->
+        <div class="act-tile at-coral">
+          <svg class="fruit-svg" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 12 C24 6, 29 4, 33 5" fill="none" stroke="#17181a" stroke-width="2.8" stroke-linecap="round"/>
+            <path d="M24 11 C19 6, 13 7, 13 12 C16 14, 21 13.5, 24 11 Z" fill="#479263" stroke="#17181a" stroke-width="2.4" stroke-linejoin="round"/>
+            <circle cx="24" cy="28" r="15.5" fill="#e86430" stroke="#17181a" stroke-width="2.8"/>
+            <ellipse cx="16.5" cy="21" rx="2.8" ry="4.5" fill="#f7b296" transform="rotate(28 16.5 21)"/>
+            <ellipse cx="19.5" cy="28.5" rx="3.2" ry="3.8" fill="#fbfaf2"/>
+            <ellipse cx="28.5" cy="28.5" rx="3.2" ry="3.8" fill="#fbfaf2"/>
+            <circle cx="20.2" cy="28.8" r="1.9" fill="#17181a"/>
+            <circle cx="29.2" cy="28.8" r="1.9" fill="#17181a"/>
+            <path d="M22.2 33.8 Q24 35.6 25.8 33.8" fill="none" stroke="#17181a" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          <div>
+            <strong data-i18n="fun_2_t">REC 錄 A-B</strong>
+            <span data-i18n="fun_2_d">短按兩下無限循環</span>
+          </div>
+        </div>
+
+        <!-- JAM: Golden 5-Point Starfruit on Sage Cactus Green -->
+        <div class="act-tile at-mint">
+          <svg class="fruit-svg" width="46" height="46" viewBox="0 0 48 48" aria-hidden="true">
+            <path d="M24 4.5 C26 4.5, 28.2 13.2, 30 14.5 C31.8 15.8, 41 15.4, 41.8 17.5 C42.5 19.6, 35.2 24.8, 34.8 27 C34.4 29.2, 37.8 37.8, 36 39.2 C34.2 40.6, 26.2 35.5, 24 35.5 C21.8 35.5, 13.8 40.6, 12 39.2 C10.2 37.8, 13.6 29.2, 13.2 27 C12.8 24.8, 5.5 19.6, 6.2 17.5 C7 15.4, 16.2 15.8, 18 14.5 C19.8 13.2, 22 4.5, 24 4.5 Z"
+                  fill="#f1b84d" stroke="#17181a" stroke-width="2.8" stroke-linejoin="round"/>
+            <circle cx="24" cy="24.5" r="9.5" fill="#fce1a1" opacity="0.78"/>
+            <rect x="19" y="20.5" width="3" height="7" rx="1.5" fill="#17181a"/>
+            <rect x="26" y="20.5" width="3" height="7" rx="1.5" fill="#17181a"/>
+            <circle cx="20" cy="22" r="0.9" fill="#fbfaf2"/>
+            <circle cx="27" cy="22" r="0.9" fill="#fbfaf2"/>
+            <circle cx="15.8" cy="26.5" r="1.8" fill="#e86430" opacity="0.5"/>
+            <circle cx="32.2" cy="26.5" r="1.8" fill="#e86430" opacity="0.5"/>
+          </svg>
+          <div>
+            <strong data-i18n="fun_3_t">轉慢＋換音色</strong>
+            <span data-i18n="fun_3_d">降速不變調・拆四聲部</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom: Terracotta JAM-Jar 1-Click Installer + Warm Sand Blueberry-Vine V15 Restore -->
+      <section class="fw-section">
+        <input type="file" id="fwMultiInput" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
+        <input type="file" id="fwV15Input" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
+
+        <div class="fw-grid">
+          <!-- Terracotta JAM-Jar Bar -->
+          <div class="fw-pipe-bar">
+            <div class="fw-pipe-top">
+              <!-- Smooth Editorial Fruit JAM Jar Icon -->
+              <svg class="fruit-svg" width="60" height="62" viewBox="0 0 64 66" aria-hidden="true">
+                <path d="M16 14 C16 8, 22 6, 32 6 C42 6, 48 8, 48 14 L50 20 C46 22, 43 19, 39 21 C35 23, 32 19, 28 21 C24 23, 20 19, 14 20 Z"
+                      fill="#479263" stroke="#17181a" stroke-width="2.6" stroke-linejoin="round"/>
+                <path d="M24 7 V19 M32 6 V20 M40 7 V19" stroke="#76b98b" stroke-width="2" stroke-linecap="round"/>
+                <rect x="17" y="18" width="30" height="5" rx="2.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.2"/>
+                <rect x="12" y="23" width="40" height="37" rx="11" fill="#fbfaf2" stroke="#17181a" stroke-width="2.8"/>
+                <path d="M15 31 C22 29, 28 33, 35 30 C41 28, 46 31, 49 31 L49 50 C49 54.5, 45.5 57, 41 57 L23 57 C18.5 57, 15 54.5, 15 50 Z"
+                      fill="#f1b84d"/>
+                <circle cx="21" cy="51" r="2.2" fill="#e86430"/>
+                <circle cx="43" cy="52" r="2" fill="#e86430"/>
+                <circle cx="31" cy="53" r="1.8" fill="#bd491d"/>
+                <rect x="18" y="34" width="28" height="15" rx="4" fill="#fbfaf2" stroke="#17181a" stroke-width="2.2"/>
+                <text x="32" y="45" text-anchor="middle" font-family="SF Pro Rounded, -apple-system, sans-serif" font-size="10.5" font-weight="900" fill="#17181a" letter-spacing="0.06em">JAM</text>
+                <line x1="16.5" y1="28" x2="16.5" y2="38" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" opacity="0.9"/>
+              </svg>
+              <div>
+                <h2 data-i18n="fw_nes_title">裝進 Jamtendo 韌體 · USB 一鍵安裝</h2>
+                <p id="fwOnlineDesc" data-i18n="fw_nes_desc"></p>
+              </div>
+            </div>
+
+            <div class="fw-dev-line" id="deviceStatusLine"></div>
+
+            <div class="fw-btn-row">
+              <button class="px-btn b-yellow" id="btnFlashOnline" type="button" data-i18n="btn_flash_online">一鍵安裝 Jamtendo ↗</button>
+              <button class="px-btn b-white" id="btnFlashMulti" type="button" data-i18n="btn_flash_local">選本機檔</button>
+            </div>
+          </div>
+
+          <!-- Warm Sand Blueberry-Vine V15 Restore Card -->
+          <div class="fw-vine-card">
+            <div>
+              <h2 data-i18n="fw_v15_title">想爬藤蔓回原本的 FM-1？</h2>
+              <p data-i18n="fw_v15_desc"></p>
+              <button class="px-btn b-white" id="btnFlashV15" type="button" data-i18n="btn_flash_v15">還原原廠 V15 ↗</button>
+            </div>
+            <svg class="fruit-svg" width="50" height="66" viewBox="0 0 54 70" aria-hidden="true">
+              <path d="M27 42 C24 32, 31 24, 26 14 C24 9, 27 5, 29 4" fill="none" stroke="#17181a" stroke-width="6.5" stroke-linecap="round"/>
+              <path d="M27 42 C24 32, 31 24, 26 14 C24 9, 27 5, 29 4" fill="none" stroke="#479263" stroke-width="3.5" stroke-linecap="round"/>
+              <path d="M25 14 C18 8, 11 10, 12 16 C15 19, 21 18, 25 14 Z" fill="#479263" stroke="#17181a" stroke-width="2.2" stroke-linejoin="round"/>
+              <path d="M28 24 C36 18, 43 20, 42 26 C38 29, 32 28, 28 24 Z" fill="#76b98b" stroke="#17181a" stroke-width="2.2" stroke-linejoin="round"/>
+              <circle cx="17" cy="29" r="3.6" fill="#34679e" stroke="#17181a" stroke-width="2"/>
+              <circle cx="22" cy="31" r="3.6" fill="#64a3cc" stroke="#17181a" stroke-width="2"/>
+              <circle cx="19" cy="35" r="3.4" fill="#34679e" stroke="#17181a" stroke-width="2"/>
+              <rect x="11" y="42" width="32" height="24" rx="7" fill="#f1b84d" stroke="#17181a" stroke-width="2.6"/>
+              <path d="M23 50.5 C23 48, 31 48, 31 51 C31 53.2, 27 53.8, 27 56" fill="none" stroke="#fbfaf2" stroke-width="2.8" stroke-linecap="round"/>
+              <circle cx="27" cy="60.5" r="1.7" fill="#fbfaf2"/>
+            </svg>
+          </div>
+        </div>
+
+        <!-- Safety Notice + Firmware Progress / Log -->
+        <div class="fw-status-box">
+          <div class="fw-safety-strip" data-i18n="fw_safety_strip"></div>
+          <div class="progress-wrap hidden" id="fwProgressWrap">
+            <div class="progress-bar" id="fwProgressBar"></div>
+          </div>
+          <div class="dock-msg" id="fwMsg"></div>
+        </div>
+      </section>
+
+      <!-- Collapsible Rescue / Direct Download Drawer -->
+      <details class="more-drawer">
+        <summary data-i18n="drawer_summary">直接下載韌體 / 救磚熱鍵與開源工具 ▾</summary>
+        <div class="drawer-body">
+          <p class="drawer-note" data-i18n="drawer_note"></p>
+          <div class="drawer-links">
+            <a class="px-btn btn-mini b-white" href="https://github.com/hwdayan/fm1nes/releases/latest" target="_blank" rel="noopener" data-i18n="link_release">下載最新 .fwsc ↗</a>
+            <a class="px-btn btn-mini b-white" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener" data-i18n="link_mflasher">M-Flasher 救磚工具 ↗</a>
+            <a class="px-btn btn-mini b-white" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener" data-i18n="link_emu">fm1-emu 模擬器 ↗</a>
+          </div>
+        </div>
+      </details>
+
+      <!-- Open-Source & felucca-bsp Attribution Footer -->
+      <footer class="site-footer" data-i18n="footer_credit"></footer>
     </div>
 
-    <!-- Firmware Installer & One-Click V15 Rollback Card -->
-    <section class="console-card fw-card">
-      <input type="file" id="fwMultiInput" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
-      <input type="file" id="fwV15Input" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
-
-      <div class="fw-head">
-        <div>
-          <h2 data-i18n="fw_title">🔧 一鍵線上安裝韌體 ＆ 回退官方 V15（免裝軟體！）</h2>
-          <p class="cart-sub" id="deviceStatusLine"></p>
-        </div>
-      </div>
-
-      <div class="fw-safety-strip" data-i18n="fw_safety_strip"></div>
-
-      <div class="fw-grid">
-        <div class="fw-box fw-box-nes">
-          <div class="fw-title" data-i18n="fw_nes_title">🍄 一鍵安裝／更新「8-Bit 多遊戲＋JAM 版」</div>
-          <p class="fw-desc" id="fwOnlineDesc" data-i18n="fw_nes_desc"></p>
-          <div class="fw-btn-row">
-            <button class="btn btn-pop btn-mini" id="btnFlashOnline" type="button" data-i18n="btn_flash_online">⚡ 一鍵線上安裝／更新最新韌體</button>
-            <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button" data-i18n="btn_flash_local">📦 改選本機 .fwsc / .zip</button>
-          </div>
-        </div>
-
-        <div class="fw-box fw-box-v15">
-          <div class="fw-title" data-i18n="fw_v15_title">↩️ 一鍵刷回官方 V15（或其他合成器韌體）</div>
-          <p class="fw-desc" data-i18n="fw_v15_desc"></p>
-          <div class="fw-btn-row">
-            <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button" data-i18n="btn_flash_v15">↩️ 選擇本機 V15 .fwsc / .zip 刷回</button>
-          </div>
-        </div>
-      </div>
-
-      <div class="progress-wrap hidden" id="fwProgressWrap">
-        <div class="progress-bar" id="fwProgressBar"></div>
-      </div>
-      <div class="dock-msg" id="fwMsg"></div>
-    </section>
-
-    <!-- Collapsible Rescue / Tip Drawer -->
-    <details class="more-drawer">
-      <summary data-i18n="drawer_summary">🛟 直接下載韌體 / 救磚熱鍵與開源工具</summary>
-      <div class="drawer-body">
-        <p class="drawer-note" data-i18n="drawer_note"></p>
-        <div class="drawer-links">
-          <a class="btn btn-mini btn-cream" href="https://github.com/hwdayan/fm1nes/releases/latest" target="_blank" rel="noopener" data-i18n="link_release">⬇️ 直接下載最新 .fwsc（免登入）</a>
-          <a class="btn btn-mini btn-cream" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener" data-i18n="link_mflasher">💾 M-Flasher 救磚工具</a>
-          <a class="btn btn-mini btn-cream" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener" data-i18n="link_emu">🕹 fm1-emu 模擬器</a>
-        </div>
-      </div>
-    </details>
-
-    <!-- Open-Source & felucca-bsp Attribution Footer -->
-    <footer class="site-footer" data-i18n="footer_credit"></footer>
+    <!-- Editorial Terracotta Brick & Cactus-Green Stage Floor -->
+    <div class="brick-floor">
+      <span class="floor-badge">Jamtendo · 8-BIT CARTRIDGE + SYNTH ENGINE</span>
+      <span class="floor-badge">POWERED BY FELUCCA-BSP</span>
+    </div>
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=24"></script>
-  <script src="js/emulator.js?v=24"></script>
-  <script type="module" src="js/app.js?v=24"></script>
+  <script src="js/ines.js?v=26"></script>
+  <script src="js/emulator.js?v=26"></script>
+  <script type="module" src="js/app.js?v=26"></script>
 </body>
 </html>

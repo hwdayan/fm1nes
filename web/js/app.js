@@ -13,11 +13,12 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=24";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=24";
+} from "./cartpack.js?v=25";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=25";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=24";
-import { FM1Showcase3D } from "./showcase3d.js?v=24";
+import { WEB_I18N } from "./i18n.js?v=25";
+import { FM1Showcase3D } from "./showcase3d.js?v=25";
+import { initOceanStage } from "./ocean_stage.js?v=26";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -300,29 +301,67 @@ function renderCartList() {
     if (legacyDeviceOnly) {
       listEl.innerHTML = `
         <div class="empty-cart">
-          <div class="empty-emoji">📟</div>
           <div>${T("legacy_title", devCart.count, usedKb)}</div>
           <div class="empty-sub">${T("legacy_sub")}</div>
         </div>`;
     } else {
       listEl.innerHTML = `
-        <div class="empty-cart">
-          <div class="empty-emoji">🍄</div>
+        <div class="empty-cart" id="emptyCartDrop">
+          <div class="empty-fruits" aria-hidden="true">
+            <svg class="fruit-svg" width="26" height="26" viewBox="0 0 32 32">
+              <circle cx="16" cy="16" r="13" fill="#e86430" stroke="#17181a" stroke-width="2.4"/>
+              <circle cx="16" cy="16" r="9.5" fill="#fce1a1"/>
+              <path d="M16 6.5 V25.5 M6.5 16 H25.5 M9.3 9.3 L22.7 22.7 M22.7 9.3 L9.3 22.7" stroke="#e86430" stroke-width="2"/>
+            </svg>
+            <svg class="fruit-svg" width="58" height="52" viewBox="0 0 64 56">
+              <path d="M24 11 C21 4, 28 3, 32 9 C36 3, 43 4, 40 11 Z" fill="#479263" stroke="#17181a" stroke-width="2.6" stroke-linejoin="round"/>
+              <rect x="6" y="9" width="52" height="36" rx="9" fill="#e86430" stroke="#17181a" stroke-width="2.8"/>
+              <path d="M14 14 H50" stroke="#f5a280" stroke-width="3" stroke-linecap="round"/>
+              <rect x="15" y="17" width="34" height="21" rx="5" fill="#64a3cc" stroke="#17181a" stroke-width="2.4"/>
+              <path d="M16 32 H48 V36.5 H16 Z" fill="#34679e"/>
+              <ellipse cx="30" cy="25" rx="7" ry="4" fill="#f1b84d" stroke="#17181a" stroke-width="1.8"/>
+              <circle cx="30" cy="25" r="1.5" fill="#fbfaf2"/>
+              <circle cx="42" cy="22" r="2" fill="#fce1a1"/>
+              <rect x="16" y="45" width="32" height="8" rx="3.5" fill="#f1b84d" stroke="#17181a" stroke-width="2.6"/>
+              <line x1="23" y1="46.5" x2="23" y2="51.5" stroke="#c78b22" stroke-width="2"/>
+              <line x1="32" y1="46.5" x2="32" y2="51.5" stroke="#c78b22" stroke-width="2"/>
+              <line x1="41" y1="46.5" x2="41" y2="51.5" stroke="#c78b22" stroke-width="2"/>
+            </svg>
+            <svg class="fruit-svg" width="26" height="26" viewBox="0 0 32 32">
+              <path d="M16 3 L19.5 11 L28 12 L21.5 18 L23.5 27 L16 22.5 L8.5 27 L10.5 18 L4 12 L12.5 11 Z" fill="#f1b84d" stroke="#17181a" stroke-width="2.3" stroke-linejoin="round"/>
+              <circle cx="16" cy="16.5" r="4" fill="#fce1a1"/>
+            </svg>
+          </div>
           <div>${T("empty_title")}</div>
           <div class="empty-sub">${T("empty_sub")}</div>
         </div>`;
+      const ec = $("emptyCartDrop");
+      if (ec) ec.addEventListener("click", () => $("fileInput").click());
     }
     return;
   }
+
+  const cartColors = [
+    { body: "#f1b84d", leaf: "#479263", dot: "#64a3cc" },
+    { body: "#479263", leaf: "#f1b84d", dot: "#e86430" },
+    { body: "#e86430", leaf: "#479263", dot: "#f1b84d" },
+    { body: "#64a3cc", leaf: "#f1b84d", dot: "#e86430" }
+  ];
 
   listEl.innerHTML = "";
   state.games.forEach((g, idx) => {
     const row = document.createElement("div");
     row.className = "game-row" + (g.id === state.playingId ? " is-playing" : "");
 
-    const num = document.createElement("span");
-    num.className = "game-num";
-    num.textContent = String(idx + 1).padStart(2, "0");
+    const cc = cartColors[idx % cartColors.length];
+    const cartIcon = document.createElement("span");
+    cartIcon.innerHTML = `<svg class="fruit-svg" width="28" height="26" viewBox="0 0 32 30" aria-hidden="true">
+      <path d="M16 4 C19 1, 22 3, 19 6 Z" fill="${cc.leaf}" stroke="#17181a" stroke-width="1.8"/>
+      <rect x="3" y="5" width="26" height="19" rx="5" fill="${cc.body}" stroke="#17181a" stroke-width="2.2"/>
+      <rect x="8" y="24" width="16" height="4" rx="2" fill="#f1b84d" stroke="#17181a" stroke-width="2"/>
+      <rect x="8" y="9" width="16" height="11" rx="2.5" fill="#fbfaf2" stroke="#17181a" stroke-width="1.8"/>
+      <circle cx="16" cy="14.5" r="3" fill="${cc.dot}"/>
+    </svg>`;
 
     const titleInput = document.createElement("input");
     titleInput.type = "text";
@@ -384,7 +423,7 @@ function renderCartList() {
       }
     });
 
-    row.append(num, titleInput, tag, playBtn, upBtn, delBtn);
+    row.append(cartIcon, titleInput, tag, playBtn, upBtn, delBtn);
     listEl.appendChild(row);
   });
 }
@@ -578,50 +617,52 @@ async function loadDeviceGamesIntoPlaylist(cart, force = false) {
 /* ---- WebMIDI Connection, Cartridge Sync, and Firmware / V15 Rollback ---- */
 function updateDeviceUi() {
   const btn = $("btnMidiConnect");
+  const lbl = $("btnMidiLabel") || btn;
   const line = $("deviceStatusLine");
   renderCartList();
 
   if (!navigator.requestMIDIAccess) {
-    btn.textContent = T("btn_need_chrome");
+    lbl.textContent = T("btn_need_chrome");
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_no_midi");
     return;
   }
 
   if (!state.device) {
-    btn.textContent = T("btn_connect_idle");
-    btn.className = "badge badge-sky badge-btn";
+    lbl.textContent = T("btn_connect_idle");
+    btn.className = "px-btn b-mint";
     line.textContent = T("dev_idle");
     return;
   }
 
   const d = state.device;
   if (d.isNesMulti) {
-    btn.textContent = T("badge_online", d.id);
-    btn.className = "badge badge-mint badge-btn";
+    lbl.textContent = T("badge_online", d.id);
+    btn.className = "px-btn b-mint";
     line.textContent = T("dev_connected_multi", d.id);
   } else if (d.isOpen) {
-    btn.textContent = T("badge_open", d.id);
-    btn.className = "badge badge-sun badge-btn";
+    lbl.textContent = T("badge_open", d.id);
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_connected_open", d.id);
   } else if (d.isMvaveLoader) {
-    btn.textContent = T("badge_loader", d.id);
-    btn.className = "badge badge-sun badge-btn";
+    lbl.textContent = T("badge_loader", d.id);
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_connected_mvave_loader", d.id);
   } else if (d.isStock) {
-    btn.textContent = T("badge_stock", d.id);
-    btn.className = "badge badge-sun badge-btn";
+    lbl.textContent = T("badge_stock", d.id);
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_connected_stock", d.id);
   } else if (d.isLoader) {
-    btn.textContent = T("badge_loader", d.id);
-    btn.className = "badge badge-sun badge-btn";
+    lbl.textContent = T("badge_loader", d.id);
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_connected_loader", d.id);
   } else if (d.isFeluccaBase) {
-    btn.textContent = T("badge_online", d.id);
-    btn.className = "badge badge-mint badge-btn";
+    lbl.textContent = T("badge_online", d.id);
+    btn.className = "px-btn b-mint";
     line.textContent = T("dev_connected_felucca", d.id);
   } else {
-    btn.textContent = T("badge_warn", d.id);
-    btn.className = "badge badge-sun badge-btn";
+    lbl.textContent = T("badge_warn", d.id);
+    btn.className = "px-btn b-yellow";
     line.textContent = T("dev_connected_unknown", d.id);
   }
 }
@@ -1092,7 +1133,15 @@ $("btnScSound").addEventListener("click", () => {
   $("btnScSound").textContent = scAudioOn ? T("sc_sound_off") : T("sc_sound_on");
 });
 
-// Boot init: honor ?lang= or saved preference
+// Boot init: ocean stage + honor ?lang= or saved preference
+initOceanStage({
+  stageEl: $("worldStage"),
+  bgCanvas: $("bgAmbientCanvas"),
+  bannerCanvas: $("oceanCanvas"),
+  coinsEl: $("hudCoins"),
+  clockEl: $("hudClock"),
+  themeButtons: document.querySelectorAll("[data-bg]")
+});
 buildPiano();
 const qsLang = new URLSearchParams(location.search).get("lang");
 let initLang = "zh";
