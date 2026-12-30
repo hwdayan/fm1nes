@@ -152,9 +152,13 @@ int main(void)
         assert(apu_looper_finish_rec_and_play(&host_nes) == 1);
         assert(g_looper.state == APU_LOOP_PLAY);
 
-        /* Replay 52 frames (= 2 full seamless loops!) WITHOUT stepping 6502 CPU */
+        /* Replay at 50% slow-motion practice speed: 26 real frames -> advances ~13 musical frames at EXACT original pitch! */
+        apu_looper_adjust_speed(-50);
+        assert(g_looper.speed_pct == 50u);
+        g_looper.play_frame = 0;
+        g_looper.speed_acc = 0;
         g_jam.ring_r = g_jam.ring_w = 0;
-        for (i = 0; i < 52u; i++) {
+        for (i = 0; i < 26u; i++) {
             apu_looper_step_play_frame(&host_nes);
             loop_mel |= g_jam.bgm_led_melody;
             loop_harm |= g_jam.bgm_led_harm;
@@ -167,6 +171,7 @@ int main(void)
                 }
             }
         }
+        assert(g_looper.play_frame == 13u);
         assert(loop_mel != 0u);
         assert(loop_peak > 10000);
         (void)loop_harm;
@@ -176,7 +181,7 @@ int main(void)
         assert(g_looper.state == APU_LOOP_IDLE);
     }
 
-    printf("test_synth_jam: ALL PASSED (frames=%u, video_blocks=%u, melody_leds=0x%07X, harm_leds=0x%07X, rec_loop=OK)\n",
+    printf("test_synth_jam: ALL PASSED (frames=%u, video_blocks=%u, melody_leds=0x%07X, harm_leds=0x%07X, rec_loop_50pct=OK)\n",
            host_frame_count, host_video_calls, host_melody_leds_seen, host_harm_leds_seen);
     return 0;
 }

@@ -28,6 +28,8 @@ typedef struct {
 typedef struct {
     uint8_t       state;            /* APU_LOOP_IDLE / REC / PLAY */
     uint8_t       replaying;        /* 1 while feeding events back to APU (don't re-record) */
+    uint8_t       speed_pct;        /* 40..150 (100 = normal speed, pitch-preserving!) */
+    uint16_t      speed_acc;        /* fractional accumulator for tempo scaling */
     uint8_t       shadow_regs[24];  /* continuously tracks latest $4000..$4017 writes */
     uint8_t       init_regs[24];    /* snapshot taken at REC start for clean loop wrap */
     uint32_t      event_count;
@@ -46,6 +48,8 @@ static void apu_looper_reset(void)
     uint32_t i;
     g_looper.state = APU_LOOP_IDLE;
     g_looper.replaying = 0;
+    g_looper.speed_pct = 100u;
+    g_looper.speed_acc = 0u;
     g_looper.event_count = 0;
     g_looper.rec_frame = 0;
     g_looper.loop_frames = 0;
@@ -118,38 +122,64 @@ static int apu_looper_finish_rec_and_play(nes_t *n)
     g_looper.saved_apu = n->nes_apu;
     g_looper.play_frame = 0;
     g_looper.play_idx = 0;
+    g_looper.speed_acc = 100u; /* fire frame 0 immediately */
     g_looper.state = APU_LOOP_PLAY;
     apu_looper_apply_init(n);
     return 1;
 }
 
-/* Step one 60 Hz frame of Freeze-Loop playback (replays APU writes + runs 4 APU quarter-frames). */
+static void apu_looper_adjust_speed(int32_t delta_pct)
+{
+    int32_t v = (int32_t)g_looper.speed_pct + delta_pct;
+    if (v < 40) v = 40;
+    if (v > 150) v = 150;
+    g_looper.speed_pct = (uint8_t)v;
+}
+
+/* Provided by nes_apu_jam.h: render 1/4 frame of audio at exact original pitch without advancing length/env */
+static void fm1_apu_render_segment(nes_t *nes);
+static void fm1_apu_clock_tick_only(nes_t *nes);
+
+/* Step one real-time 60 Hz output frame of Freeze-Loop playback at g_looper.speed_pct (40%..150%).
+ * Pitch stays 100% original because audio oscillators always render at 44.1 kHz,
+ * while register events & note envelopes advance at the user-chosen practice tempo! */
 static void apu_looper_step_play_frame(nes_t *n)
 {
     uint32_t q;
     if (g_looper.state != APU_LOOP_PLAY || g_looper.loop_frames == 0u)
         return;
 
-    if (g_looper.play_frame == 0u) {
-        g_looper.play_idx = 0;
-        apu_looper_apply_init(n);
+    g_looper.speed_acc = (uint16_t)(g_looper.speed_acc + g_looper.speed_pct);
+    while (g_looper.speed_acc >= 100u) {
+        g_looper.speed_acc -= 100u;
+
+        if (g_looper.play_frame == 0u) {
+            g_looper.play_idx = 0;
+            apu_looper_apply_init(n);
+        }
+
+        g_looper.replaying = 1;
+        while (g_looper.play_idx < g_looper.event_count &&
+               g_loop_events[g_looper.play_idx].frame == g_looper.play_frame) {
+            const apu_loop_ev_t *ev = &g_loop_events[g_looper.play_idx++];
+            nes_write_apu_register(n, (uint16_t)(0x4000u + ev->reg), ev->val);
+        }
+        g_looper.replaying = 0;
+
+        /* Advance envelopes, length counters & sweeps in sync with musical tempo */
+        for (q = 0; q < 4u; q++)
+            fm1_apu_clock_tick_only(n);
+
+        g_looper.play_frame++;
+        if (g_looper.play_frame >= g_looper.loop_frames)
+            g_looper.play_frame = 0;
     }
 
-    g_looper.replaying = 1;
-    while (g_looper.play_idx < g_looper.event_count &&
-           g_loop_events[g_looper.play_idx].frame == g_looper.play_frame) {
-        const apu_loop_ev_t *ev = &g_loop_events[g_looper.play_idx++];
-        nes_write_apu_register(n, (uint16_t)(0x4000u + ev->reg), ev->val);
+    /* Always render 1 full NTSC frame (735 samples) at constant 44.1 kHz & 100% original pitch! */
+    for (q = 0; q < 4u; q++) {
+        fm1_apu_render_segment(n);
+        n->nes_apu.clock_count++;
     }
-    g_looper.replaying = 0;
-
-    /* Run 4 APU frame ticks (exact match to 1 NTSC video frame in nes.c) */
-    for (q = 0; q < 4u; q++)
-        nes_apu_frame(n);
-
-    g_looper.play_frame++;
-    if (g_looper.play_frame >= g_looper.loop_frames)
-        g_looper.play_frame = 0;
 }
 
 /* Unfreeze and restore live game APU state seamlessly. */

@@ -204,6 +204,29 @@ static void fm1_apu_render_segment(nes_t *nes)
     noi->lfsr = lfsr;
 }
 
+static void fm1_apu_clock_tick_only(nes_t *nes)
+{
+    static uint32_t tempo_step;
+    uint32_t step = tempo_step++;
+    if (nes->nes_apu.mode) {
+        uint32_t m = step % 5u;
+        if (m == 0u || m == 2u) {
+            fm1_apu_clock_env_and_linear(nes);
+        } else if (m == 1u || m == 4u) {
+            fm1_apu_clock_len_and_sweep(nes);
+            fm1_apu_clock_env_and_linear(nes);
+        }
+    } else {
+        uint32_t m = step & 3u;
+        if (m == 0u || m == 2u) {
+            fm1_apu_clock_env_and_linear(nes);
+        } else {
+            fm1_apu_clock_len_and_sweep(nes);
+            fm1_apu_clock_env_and_linear(nes);
+        }
+    }
+}
+
 void nes_apu_init(nes_t *nes)
 {
     nes->nes_apu.status = 0;

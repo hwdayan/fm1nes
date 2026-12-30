@@ -107,14 +107,16 @@ static void nes_draw_jam_hud(void)
         ui_draw_text(194, 219, "NS", (m & 8u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
     }
 
-    /* Bottom mini FX bar: LP / CR / VB / EC (or PLAY:GAME hint when frozen!) */
+    /* Bottom mini FX bar: LP / CR / VB / EC (or SPD + PLAY:GAME when frozen in LOOP!) */
     if (g_looper.state == APU_LOOP_PLAY) {
-        ui_draw_text(6, 230, "PLAY:GAME", COL_GOLD, COL_BG, 1);
-        ui_draw_text(68, 230, "LP:", COL_MUTED, COL_BG, 1);
-        ui_draw_u32(86, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
-        ui_draw_text(118, 230, "EC:", COL_MUTED, COL_BG, 1);
-        ui_draw_u32(136, 230, g_jam.fx_echo, COL_CREAM, COL_BG, 1);
-        ui_draw_text(168, 230, "FX:VOICE", COL_SKY, COL_BG, 1);
+        ui_draw_text(6, 230, "SPD:", COL_SKY, COL_BG, 1);
+        ui_draw_u32(30, 230, g_looper.speed_pct, COL_GOLD, COL_BG, 1);
+        ui_draw_text(49, 230, "%", COL_GOLD, COL_BG, 1);
+        ui_draw_text(62, 230, "LP:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(80, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
+        ui_draw_text(106, 230, "EC:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(124, 230, g_jam.fx_echo, COL_CREAM, COL_BG, 1);
+        ui_draw_text(154, 230, "PLAY:GAME", COL_MINT, COL_BG, 1);
     } else {
         ui_draw_text(6, 230, "LP:", COL_MUTED, COL_BG, 1);
         ui_draw_u32(24, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
@@ -310,6 +312,13 @@ static void nes_service_controls(nes_t *n)
     if (pressed & (1u << 5u))  { g_jam.mute_mask ^= 2u; g_nes_hud_dirty = 1u; }
     if (pressed & (1u << 10u)) { g_jam.mute_mask ^= 4u; g_nes_hud_dirty = 1u; }
     if (pressed & (1u << 11u)) { g_jam.mute_mask ^= 8u; g_nes_hud_dirty = 1u; }
+
+    /* Left encoders SELECT (enc 0) & ALGORITHM (enc 1): Pitch-preserving Loop Tempo (40%..150%)! */
+    s = fm1_enc_take(0) + fm1_enc_take(1);
+    if (s != 0 && g_looper.state == APU_LOOP_PLAY) {
+        apu_looper_adjust_speed(s * 5);
+        g_nes_hud_dirty = 1u;
+    }
 
     /* PRESETS encoder (enc 6) also switches JAM timbre */
     s = fm1_enc_take(6);
