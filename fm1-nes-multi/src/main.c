@@ -14,7 +14,7 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500007"
+#define FELUCCA_ID               "FM-1_7500008"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")

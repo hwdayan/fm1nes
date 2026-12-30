@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* 32-bit fixed-point NES APU for bare-metal M-VAVE FM-1:
- *   - Per-channel tailored musical FX (LEAD / HARM / BASS / DRUM)
- *   - Individual wet sends into Master Stereo Reverb & Echo (Bass stays dry & tight!)
- *   - 3-tier LED separation: Lead=FULL, Harm+Bass=MID, Sweep SFX=DIM/OFF!
+/* 32-bit fixed-point NES APU for bare-metal M-VAVE FM-1 (v3.0):
+ *   - Q24 exact NTSC pitch (< 0.005 cents) @ 44,117.647 Hz, 734 samples/frame
+ *   - Per-voice 10-waveform replacement (ORIG / 12%SQ / 25%SQ / 50%SQ / TRI / SAW / SINE / FMBELL / ORGAN / BYTEB)
+ *   - Per-voice 8-BIT / 16-BIT / FLOAT texture engine + LPF + VOL + Space send (Bass stays dry & punchy!)
+ *   - Ultra-fast 100% authentic RAW bypass path when g_jam.fx_bypass == 1!
  */
 #pragma once
 #include "nes.h"
@@ -103,12 +104,10 @@ static void fm1_apu_render_segment(nes_t *nes)
 {
     nes_apu_t *apu = &nes->nes_apu;
     uint32_t seg = (uint32_t)(apu->clock_count & 3u);
-    /* Exact NTSC 60.0988 Hz @ 44,117.647 Hz = 734.085 samples/frame (183 + 183 + 184 + 184 = 734) */
     uint32_t count = (seg >= 2u) ? 184u : 183u;
     uint8_t mute = g_jam.mute_mask;
     uint8_t bypass = g_jam.fx_bypass;
 
-    /* High-precision Q24 phase accumulators (< 0.005 cents pitch accuracy across all NTSC periods @ 44,117.647 Hz!) */
     pulse_t *p1 = &apu->pulse1;
     uint8_t p1_on = apu->status_pulse1 && p1->length_counter > 0 && p1->cur_period >= 8u && p1->cur_period < 0x800u;
     uint8_t p1_vol = p1_on ? (p1->constant_volume ? p1->envelope_lowers : p1->envelope_volume) : 0u;
@@ -133,10 +132,7 @@ static void fm1_apu_render_segment(nes_t *nes)
     uint32_t noi_inc = noi_on ? (2658677u / (uint32_t)fm1_apu_noise_period[noi->noise_period]) : 0u;
     uint8_t noi_mode = noi->loop_noise;
 
-    /* 3-Tier Voice Separation LEDs:
-     *   Lead (Pulse 1 music) -> FULL bright
-     *   Secondary (Pulse 2 music + Triangle bass) -> MID glow
-     *   SFX (rapid hardware sweep slides) -> DIM glow (or OFF) */
+    /* Extract 3-tier LED note bitmasks (Lead / Secondary / Sweep SFX) */
     {
         uint32_t lead_m = 0, sec_m = 0, sfx_m = 0;
         if (p1_on && p1_vol > 0u) {
@@ -173,7 +169,7 @@ static void fm1_apu_render_segment(nes_t *nes)
     uint16_t lfsr  = noi->lfsr;
     uint32_t i;
 
-    /* Ultra-fast 100% pure original NES path when FX Bypass is ON (zero filter/reverb overhead!) */
+    /* Ultra-fast 100% pure original NES path when FX Bypass is ON */
     if (bypass) {
         int32_t p1_amp = (int32_t)p1_vol * 340;
         int32_t p2_amp = (int32_t)p2_vol * 320;
@@ -183,11 +179,7 @@ static void fm1_apu_render_segment(nes_t *nes)
             int32_t s_p2 = p2_amp ? (p2_duty[(p2_ph >> 21) & 7u] ? p2_amp : -p2_amp) : 0;
             int32_t s_tr = tri_on ? ((int32_t)fm1_apu_tri_wave[(tr_ph >> 19) & 31u] - 7) * 420 : 0;
             int32_t s_no = 0;
-
-            p1_ph += p1_inc;
-            p2_ph += p2_inc;
-            tr_ph += tri_inc;
-
+            p1_ph += p1_inc; p2_ph += p2_inc; tr_ph += tri_inc;
             if (noi_on) {
                 uint32_t steps;
                 n_acc += noi_inc;
@@ -197,8 +189,7 @@ static void fm1_apu_render_segment(nes_t *nes)
                     uint16_t fb = (uint16_t)((((lfsr ^ (noi_mode ? (lfsr >> 6) : (lfsr >> 1))) & 1u)) << 14);
                     lfsr = (uint16_t)((lfsr >> 1) | fb);
                 }
-                if (no_amp)
-                    s_no = (lfsr & 1u) ? no_amp : -no_amp;
+                if (no_amp) s_no = (lfsr & 1u) ? no_amp : -no_amp;
             }
             int32_t dry = s_p1 + s_p2 + s_tr + s_no;
             if (dry > 30000) dry = 30000;
@@ -210,29 +201,69 @@ static void fm1_apu_render_segment(nes_t *nes)
         return;
     }
 
-    /* Per-channel tailored musical FX parameters (precomputed Q8 wet sends, ZERO division in loop!) */
-    int32_t a_p1 = ch_alpha_from_pct(g_jam.fx[FX_TGT_LEAD][0]);
-    int32_t g_p1 = 300 + (int32_t)g_jam.fx[FX_TGT_LEAD][1] * 2;
-    int32_t w_p1_q8 = (((int32_t)g_jam.fx[FX_TGT_LEAD][2] + (int32_t)g_jam.fx[FX_TGT_LEAD][3]) * 128) / 100;
+    /* Per-voice waveform, texture (8-bit/16-bit/Float), LPF, VOL & Space send! */
+    uint8_t w_p1 = jam_pct_to_wave(g_jam.p0[FX_TGT_LEAD][0], 0);
+    uint8_t b_p1 = jam_pct_to_bit(g_jam.p0[FX_TGT_LEAD][1]);
+    int32_t s_p1_w = ((int32_t)g_jam.p0[FX_TGT_LEAD][3] * 256) / 100;
+    int32_t a_p1 = ch_alpha_from_pct(g_jam.p1[FX_TGT_LEAD][0]);
+    int32_t v_p1 = ((int32_t)g_jam.p1[FX_TGT_LEAD][3] * 380) / 100;
 
-    int32_t a_p2 = ch_alpha_from_pct(g_jam.fx[FX_TGT_HARM][0]);
-    int32_t g_p2 = 280 + (int32_t)g_jam.fx[FX_TGT_HARM][1] * 2;
-    int32_t w_p2_q8 = (((int32_t)g_jam.fx[FX_TGT_HARM][2] + (int32_t)g_jam.fx[FX_TGT_HARM][3]) * 128) / 100;
+    uint8_t w_p2 = jam_pct_to_wave(g_jam.p0[FX_TGT_HARM][0], 0);
+    uint8_t b_p2 = jam_pct_to_bit(g_jam.p0[FX_TGT_HARM][1]);
+    int32_t s_p2_w = ((int32_t)g_jam.p0[FX_TGT_HARM][3] * 256) / 100;
+    int32_t a_p2 = ch_alpha_from_pct(g_jam.p1[FX_TGT_HARM][0]);
+    int32_t v_p2 = ((int32_t)g_jam.p1[FX_TGT_HARM][3] * 360) / 100;
 
-    int32_t a_tr = ch_alpha_from_pct(g_jam.fx[FX_TGT_BASS][0]);
-    int32_t fat_tr = 380 + (int32_t)g_jam.fx[FX_TGT_BASS][1] * 3 + (int32_t)g_jam.fx[FX_TGT_BASS][2] * 2;
+    uint8_t w_tr = jam_pct_to_wave(g_jam.p0[FX_TGT_BASS][0], 0);
+    uint8_t b_tr = jam_pct_to_bit(g_jam.p0[FX_TGT_BASS][1]);
+    int32_t a_tr = ch_alpha_from_pct(g_jam.p1[FX_TGT_BASS][0]);
+    int32_t v_tr = ((int32_t)g_jam.p1[FX_TGT_BASS][3] * (380 + (int32_t)g_jam.p0[FX_TGT_BASS][3] * 3)) / 100;
 
-    int32_t a_no = ch_alpha_from_pct(g_jam.fx[FX_TGT_DRUM][0]);
-    int32_t g_no = 200 + (int32_t)g_jam.fx[FX_TGT_DRUM][1] * 2;
-    int32_t w_no_q8 = (((int32_t)g_jam.fx[FX_TGT_DRUM][2] + (int32_t)g_jam.fx[FX_TGT_DRUM][3]) * 128) / 100;
+    uint8_t w_no = jam_pct_to_wave(g_jam.p0[FX_TGT_DRUM][0], 1);
+    uint8_t b_no = jam_pct_to_bit(g_jam.p0[FX_TGT_DRUM][1]);
+    int32_t s_no_w = ((int32_t)g_jam.p0[FX_TGT_DRUM][3] * 256) / 100;
+    int32_t a_no = ch_alpha_from_pct(g_jam.p1[FX_TGT_DRUM][0]);
+    int32_t v_no = ((int32_t)g_jam.p1[FX_TGT_DRUM][3] * (200 + (int32_t)g_jam.p0[FX_TGT_DRUM][2] * 2)) / 100;
+
+    /* If ALL target selects a global waveform != ORIG, allow overriding ORIG channels smoothly! */
+    uint8_t w_all = jam_pct_to_wave(g_jam.p0[FX_TGT_ALL][0], 0);
+    if (w_all != WAVE_ORIG) {
+        if (w_p1 == WAVE_ORIG) w_p1 = w_all;
+        if (w_p2 == WAVE_ORIG) w_p2 = w_all;
+        if (w_tr == WAVE_ORIG) w_tr = w_all;
+    }
 
     int32_t lp0 = g_jam.ch_lp[0], lp1 = g_jam.ch_lp[1], lp2 = g_jam.ch_lp[2], lp3 = g_jam.ch_lp[3];
+    int32_t f0 = g_jam.ch_flt[0], f1 = g_jam.ch_flt[1], f2 = g_jam.ch_flt[2], f3 = g_jam.ch_flt[3];
+    uint32_t bt = g_jam.ch_byte_t[3];
 
     for (i = 0; i < count; i++) {
-        int32_t s_p1 = p1_vol ? (p1_duty[(p1_ph >> 21) & 7u] ? (int32_t)p1_vol : -(int32_t)p1_vol) * g_p1 : 0;
-        int32_t s_p2 = p2_vol ? (p2_duty[(p2_ph >> 21) & 7u] ? (int32_t)p2_vol : -(int32_t)p2_vol) * g_p2 : 0;
-        int32_t s_tr = tri_on ? ((int32_t)fm1_apu_tri_wave[(tr_ph >> 19) & 31u] - 7) * fat_tr : 0;
-        int32_t s_no = 0;
+        int32_t s_p1 = 0, s_p2 = 0, s_tr = 0, s_no = 0;
+
+        if (p1_vol) {
+            if (w_p1 == WAVE_ORIG)
+                s_p1 = (p1_duty[(p1_ph >> 21) & 7u] ? (int32_t)p1_vol : -(int32_t)p1_vol) * v_p1;
+            else {
+                int32_t osc = jam_osc_wave(w_p1, p1_ph << 8, (p1_ph << 8) + (p1_ph << 1), 128u, 22000, 32);
+                s_p1 = ((osc * (int32_t)p1_vol) >> 15) * v_p1;
+            }
+        }
+        if (p2_vol) {
+            if (w_p2 == WAVE_ORIG)
+                s_p2 = (p2_duty[(p2_ph >> 21) & 7u] ? (int32_t)p2_vol : -(int32_t)p2_vol) * v_p2;
+            else {
+                int32_t osc = jam_osc_wave(w_p2, p2_ph << 8, (p2_ph << 8) + (p2_ph << 1), 128u, 20000, 28);
+                s_p2 = ((osc * (int32_t)p2_vol) >> 15) * v_p2;
+            }
+        }
+        if (tri_on) {
+            if (w_tr == WAVE_ORIG)
+                s_tr = ((int32_t)fm1_apu_tri_wave[(tr_ph >> 19) & 31u] - 7) * v_tr;
+            else {
+                int32_t osc = jam_osc_wave(w_tr, tr_ph << 8, (tr_ph << 8) + (tr_ph << 1), 128u, 18000, 24);
+                s_tr = (osc * v_tr) >> 11;
+            }
+        }
 
         p1_ph += p1_inc;
         p2_ph += p2_inc;
@@ -240,18 +271,38 @@ static void fm1_apu_render_segment(nes_t *nes)
 
         if (noi_on) {
             uint32_t steps;
+            uint8_t mode = (w_no == DWAVE_METAL) ? 1u : noi_mode;
             n_acc += noi_inc;
             steps = n_acc >> 16;
             n_acc &= 0xFFFFu;
             while (steps--) {
-                uint16_t fb = (uint16_t)((((lfsr ^ (noi_mode ? (lfsr >> 6) : (lfsr >> 1))) & 1u)) << 14);
+                uint16_t fb = (uint16_t)((((lfsr ^ (mode ? (lfsr >> 6) : (lfsr >> 1))) & 1u)) << 14);
                 lfsr = (uint16_t)((lfsr >> 1) | fb);
             }
-            if (noi_vol)
-                s_no = ((lfsr & 1u) ? (int32_t)noi_vol : -(int32_t)noi_vol) * g_no;
+            if (noi_vol) {
+                if (w_no == DWAVE_KICK) {
+                    /* Thumpy retro kick-toned low percussion */
+                    int32_t k = jam_sin256((bt >> 3) & 0xFFu);
+                    s_no = (((k >> 1) + ((lfsr & 1u) ? 4096 : -4096)) * (int32_t)noi_vol) >> 15;
+                    s_no *= v_no;
+                } else if (w_no == DWAVE_CRUSH) {
+                    s_no = ((lfsr & 3u) ? (int32_t)noi_vol : -(int32_t)noi_vol) * v_no;
+                } else if (w_no == DWAVE_BYTEB) {
+                    uint32_t b = ((bt >> 2) ^ (bt >> 5) ^ lfsr) & 0xFFu;
+                    s_no = ((((int32_t)b - 128) * (int32_t)noi_vol) >> 7) * v_no;
+                } else {
+                    s_no = ((lfsr & 1u) ? (int32_t)noi_vol : -(int32_t)noi_vol) * v_no;
+                }
+            }
+            bt++;
         }
 
-        /* Per-channel sweet-spot filtering & warm bass saturation */
+        /* Per-channel 8-bit / 16-bit / Float texture + LPF + warm bass saturation */
+        s_p1 = jam_apply_bit_texture(s_p1, b_p1, &f0);
+        s_p2 = jam_apply_bit_texture(s_p2, b_p2, &f1);
+        s_tr = jam_apply_bit_texture(s_tr, b_tr, &f2);
+        s_no = jam_apply_bit_texture(s_no, b_no, &f3);
+
         if (a_p1 < 256) { lp0 += ((s_p1 - lp0) * a_p1) >> 8; s_p1 = lp0; } else lp0 = s_p1;
         if (a_p2 < 256) { lp1 += ((s_p2 - lp1) * a_p2) >> 8; s_p2 = lp1; } else lp1 = s_p2;
         if (a_tr < 256) { lp2 += ((s_tr - lp2) * a_tr) >> 8; s_tr = lp2; } else lp2 = s_tr;
@@ -260,7 +311,7 @@ static void fm1_apu_render_segment(nes_t *nes)
         if (a_no < 256) { lp3 += ((s_no - lp3) * a_no) >> 8; s_no = lp3; } else lp3 = s_no;
 
         int32_t dry = s_p1 + s_p2 + s_tr + s_no;
-        int32_t wet = ((s_p1 * w_p1_q8) + (s_p2 * w_p2_q8) + (s_no * w_no_q8)) >> 8;
+        int32_t wet = ((s_p1 * s_p1_w) + (s_p2 * s_p2_w) + (s_no * s_no_w)) >> 8;
 
         if (dry > 30000) dry = 30000;
         if (dry < -30000) dry = -30000;
@@ -270,6 +321,8 @@ static void fm1_apu_render_segment(nes_t *nes)
     }
 
     g_jam.ch_lp[0] = lp0; g_jam.ch_lp[1] = lp1; g_jam.ch_lp[2] = lp2; g_jam.ch_lp[3] = lp3;
+    g_jam.ch_flt[0] = f0; g_jam.ch_flt[1] = f1; g_jam.ch_flt[2] = f2; g_jam.ch_flt[3] = f3;
+    g_jam.ch_byte_t[3] = bt;
     p1->phase_acc = p1_ph; p2->phase_acc = p2_ph; tri->phase_acc = tr_ph;
     noi->lfsr_acc = n_acc; noi->lfsr = lfsr;
 }

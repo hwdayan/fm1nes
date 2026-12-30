@@ -25,7 +25,7 @@ import lz4blk  # noqa: E402
 APP_XIP = 0x02000120
 LOADER_LOAD = 0x01C0A800
 LOADER_NAME = b"usb_hid_ota.bin"
-DEFAULT_PRODUCT = "FM-1_7500007"
+DEFAULT_PRODUCT = "FM-1_7500008"
 
 
 def run(cmd, capture=False):

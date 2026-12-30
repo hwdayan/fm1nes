@@ -1,14 +1,14 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Bare-metal NES Emulator Runner on felucca-bsp + PeakRacing/nes (Apache-2.0).
  *
- * v2.1 Highlights:
+ * v3.0 Highlights:
  *   - ZERO-BLOCKING Full-Frame 240x240 ASYNC SPI1 DMA (115.2 KB @ 30 MHz) + Audio-Priority Auto-Skip
- *     -> CPU NEVER stalls waiting for SPI DMA -> locked 60.0988 Hz gameplay & crystal-clear exact pitch!
- *   - Instant 1-Press FX / RAW Bypass Toggle (FX button works in BOTH Game Mode & JAM Studio!)
- *   - REC Short-Press = Record / Lock Loop / Re-record; REC Long-Press (>= 0.7 s) = Clear Recording!
- *   - Smart PLAY button: resumes last REC loop (or pauses game) into full-screen Famicom JAM STUDIO;
- *     press PLAY again to jump right back to live gameplay!
- *   - 3-Tier Voice-Separated Piano LEDs + Per-Channel FX + EDIT Synth Page + GLO Setup!
+ *   - 2-Step PLAY in JAM Studio: 1st press pauses music (SEL button LED blinks to prompt resume!),
+ *     2nd press returns straight to live gameplay; press SEL while paused to resume loop!
+ *   - Top-Note Priority LED Polyphony Filter (K3: 1 highest melody default / 2 / 3 / ALL),
+ *     while player's 27-key JAM Synth ALWAYS supports full 6-voice polyphony!
+ *   - Exact 2x2 田-grid voice layout (ENV/LFO/ARP/SEQ), per-voice 10 waveforms + 8-bit/16-bit/Float!
+ *   - 35%..150% pitch-preserving tempo, 1-press FX / RAW Bypass, Long-press REC (0.7s) clear!
  */
 #pragma once
 #include <stdint.h>
@@ -32,7 +32,6 @@ static uint32_t g_fx_toast_until;
 static uint32_t g_nes_frames;
 static uint8_t g_nes_exit_reason; /* 0=home, 1=ota, 2=cart_sync */
 
-/* Physical FM-1 piano key bit indices (0 = F3 .. 26 = G5) matching fm1-nes Famicom layout */
 enum {
     PAD_KEY_LEFT   = 0,  /* F3  */
     PAD_KEY_DOWN   = 2,  /* G3  */
@@ -44,7 +43,6 @@ enum {
     PAD_KEY_A      = 26  /* G5  */
 };
 
-/* Required PeakRacing/nes memory & stub hooks */
 void *nes_malloc(int n) { (void)n; return (void *)0; }
 void nes_free(void *p) { (void)p; }
 void *nes_memcpy(void *d, const void *s, size_t n) { return memcpy(d, s, (unsigned)n); }
@@ -54,7 +52,6 @@ int nes_initex(nes_t *n) { (void)n; return 0; }
 int nes_deinitex(nes_t *n) { (void)n; return 0; }
 int nes_sound_output(uint8_t *b, size_t len) { (void)b; (void)len; return 0; }
 
-/* Safely wait for any in-flight 115.2 KB async DMA before issuing UI/Menu/Flash commands. */
 static void nes_lcd_dma_flush(void)
 {
     if (g_lcd_dma_busy) {
@@ -105,13 +102,14 @@ static void nes_stamp_box(uint32_t x0, uint32_t y0, uint32_t w, uint32_t h, uint
     }
 }
 
-/* ---- ZERO-BLOCKING Full-Frame 240x240 ASYNC SPI1 DMA Streamer (30 MHz, 0 wait!) ---- */
+/* ---- ZERO-BLOCKING Full-Frame 240x240 ASYNC SPI1 DMA Streamer ---- */
 int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
 {
     uint32_t rows, r;
     (void)x1; (void)x2;
 
-    if (g_jam.jam_active || g_glo_open || g_nes_paused || g_looper.state == APU_LOOP_PLAY)
+    if (g_jam.jam_active || g_glo_open || g_nes_paused ||
+        g_looper.state == APU_LOOP_PLAY || g_looper.state == APU_LOOP_PAUSED)
         return 0;
     if (y1 < 0 || y2 < y1 || (uint32_t)y1 >= 240u)
         return 0;
@@ -119,7 +117,6 @@ int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
     if (rows > 120u) rows = 120u;
 
     if (y1 == 0) {
-        /* NEVER stall the 6502/APU waiting for SPI DMA! If previous frame is still shifting, skip in 1 us! */
         if (g_lcd_dma_busy) {
             if (!(FM1_LCD_SPI_CON & 0x8000u)) {
                 g_lcd_frame_armed = 0;
@@ -128,7 +125,6 @@ int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
             (void)fm1_lcd_done();
             g_lcd_dma_busy = 0;
         }
-        /* Audio-priority guard: if audio ring is getting low, skip video so audio NEVER stutters! */
         if (g_jam.audio_running && jam_ring_level() < 900u && (g_nes_frames & 7u) != 0u) {
             g_lcd_frame_armed = 0;
             return 0;
@@ -153,7 +149,6 @@ int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
             for (w = 0; w < 120u; w++)
                 dst[w] = src[w];
         }
-        /* Tiny zero-flicker corner indicators stamped into RAM before DMA */
         if (g_looper.state == APU_LOOP_REC) {
             uint16_t red_be = ((g_nes_frames >> 3) & 1u) ? (uint16_t)0x00F8u : (uint16_t)0x0060u;
             nes_stamp_box(6u, 6u, 11u, 11u, red_be, 0xFFFFu);
@@ -162,32 +157,59 @@ int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
             nes_stamp_box(6u, 6u, 11u, 11u, clr_be, 0xFFFFu);
         }
         if ((int32_t)(g_fx_toast_until - g_ms) > 0) {
-            /* Green badge = FX ON, Neutral dark-grey = RAW Original NES Sound */
             uint16_t fx_be = g_jam.fx_bypass ? (uint16_t)0x0842u : (uint16_t)0xE007u;
             nes_stamp_box(222u, 6u, 12u, 12u, fx_be, 0xFFFFu);
         }
 
         if (fm1_lcd_window(0, 0, 240u, 240u) != 0)
             return 0;
-        /* Launch ONE full-frame 115,200-byte background DMA (30.7 ms @ 30 MHz) and return IMMEDIATELY! */
         fm1_lcd_send_data(g_lcd_dma_buf, 240u * 240u * 2u);
         g_lcd_dma_busy = 1u;
     }
     return 0;
 }
 
-/* O(1) LED helper provided by main.c */
 static void fm1_set_key_led_levels(uint32_t id, int full, int mid, int dim);
+
+/* Top-Note Priority LED Polyphony Filter:
+ * Keeps only the highest `cap` notes from `lead | sec` (highest note = FULL bright melody,
+ * lower kept notes = MID glow). Default cap = 1 (single clearest highest melody key!). */
+static void nes_filter_top_leds(uint32_t lead, uint32_t sec, uint32_t cap,
+                                uint32_t *out_full, uint32_t *out_mid)
+{
+    uint32_t combined = lead | sec;
+    uint32_t kept = 0, full_m = 0, mid_m = 0;
+    int k;
+    if (cap >= 4u) cap = 27u; /* ALL */
+    for (k = 26; k >= 0 && kept < cap; k--) {
+        uint32_t bit = 1u << (uint32_t)k;
+        if (combined & bit) {
+            if (kept == 0u || (lead & bit))
+                full_m |= bit;
+            else
+                mid_m |= bit;
+            kept++;
+        }
+    }
+    *out_full = full_m;
+    *out_mid  = mid_m;
+}
+
+static uint32_t nes_active_led_cap(void)
+{
+    uint8_t tgt = g_jam.fx_target % FX_TGT_COUNT;
+    if (tgt == FX_TGT_JAM || tgt == FX_TGT_DRUM)
+        tgt = FX_TGT_ALL;
+    return (uint32_t)jam_pct_to_led_cap(g_jam.p0[tgt][2]);
+}
 
 static void nes_update_leds(void)
 {
     uint32_t i;
     uint32_t notes = fm1_in.notes;
-    uint32_t lead = g_jam.bgm_led_lead;
-    uint32_t sec  = g_jam.bgm_led_sec;
-    uint32_t sfx  = g_jam.bgm_led_sfx;
     uint8_t m = g_jam.mute_mask;
     int clear_flash = ((int32_t)(g_rec_clear_flash_until - g_ms) > 0);
+    int can_sel_resume = (g_jam.jam_active && g_looper.state == APU_LOOP_PAUSED && g_looper.loop_frames >= 6u);
 
     /* Function buttons 0..13 */
     for (i = 0; i < 14u; i++) {
@@ -195,10 +217,13 @@ static void nes_update_leds(void)
         if (i == 12u) { /* PLAY: JAM STUDIO active */
             full = g_jam.jam_active ? 1 : 0;
             dim  = g_jam.jam_active ? 0 : 1;
+        } else if (i == 3u) { /* SEL: BLINKS brightly when loop is PAUSED to prompt instant resume! */
+            if (can_sel_resume) full = (int)((g_nes_frames >> 3) & 1u);
+            else dim = g_jam.jam_active ? 1 : 0;
         } else if (i == 2u) { /* FX: FULL = FX ON, DIM = RAW Original Bypass */
             full = !g_jam.fx_bypass;
             dim  = g_jam.fx_bypass ? 1 : 0;
-        } else if (i == 6u) { /* EDIT: Synth Shaping page */
+        } else if (i == 6u) { /* EDIT: P2 Shaping page */
             full = (g_jam.jam_active && g_jam.knob_page) ? 1 : 0;
             dim  = (g_jam.jam_active && !g_jam.knob_page) ? 1 : 0;
         } else if (i == 7u) { /* GLO: Global Settings */
@@ -214,7 +239,7 @@ static void nes_update_leds(void)
             full = !(m & 8u);
         } else if (i == 8u) { /* HOME */
             dim = 1;
-        } else if (i == 13u) { /* REC: rapid flash=cleared, blink=rec, full=loop, mid=has saved loop, dim=empty */
+        } else if (i == 13u) { /* REC */
             if (clear_flash) full = (int)((g_nes_frames >> 1) & 1u);
             else if (g_looper.state == APU_LOOP_REC) full = (int)((g_nes_frames >> 3) & 1u);
             else if (g_looper.state == APU_LOOP_PLAY) full = 1;
@@ -226,16 +251,22 @@ static void nes_update_leds(void)
 
     /* 27 Piano Keys (14..40) */
     if (g_jam.jam_active) {
-        /* 3-Tier Voice-Separated Guide LEDs (set dim alongside mid for smoother mid-glow per fm1_input.h) */
+        uint32_t lead = (g_looper.state == APU_LOOP_PLAY) ? g_jam.bgm_led_lead : 0u;
+        uint32_t sec  = (g_looper.state == APU_LOOP_PLAY) ? g_jam.bgm_led_sec  : 0u;
+        uint32_t sfx  = (g_looper.state == APU_LOOP_PLAY) ? g_jam.bgm_led_sfx  : 0u;
+        uint32_t f_mask = 0, m_mask = 0;
+
+        nes_filter_top_leds(lead, sec, nes_active_led_cap(), &f_mask, &m_mask);
+
         for (i = 0; i < 27u; i++) {
             uint32_t bit = 1u << i;
-            int is_lead = (lead & bit) != 0u;
-            int is_sec  = (sec & bit) != 0u;
+            int is_full = (f_mask & bit) != 0u;
+            int is_mid  = (m_mask & bit) != 0u;
             int is_sfx  = g_cfg.sfx_led && ((sfx & bit) != 0u);
             int is_usr  = g_cfg.player_led && ((notes & bit) != 0u);
-            int full = is_lead || is_usr;
-            int mid  = !full && is_sec;
-            int dim  = !full && (is_sec || is_sfx);
+            int full = is_full || is_usr;
+            int mid  = !full && is_mid;
+            int dim  = !full && (is_mid || is_sfx);
             fm1_set_key_led_levels(14u + i, full, mid, dim);
         }
     } else {
@@ -288,10 +319,11 @@ static int fm1_glo_apply_delta(uint32_t row, int32_t delta)
 
 static void nes_enter_jam_studio(int is_loop)
 {
+    int can_resume = (g_looper.loop_frames >= 6u);
     nes_lcd_dma_flush();
     g_jam.jam_active = 1u;
     g_nes_paused = is_loop ? 0u : 1u;
-    ui_jam_draw_full(is_loop, g_looper.speed_pct);
+    ui_jam_draw_full(is_loop, can_resume, g_looper.speed_pct);
 }
 
 static void nes_return_to_game(nes_t *n)
@@ -341,7 +373,6 @@ static void nes_service_controls(nes_t *n)
     notes = fm1_in.notes;
     g_jam.live_notes = notes;
 
-    /* MASTER pot volume (read every 8 frames = ~7.5 Hz, minimal ADC overhead) */
     if ((g_nes_frames & 7u) == 0u) {
         int32_t pot = fm1_adc_read(FM1_ADC_MASTER);
         if (pot >= 0 && pot <= 1023)
@@ -353,7 +384,7 @@ static void nes_service_controls(nes_t *n)
     s_alg = fm1_enc_take(1); /* ALGORITHM */
     s_pre = fm1_enc_take(6); /* PRESETS */
 
-    /* ---- GLO SETTINGS OVERLAY MODE ---- */
+    /* ---- GLO SETTINGS OVERLAY ---- */
     if (g_glo_open) {
         int32_t delta = s_alg + fm1_enc_take(2) + s_pre;
         (void)fm1_enc_take(3); (void)fm1_enc_take(4); (void)fm1_enc_take(5);
@@ -379,7 +410,7 @@ static void nes_service_controls(nes_t *n)
         if (pressed & ((1u << 7u) | (1u << 8u))) {
             g_glo_open = 0u;
             if (g_jam.jam_active)
-                ui_jam_draw_full(g_looper.state == APU_LOOP_PLAY, g_looper.speed_pct);
+                ui_jam_draw_full(g_looper.state == APU_LOOP_PLAY, g_looper.loop_frames >= 6u, g_looper.speed_pct);
             else
                 fm1_lcd_fill_rect(0, 0, 240, 240, ui_th()->bg);
         }
@@ -389,7 +420,7 @@ static void nes_service_controls(nes_t *n)
     }
 
     /* ---- NORMAL GAME / JAM STUDIO CONTROLS ---- */
-    if (pressed & (1u << 8u)) { /* HOME: return to game menu */
+    if (pressed & (1u << 8u)) { /* HOME: return to menu */
         nes_lcd_dma_flush();
         apu_looper_stop_play(n);
         g_nes_paused = 0u;
@@ -398,7 +429,7 @@ static void nes_service_controls(nes_t *n)
         return;
     }
 
-    if (pressed & (1u << 7u)) { /* GLO: open Global Settings overlay */
+    if (pressed & (1u << 7u)) { /* GLO: open Global Settings */
         nes_lcd_dma_flush();
         g_glo_open = 1u;
         g_glo_sel = 0u;
@@ -407,16 +438,42 @@ static void nes_service_controls(nes_t *n)
         return;
     }
 
-    if (pressed & (1u << 12u)) { /* PLAY: smart Freeze-Loop / Pause <-> Game toggle! */
-        if (g_jam.jam_active || g_looper.state == APU_LOOP_PLAY || g_nes_paused) {
-            nes_return_to_game(n);
-        } else {
+    /* PLAY Button:
+     *   - In Game Mode: enters JAM Studio (resumes last loop if present, else pauses cleanly).
+     *   - In JAM Studio while LOOP ON: 1st press PAUSES music (SEL button blinks to resume!).
+     *   - In JAM Studio while PAUSED:  2nd press RETURNS directly to live gameplay! */
+    if (pressed & (1u << 12u)) {
+        if (!g_jam.jam_active) {
             if (g_looper.state == APU_LOOP_REC) {
                 int ok = apu_looper_finish_rec_and_play(n);
                 nes_enter_jam_studio(ok);
             } else {
                 int resumed = apu_looper_resume_last(n);
                 nes_enter_jam_studio(resumed);
+            }
+        } else if (g_looper.state == APU_LOOP_PLAY) {
+            /* 1st press PLAY in JAM Studio: pause music & stay in JAM Studio (SEL LED blinks!) */
+            apu_looper_pause_play();
+            g_nes_paused = 1u;
+            g_jam.ring_r = g_jam.ring_w; /* stop stale NES audio immediately */
+            g_jam.bgm_led_lead = g_jam.bgm_led_sec = g_jam.bgm_led_sfx = 0;
+            ui_jam_draw_header(0);
+            ui_jam_draw_tempo(g_looper.speed_pct, 0);
+            ui_jam_draw_footer(0, 1);
+        } else {
+            /* 2nd press PLAY (already PAUSED): return to live gameplay! */
+            nes_return_to_game(n);
+        }
+    }
+
+    /* SEL Button (btn 3): Resume paused Freeze-Loop cleanly! */
+    if (pressed & (1u << 3u)) {
+        if (g_jam.jam_active && g_looper.state == APU_LOOP_PAUSED) {
+            if (apu_looper_resume_paused(n)) {
+                g_nes_paused = 0u;
+                ui_jam_draw_header(1);
+                ui_jam_draw_tempo(g_looper.speed_pct, 1);
+                ui_jam_draw_footer(1, 1);
             }
         }
     }
@@ -434,15 +491,18 @@ static void nes_service_controls(nes_t *n)
             g_rec_clear_flash_until = g_ms + 500u;
             if (g_jam.jam_active) {
                 g_nes_paused = 1u;
+                g_jam.ring_r = g_jam.ring_w;
+                g_jam.bgm_led_lead = g_jam.bgm_led_sec = g_jam.bgm_led_sfx = 0;
                 ui_jam_draw_header(0);
                 ui_jam_draw_tempo(100u, 0);
+                ui_jam_draw_footer(0, 0);
             }
         }
     }
     if (released & (1u << 13u)) {
         g_rec_held = 0u;
         if (!g_rec_long_handled) {
-            if (g_jam.jam_active || g_looper.state == APU_LOOP_PLAY || g_nes_paused) {
+            if (g_jam.jam_active || g_looper.state == APU_LOOP_PLAY || g_looper.state == APU_LOOP_PAUSED || g_nes_paused) {
                 nes_return_to_game(n);
                 apu_looper_start_rec();
             } else if (g_looper.state == APU_LOOP_IDLE) {
@@ -454,7 +514,7 @@ static void nes_service_controls(nes_t *n)
         }
     }
 
-    /* FX Button (btn 2): Instant 1-Press FX ON <-> RAW Original NES Bypass in BOTH Game & JAM Studio! */
+    /* FX Button (btn 2): Instant 1-Press FX ON <-> RAW Original Bypass in BOTH Game & JAM Studio! */
     if (pressed & (1u << 2u)) {
         g_jam.fx_bypass ^= 1u;
         g_fx_toast_until = g_ms + 900u;
@@ -464,81 +524,81 @@ static void nes_service_controls(nes_t *n)
         }
     }
 
-    if (pressed & (1u << 6u)) { /* EDIT: toggle K1..K4 between FX Page & Synth Shaping Page */
+    /* EDIT Button (btn 6): toggle P1 (Wave/Bit/LEDs/Space) <-> P2 (LPF/ATK/REL/VOL) */
+    if (pressed & (1u << 6u)) {
         g_jam.knob_page ^= 1u;
         if (g_jam.jam_active) {
-            ui_jam_draw_voice_and_target();
+            ui_jam_draw_target_bar();
             ui_jam_draw_all_knobs();
         }
     }
 
-    /* PRESETS encoder (or SAVE button) cycles 6 synth voices */
+    /* PRESETS encoder (or SAVE button): step Player JAM Synth through all 10 waveforms directly! */
     if ((pressed & (1u << 9u)) || s_pre != 0) {
         int32_t step = (s_pre != 0) ? s_pre : 1;
-        int32_t vm = ((int32_t)g_jam.voice_mode + step) % (int32_t)JAM_VOICE_COUNT;
-        if (vm < 0) vm += (int32_t)JAM_VOICE_COUNT;
-        g_jam.voice_mode = (uint8_t)vm;
-        if (g_jam.jam_active) ui_jam_draw_voice_and_target();
+        int32_t cur_w = (int32_t)jam_pct_to_wave(g_jam.p0[FX_TGT_JAM][0], 0);
+        int32_t nxt_w = (cur_w + step) % (int32_t)WAVE_COUNT;
+        if (nxt_w < 0) nxt_w += (int32_t)WAVE_COUNT;
+        g_jam.p0[FX_TGT_JAM][0] = (uint8_t)(nxt_w * 10 + 5);
+        if (g_jam.jam_active && g_jam.fx_target == FX_TGT_JAM && g_jam.knob_page == 0u)
+            ui_jam_draw_knob(0);
     }
 
     if (pressed & (1u << 0u)) { /* OCT- */
         if (g_jam.octave > -2) {
             g_jam.octave--;
-            if (g_jam.jam_active) ui_jam_draw_voice_and_target();
+            if (g_jam.jam_active) ui_jam_draw_target_bar();
         }
     }
     if (pressed & (1u << 1u)) { /* OCT+ */
         if (g_jam.octave < 2) {
             g_jam.octave++;
-            if (g_jam.jam_active) ui_jam_draw_voice_and_target();
+            if (g_jam.jam_active) ui_jam_draw_target_bar();
         }
     }
 
-    /* 4 Per-Channel Mute Keycaps (ENV=LEAD, LFO=HARM, ARP=BASS, SEQ=DRUM) */
+    /* 2x2 田字 Per-Channel Mute Buttons (ENV=LEAD, LFO=HARM, ARP=BASS, SEQ=DRUM) */
     if (pressed & (1u << 4u))  { g_jam.mute_mask ^= 1u; if (g_jam.jam_active) ui_jam_draw_channel(0); }
     if (pressed & (1u << 5u))  { g_jam.mute_mask ^= 2u; if (g_jam.jam_active) ui_jam_draw_channel(1); }
     if (pressed & (1u << 10u)) { g_jam.mute_mask ^= 4u; if (g_jam.jam_active) ui_jam_draw_channel(2); }
     if (pressed & (1u << 11u)) { g_jam.mute_mask ^= 8u; if (g_jam.jam_active) ui_jam_draw_channel(3); }
 
-    /* SELECT encoder (enc 0): Pitch-Preserving Practice Tempo (40%..150%) */
+    /* SELECT encoder (enc 0): Pitch-Preserving Practice Tempo (35%..150%) */
     if (s != 0 && g_looper.state == APU_LOOP_PLAY) {
         apu_looper_adjust_speed(s * 5);
         if (g_jam.jam_active) ui_jam_draw_tempo(g_looper.speed_pct, 1);
     }
 
-    /* ALGORITHM encoder (enc 1): Select Per-Voice FX Target (auto-enables FX if bypassed!) */
+    /* ALGORITHM encoder (enc 1): Select Target (ALL/LEAD/HARM/BASS/DRUM/JAM) & highlight 2x2 田-grid! */
     if (s_alg != 0) {
-        int32_t nt = ((int32_t)g_jam.fx_target + s_alg) % (int32_t)FX_TGT_COUNT;
+        uint8_t old_t = g_jam.fx_target;
+        int32_t nt = ((int32_t)old_t + s_alg) % (int32_t)FX_TGT_COUNT;
         if (nt < 0) nt += (int32_t)FX_TGT_COUNT;
         g_jam.fx_target = (uint8_t)nt;
-        g_jam.knob_page = 0u;
-        if (g_jam.fx_bypass) {
-            g_jam.fx_bypass = 0u;
-            g_fx_toast_until = g_ms + 900u;
-            if (g_jam.jam_active) ui_jam_draw_header(g_looper.state == APU_LOOP_PLAY);
-        }
         if (g_jam.jam_active) {
-            ui_jam_draw_voice_and_target();
+            if (old_t >= 1u && old_t <= 4u) ui_jam_draw_channel(old_t - 1u);
+            if (g_jam.fx_target >= 1u && g_jam.fx_target <= 4u) ui_jam_draw_channel(g_jam.fx_target - 1u);
+            ui_jam_draw_target_bar();
             ui_jam_draw_all_knobs();
         }
     }
 
-    /* 4 Right Knobs (enc 2..5 = KNOB1..KNOB4) */
+    /* 4 Right Knobs (enc 2..5 = K1..K4) */
     for (k = 0; k < 4; k++) {
         int32_t dk = fm1_enc_take((uint32_t)(2 + k));
         if (dk != 0) {
+            uint8_t tgt = g_jam.fx_target % FX_TGT_COUNT;
             if (g_jam.knob_page) {
-                if (k == 0)      g_jam.syn_atk    = nes_clamp_u8((int32_t)g_jam.syn_atk + dk * 4);
-                else if (k == 1) g_jam.syn_rel    = nes_clamp_u8((int32_t)g_jam.syn_rel + dk * 4);
-                else if (k == 2) g_jam.syn_detune = nes_clamp_u8((int32_t)g_jam.syn_detune + dk * 4);
-                else             g_jam.syn_vol    = nes_clamp_u8((int32_t)g_jam.syn_vol + dk * 4);
+                g_jam.p1[tgt][k] = nes_clamp_u8((int32_t)g_jam.p1[tgt][k] + dk * 4);
                 if (g_jam.jam_active) ui_jam_draw_knob((uint32_t)k);
             } else {
-                uint8_t tgt = g_jam.fx_target % FX_TGT_COUNT;
+                int32_t step = (k == 0) ? 10 : ((k == 1) ? 34 : ((k == 2 && tgt < 4) ? 26 : 5));
                 uint8_t was_byp = g_jam.fx_bypass;
-                g_jam.fx[tgt][k] = nes_clamp_u8((int32_t)g_jam.fx[tgt][k] + dk * 4);
-                if (was_byp) {
-                    /* Turning an FX knob wakes FX up automatically! */
+                g_jam.p0[tgt][k] = nes_clamp_u8((int32_t)g_jam.p0[tgt][k] + dk * step);
+                /* Sync ALL/voice LED cap cleanly when turning K3 on a tonal voice */
+                if (k == 2 && tgt < 4)
+                    g_jam.p0[FX_TGT_ALL][2] = g_jam.p0[tgt][2];
+                if (was_byp && !(k == 2 && tgt < 4)) {
                     g_jam.fx_bypass = 0u;
                     g_fx_toast_until = g_ms + 900u;
                     if (g_jam.jam_active) {
@@ -592,7 +652,8 @@ void nes_frame(nes_t *n)
     nes_service_controls(n);
     nes_pace_audio_frame(n);
 
-    while ((g_looper.state == APU_LOOP_PLAY || g_nes_paused || g_glo_open) && !n->nes_quit) {
+    while ((g_looper.state == APU_LOOP_PLAY || g_looper.state == APU_LOOP_PAUSED ||
+            g_nes_paused || g_glo_open) && !n->nes_quit) {
         g_nes_frames++;
         if (g_looper.state == APU_LOOP_PLAY) {
             apu_looper_step_play_frame(n);

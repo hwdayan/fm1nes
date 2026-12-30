@@ -14,9 +14,10 @@
 #define APU_LOOP_MAX_EVENTS 8192u /* 8192 * 4B = 32 KiB SRAM */
 
 enum {
-    APU_LOOP_IDLE = 0,
-    APU_LOOP_REC  = 1,
-    APU_LOOP_PLAY = 2
+    APU_LOOP_IDLE   = 0,
+    APU_LOOP_REC    = 1,
+    APU_LOOP_PLAY   = 2,
+    APU_LOOP_PAUSED = 3
 };
 
 typedef struct {
@@ -131,7 +132,7 @@ static int apu_looper_finish_rec_and_play(nes_t *n)
 static void apu_looper_adjust_speed(int32_t delta_pct)
 {
     int32_t v = (int32_t)g_looper.speed_pct + delta_pct;
-    if (v < 40) v = 40;
+    if (v < 35) v = 35;
     if (v > 150) v = 150;
     g_looper.speed_pct = (uint8_t)v;
 }
@@ -196,20 +197,39 @@ static int apu_looper_resume_last(nes_t *n)
     return 1;
 }
 
+/* Pause active Freeze-Loop in-place (keeps saved_apu & play_frame so SEL can resume seamlessly!). */
+static void apu_looper_pause_play(void)
+{
+    if (g_looper.state == APU_LOOP_PLAY)
+        g_looper.state = APU_LOOP_PAUSED;
+}
+
+/* Resume a paused Freeze-Loop immediately on SEL press. Returns 1 if resumed. */
+static int apu_looper_resume_paused(nes_t *n)
+{
+    if (g_looper.state == APU_LOOP_PAUSED && g_looper.loop_frames >= 6u) {
+        g_looper.state = APU_LOOP_PLAY;
+        return 1;
+    }
+    if (g_looper.state == APU_LOOP_IDLE && g_looper.loop_frames >= 6u)
+        return apu_looper_resume_last(n);
+    return 0;
+}
+
 /* Unfreeze and restore live game APU state seamlessly (keeps loop_frames for quick PLAY resume). */
 static void apu_looper_stop_play(nes_t *n)
 {
-    if (g_looper.state == APU_LOOP_PLAY) {
+    if (g_looper.state == APU_LOOP_PLAY || g_looper.state == APU_LOOP_PAUSED) {
         n->nes_apu = g_looper.saved_apu;
     }
     g_looper.state = APU_LOOP_IDLE;
     g_looper.replaying = 0;
 }
 
-/* Long-press REC: completely clear any recorded loop and restore APU if currently looping. */
+/* Long-press REC: completely clear any recorded loop and restore APU if currently looping/paused. */
 static void apu_looper_clear(nes_t *n)
 {
-    if (g_looper.state == APU_LOOP_PLAY && n) {
+    if ((g_looper.state == APU_LOOP_PLAY || g_looper.state == APU_LOOP_PAUSED) && n) {
         n->nes_apu = g_looper.saved_apu;
     }
     g_looper.state = APU_LOOP_IDLE;
