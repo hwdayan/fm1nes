@@ -104,8 +104,20 @@ export async function requestMidiAccess() {
 
 export async function detectFm1Device(access) {
   const up = new Updater(access);
-  const dev = await up.findAny();
-  if (!dev) return null;
+  const allPorts = up.ports();
+  let dev = await up.findAny();
+  // Fallback: macOS CoreMIDI often caches custom/space-separated port names (e.g. "USB MIDI Device",
+  // "M-VAVE", or a prior firmware's name) that aren't in PORT_NAMES. Probe remaining USB MIDI ports!
+  if (!dev) {
+    for (const name of allPorts) {
+      if (/^iac\b|network|session|virtual|through|thru/i.test(name)) continue;
+      if (up.askable(name)) continue;
+      up.allow(name);
+      dev = await up.find(null, name);
+      if (dev) break;
+    }
+  }
+  if (!dev) return { device: null, ports: allPorts };
   const info = {
     name: dev.name,
     id: dev.id.text,
@@ -116,15 +128,26 @@ export async function detectFm1Device(access) {
     isStock: /^FM-1_0\d\d$/.test(dev.id.text)
   };
   dev.link.close();
-  return info;
+  return { device: info, ports: allPorts };
+}
+
+function allowAllUsbPorts(up) {
+  for (const name of up.ports()) {
+    if (!/^iac\b|network|session|virtual|through|thru/i.test(name)) {
+      up.allow(name);
+    }
+  }
 }
 
 export async function syncCartridgeToFm1(access, games, onProgress) {
   const { region, payloadLen } = buildCartRegion(games);
   const up = new Updater(access);
+  allowAllUsbPorts(up);
   const dev = await up.findAny((id) => /^FM-1_750/.test(id.text));
   if (!dev) {
-    throw new Error("找不到執行「FM-1 紅白機多遊戲版」的 FM-1！請先接上 USB 線（若還是原廠 V15，請先在下方安裝多遊戲韌體）。");
+    const ports = up.ports();
+    const portHint = ports.length ? `（目前看到的 MIDI 埠：${ports.join("、")}）` : "（瀏覽器目前沒看到任何 USB-MIDI 裝置）";
+    throw new Error(`找不到「FM-1 紅白機多遊戲版」${portHint}。請確認 FM-1 已刷入 fm1-nes-multi.fwsc 並開機插線！`);
   }
   const product = dev.id.text;
   dev.link.close();
@@ -154,6 +177,7 @@ export async function flashFwscOverMidi(access, fwscBytes, onStatus, onProgress)
   checkUfw(image);
   const sha = await sha256hex(fwscBytes);
   const up = new Updater(access);
+  allowAllUsbPorts(up);
 
   const onStep = (stage, a, b, pct) => {
     if (onStatus) onStatus(STEP_LABELS[stage] || stage);

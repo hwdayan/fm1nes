@@ -10,7 +10,7 @@ import {
   detectFm1Device,
   syncCartridgeToFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=10";
+} from "./cartpack.js?v=12";
 
 const $ = (id) => document.getElementById(id);
 
@@ -351,13 +351,17 @@ function updateDeviceUi() {
 
 async function ensureMidi(silent = false) {
   try {
-    if (!state.midiAccess) {
-      state.midiAccess = await requestMidiAccess();
-    }
-    state.device = await detectFm1Device(state.midiAccess);
+    // Always re-request or refresh MIDIAccess so newly plugged USB devices appear cleanly
+    state.midiAccess = await requestMidiAccess();
+    const found = await detectFm1Device(state.midiAccess);
+    state.device = found.device;
     updateDeviceUi();
     if (!state.device && !silent) {
-      setSyncMsg("找不到 FM-1（確認已開機並接上支援傳輸的 USB 線，且沒被其他網頁佔用）", "err");
+      const portInfo = found.ports.length
+        ? `（瀏覽器看到 MIDI 埠：${found.ports.join("、")}，但沒有收到 FM-1 回應）`
+        : "（瀏覽器目前看到 0 個 USB-MIDI 裝置 — 若還是舊版 CDC 韌體請先用 M-Flasher 刷入 fm1-nes-multi.fwsc，或試著拔線重插／重開 Chrome）";
+      setSyncMsg(`找不到 FM-1 ${portInfo}`, "err");
+      $("deviceStatusLine").textContent = `未偵測到 FM-1 ${portInfo}`;
     }
     return state.midiAccess;
   } catch (err) {
@@ -415,7 +419,8 @@ async function runFirmwareFlash(file, label) {
     );
     $("fwProgressBar").style.width = "100%";
     setFwMsg(`🎉 刷入完成！FM-1 目前版本：${installedId}`, "ok");
-    state.device = await detectFm1Device(access);
+    const found = await detectFm1Device(access);
+    state.device = found.device;
     updateDeviceUi();
   } catch (err) {
     setFwMsg(`❌ 刷入中斷：${err.message}`, "err");
