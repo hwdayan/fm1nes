@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FM-1 蘑菇小玩家 🍄 8-Bit 多卡帶＋光鍵盤工作室</title>
-  <link rel="stylesheet" href="styles.css?v=18" />
+  <link rel="stylesheet" href="styles.css?v=19" />
 </head>
 <body>
   <div class="page">
@@ -92,45 +92,77 @@
         </div>
       </section>
 
-      <!-- Right: Multi-Game Persistent Flash Cartridge Builder -->
-      <section class="console-card cart-card">
-        <input type="file" id="fileInput" accept=".nes,.zip,application/zip,application/octet-stream" multiple hidden />
+      <!-- Right Column: Multi-Game Cartridge + Cute Quick Highlights Card -->
+      <div class="right-col">
+        <section class="console-card cart-card">
+          <input type="file" id="fileInput" accept=".nes,.zip,application/zip,application/octet-stream" multiple hidden />
 
-        <div class="cart-head">
-          <div>
-            <h2 data-i18n="cart_title">🎒 我的 8-Bit 多遊戲卡帶</h2>
-            <p class="cart-sub" data-i18n="cart_sub">寫進 FM-1 Flash，關機拔線都不會不見！</p>
+          <div class="cart-head">
+            <div>
+              <h2 data-i18n="cart_title">🎒 我的 8-Bit 多遊戲卡帶</h2>
+              <p class="cart-sub" data-i18n="cart_sub">寫進 FM-1，關機拔線都不會不見！</p>
+            </div>
+            <div class="cart-actions">
+              <button class="btn btn-pop btn-mini" id="btnPickRom" type="button" data-i18n="btn_add_rom">➕ 加入 .nes / .zip</button>
+            </div>
           </div>
-          <div class="cart-actions">
-            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button" data-i18n="btn_add_rom">➕ 加入 .nes / .zip</button>
-          </div>
-        </div>
 
-        <!-- Flash Capacity Meter (291 KiB) -->
-        <div class="cap-box">
-          <div class="cap-row">
-            <span id="capLabel">已用 0.0 / 291 KB（0 款遊戲）</span>
-            <span class="cap-hint" id="capHint">支援 Mapper 0 / 2 / 3</span>
+          <!-- Flash Capacity Meter (291 KiB) -->
+          <div class="cap-box">
+            <div class="cap-row">
+              <span id="capLabel">已用 0.0 / 291 KB（0 款遊戲）</span>
+              <span class="cap-hint" id="capHint"></span>
+            </div>
+            <div class="cap-track">
+              <div class="cap-fill" id="capFill" style="width:0%"></div>
+            </div>
           </div>
-          <div class="cap-track">
-            <div class="cap-fill" id="capFill" style="width:0%"></div>
-          </div>
-        </div>
 
-        <!-- Game Playlist -->
-        <div class="game-list" id="gameList"></div>
+          <!-- Game Playlist -->
+          <div class="game-list" id="gameList"></div>
 
-        <!-- Sync Button + Progress -->
-        <div class="sync-dock">
-          <button class="btn btn-mint btn-lg full-w" id="btnSyncCart" type="button" disabled>
-            🚀 同步這批遊戲到 FM-1（關機不遺失！）
-          </button>
-          <div class="progress-wrap hidden" id="syncProgressWrap">
-            <div class="progress-bar" id="syncProgressBar"></div>
+          <!-- Sync Button + Progress -->
+          <div class="sync-dock">
+            <button class="btn btn-mint btn-lg full-w" id="btnSyncCart" type="button" disabled>
+              🚀 同步到 FM-1
+            </button>
+            <div class="progress-wrap hidden" id="syncProgressWrap">
+              <div class="progress-bar" id="syncProgressBar"></div>
+            </div>
+            <div class="dock-msg" id="syncMsg"></div>
           </div>
-          <div class="dock-msg" id="syncMsg"></div>
-        </div>
-      </section>
+        </section>
+
+        <!-- Fun Highlights Card (fills the right column cleanly!) -->
+        <section class="console-card fun-card">
+          <div class="fun-head">
+            <h2 data-i18n="fun_title">✨ 裝好就能玩、能錄、能彈！</h2>
+          </div>
+          <div class="fun-list">
+            <div class="fun-item">
+              <span class="fun-key fun-key-mint">PLAY</span>
+              <div>
+                <strong data-i18n="fun_1_t">一鍵切換「玩遊戲 ↔ 光鍵盤演奏」</strong>
+                <span data-i18n="fun_1_d">想玩就玩，按一下 PLAY 就進演奏模式跟著亮燈彈！</span>
+              </div>
+            </div>
+            <div class="fun-item">
+              <span class="fun-key fun-key-red">REC</span>
+              <div>
+                <strong data-i18n="fun_2_t">隨時錄一段 A-B 配樂循環</strong>
+                <span data-i18n="fun_2_d">短按開始、再按一下就無限循環（長按可清除）。</span>
+              </div>
+            </div>
+            <div class="fun-item">
+              <span class="fun-key fun-key-gold">JAM</span>
+              <div>
+                <strong data-i18n="fun_3_t">變慢練琴・拆聲部・換 10 種音色</strong>
+                <span data-i18n="fun_3_d">轉 SELECT 放慢不變調，田字四鍵還能關掉主旋律當伴奏！</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- Firmware Installer & One-Click V15 Rollback Card -->
@@ -190,8 +222,8 @@
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=18"></script>
-  <script src="js/emulator.js?v=18"></script>
-  <script type="module" src="js/app.js?v=18"></script>
+  <script src="js/ines.js?v=19"></script>
+  <script src="js/emulator.js?v=19"></script>
+  <script type="module" src="js/app.js?v=19"></script>
 </body>
 </html>

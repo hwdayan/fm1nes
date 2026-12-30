@@ -955,6 +955,65 @@ body {
   font-size: 0.76rem;
 }
 
+/* Right Column Stack & Cute Fun Highlights Card */
+.right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.fun-card {
+  gap: 12px;
+  background: linear-gradient(180deg, #ffffff 0%, #fffaf2 100%);
+}
+.fun-head h2 {
+  margin: 0;
+  font-size: 1.02rem;
+}
+.fun-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.fun-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--cream);
+  border: 2px solid #ecdcc6;
+  border-radius: 14px;
+  padding: 9px 11px;
+}
+.fun-item strong {
+  display: block;
+  font-size: 0.84rem;
+  color: var(--ink);
+  line-height: 1.3;
+}
+.fun-item span {
+  display: block;
+  font-size: 0.77rem;
+  color: var(--muted);
+  margin-top: 2px;
+  line-height: 1.38;
+}
+.fun-key {
+  flex-shrink: 0;
+  min-width: 48px;
+  text-align: center;
+  padding: 4px 7px;
+  border-radius: 9px;
+  font-size: 0.72rem;
+  font-weight: 900;
+  color: #fff;
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-sm);
+  margin-top: 1px;
+}
+.fun-key-mint { background: var(--mint); }
+.fun-key-red  { background: var(--pop); }
+.fun-key-gold { background: #e3a21a; color: var(--ink); }
+
 .site-footer {
   text-align: center;
   font-size: 0.78rem;
