@@ -182,7 +182,21 @@ static void apu_looper_step_play_frame(nes_t *n)
     }
 }
 
-/* Unfreeze and restore live game APU state seamlessly. */
+/* Resume the previously recorded Freeze-Loop without re-recording. Returns 1 if resumed, 0 if none exists. */
+static int apu_looper_resume_last(nes_t *n)
+{
+    if (g_looper.loop_frames < 6u || g_looper.event_count == 0u)
+        return 0;
+    g_looper.saved_apu = n->nes_apu;
+    g_looper.play_frame = 0;
+    g_looper.play_idx = 0;
+    g_looper.speed_acc = 100u; /* fire frame 0 immediately */
+    g_looper.state = APU_LOOP_PLAY;
+    apu_looper_apply_init(n);
+    return 1;
+}
+
+/* Unfreeze and restore live game APU state seamlessly (keeps loop_frames for quick PLAY resume). */
 static void apu_looper_stop_play(nes_t *n)
 {
     if (g_looper.state == APU_LOOP_PLAY) {

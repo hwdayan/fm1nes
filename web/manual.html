@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FM-1 NES Multi &amp; JAM Studio — Visual User Manual</title>
+  <style>
+    :root {
+      --bg: #fff8ee;
+      --bg-dot: #f2e2cb;
+      --card: #ffffff;
+      --card-soft: #fff3e4;
+      --ink: #2b2434;
+      --muted: #6e6478;
+      --crimson: #c82538;
+      --crimson-dk: #8f1625;
+      --gold: #eab32e;
+      --gold-soft: #fff4d1;
+      --mint: #1eb980;
+      --mint-soft: #e3fbf0;
+      --sky: #3498f5;
+      --sky-soft: #e6f3ff;
+      --border: #eedcc8;
+      --shadow: 0 8px 24px rgba(122, 65, 34, 0.08);
+      --radius: 20px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Hiragino Sans", "Noto Sans TC", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--bg-dot) 1.3px, transparent 1.3px);
+      background-size: 20px 20px;
+      line-height: 1.65;
+    }
+    a { color: var(--crimson); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    /* Sticky Top Navigation */
+    .topbar {
+      position: sticky; top: 0; z-index: 50;
+      background: rgba(255, 248, 238, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 2px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 1020px; margin: 0 auto; padding: 12px 18px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--card); border: 2px solid var(--border); border-radius: 999px;
+      padding: 6px 14px; font-weight: 700; font-size: 13px; color: var(--ink);
+      transition: transform .12s ease, border-color .12s ease;
+    }
+    .back-link:hover { text-decoration: none; border-color: var(--crimson); transform: translateY(-1px); }
+    .lang-bar { display: flex; align-items: center; gap: 6px; background: var(--card-soft); padding: 4px; border-radius: 999px; border: 1.5px solid var(--border); }
+    .lang-btn {
+      border: none; background: transparent; color: var(--muted);
+      padding: 6px 13px; border-radius: 999px; font-weight: 800; font-size: 13px; cursor: pointer;
+      transition: all .15s ease;
+    }
+    .lang-btn.active { background: var(--crimson); color: #fff; box-shadow: 0 3px 10px rgba(200,37,56,.28); }
+    .ver-pill {
+      font-size: 12px; font-weight: 800; padding: 5px 11px; border-radius: 999px;
+      background: var(--gold-soft); color: #7a5200; border: 1.5px solid #f0cf7b;
+    }
+
+    /* Main Container */
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 18px 64px; display: flex; flex-direction: column; gap: 22px; }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, #c82538 0%, #9b182a 100%);
+      color: #fff9ee;
+      border-radius: 26px;
+      padding: 28px 26px;
+      border: 3px solid var(--gold);
+      box-shadow: 0 14px 32px rgba(162, 24, 42, 0.22);
+      display: grid; grid-template-columns: 1.3fr auto; gap: 18px; align-items: center;
+    }
+    @media (max-width: 720px) { .hero { grid-template-columns: 1fr; } }
+    .hero h1 { margin: 0 0 8px; font-size: 28px; line-height: 1.25; letter-spacing: .3px; }
+    .hero p { margin: 0; font-size: 15px; opacity: .94; }
+    .hero-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .hero-chip {
+      background: rgba(255,255,255,.16); border: 1px solid rgba(255,232,163,.45);
+      padding: 4px 11px; border-radius: 999px; font-size: 12px; font-weight: 700;
+    }
+
+    /* Quick TOC Pills */
+    .toc { display: flex; flex-wrap: wrap; gap: 8px; }
+    .toc a {
+      background: var(--card); border: 1.5px solid var(--border); color: var(--ink);
+      padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700;
+      box-shadow: 0 2px 6px rgba(0,0,0,.04);
+    }
+    .toc a:hover { border-color: var(--crimson); color: var(--crimson); text-decoration: none; }
+
+    /* Cards */
+    .card {
+      background: var(--card); border: 2px solid var(--border); border-radius: var(--radius);
+      padding: 22px 24px; box-shadow: var(--shadow);
+    }
+    .card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .card h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 8px; }
+    .sub { color: var(--muted); font-size: 14px; margin: 4px 0 0; }
+
+    /* Mode Switcher in Hardware Map */
+    .seg-bar { display: inline-flex; background: var(--card-soft); padding: 4px; border-radius: 14px; border: 1.5px solid var(--border); gap: 4px; }
+    .seg-btn {
+      border: none; background: transparent; color: var(--muted); font-weight: 800; font-size: 13px;
+      padding: 7px 14px; border-radius: 10px; cursor: pointer;
+    }
+    .seg-btn.active { background: var(--ink); color: #fff; }
+
+    /* SVG Panel Wrapper */
+    .svg-box {
+      background: #1b171b; border-radius: 18px; padding: 14px; border: 3px solid #3c323a;
+      overflow-x: auto;
+    }
+    .svg-box svg { width: 100%; min-width: 640px; height: auto; display: block; }
+
+    /* Grids */
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 780px) { .grid-3, .grid-4 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 560px) { .grid-3, .grid-2, .grid-4 { grid-template-columns: 1fr; } }
+
+    .step-box {
+      background: var(--card-soft); border: 1.5px solid var(--border); border-radius: 16px; padding: 16px;
+    }
+    .step-num {
+      display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center;
+      border-radius: 50%; background: var(--crimson); color: #fff; font-weight: 900; font-size: 14px; margin-bottom: 8px;
+    }
+    .step-box h3 { margin: 0 0 6px; font-size: 16px; }
+    .step-box p { margin: 0; font-size: 13.5px; color: var(--muted); }
+
+    .kbd {
+      display: inline-block; padding: 1px 7px; border-radius: 6px; font-size: 12px; font-weight: 800;
+      background: #2b2434; color: #fff8ee; border-bottom: 2px solid #000; vertical-align: 1px;
+    }
+    .kbd-red { background: var(--crimson); border-bottom-color: var(--crimson-dk); }
+    .kbd-mint { background: var(--mint); border-bottom-color: #0e7c54; }
+    .kbd-gold { background: #d4960d; border-bottom-color: #8f6200; }
+    .kbd-sky { background: var(--sky); border-bottom-color: #1965b3; }
+
+    /* FX Table */
+    .tbl-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 560px; }
+    th, td { padding: 10px 12px; border-bottom: 1.5px solid var(--border); text-align: left; }
+    th { background: var(--card-soft); font-weight: 800; color: var(--ink); }
+    tr:last-child td { border-bottom: none; }
+    .tag { display: inline-block; padding: 2px 9px; border-radius: 8px; font-weight: 800; font-size: 12px; }
+    .t-all  { background: #fce6b2; color: #6c4600; }
+    .t-lead { background: #ffd9df; color: #9c1428; }
+    .t-harm { background: #fff0c2; color: #7e5600; }
+    .t-bass { background: #d9eeff; color: #0e5294; }
+    .t-drum { background: #d8f8e9; color: #0b6b45; }
+    .t-jam  { background: #f3dcff; color: #66198f; }
+
+    /* LED Tier Bars */
+    .led-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: 14px; background: #1d1822; color: #fff8ee; }
+    .led-dot { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+    .led-full { background: #ffe45e; box-shadow: 0 0 14px #ffe45e, 0 0 4px #fff; }
+    .led-mid  { background: #7ad7ff; opacity: .72; box-shadow: 0 0 7px #7ad7ff; }
+    .led-dim  { background: #ff9c6e; opacity: .38; }
+    .led-off  { background: #3b3545; border: 1.5px dashed #7b728c; }
+
+    /* Theme Swatches */
+    .swatch-card {
+      border-radius: 14px; padding: 12px; border: 2px solid var(--border);
+      display: flex; flex-direction: column; gap: 6px; font-size: 13px;
+    }
+    .swatch-bar { display: flex; gap: 4px; height: 16px; border-radius: 6px; overflow: hidden; }
+    .swatch-bar span { flex: 1; }
+
+    /* Callout Tip */
+    .tip-box {
+      background: var(--mint-soft); border: 1.5px solid #9fe5c7; border-radius: 14px;
+      padding: 13px 16px; font-size: 13.5px; color: #124b35;
+    }
+    .warn-box {
+      background: var(--gold-soft); border: 1.5px solid #f0cf7b; border-radius: 14px;
+      padding: 13px 16px; font-size: 13.5px; color: #664400;
+    }
+
+    footer { text-align: center; font-size: 12.5px; color: var(--muted); padding-top: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back-link" href="index.html" data-i18n="back_flasher">← 回到網頁傳檔器</a>
+      <div class="lang-bar" role="group" aria-label="Language switcher">
+        <button class="lang-btn active" data-lang="zh" type="button">繁體中文</button>
+        <button class="lang-btn" data-lang="en" type="button">English</button>
+        <button class="lang-btn" data-lang="ja" type="button">日本語</button>
+      </div>
+      <span class="ver-pill">v2.0 · FM-1_7500006</span>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Hero -->
+    <section class="hero">
+      <div>
+        <h1 data-i18n="hero_title">🍄 FM-1 紅白機多遊戲 ＋ 演奏工作室操作手冊</h1>
+        <p data-i18n="hero_sub">一台口袋合成器，同時裝下多款經典 NES 遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！</p>
+        <div class="hero-chips">
+          <span class="hero-chip" data-i18n="chip_1">⚡ 360 MHz 全速流暢</span>
+          <span class="hero-chip" data-i18n="chip_2">💾 關機遊戲不遺失</span>
+          <span class="hero-chip" data-i18n="chip_3">🎹 6 種主奏音色＋殘響</span>
+          <span class="hero-chip" data-i18n="chip_4">🛡️ 100% 不變磚可回 V15</span>
+        </div>
+      </div>
+      <div style="font-size: 56px; text-align: center;" aria-hidden="true">🎮🎹</div>
+    </section>
+
+    <!-- Table of Contents -->
+    <nav class="toc" aria-label="Sections">
+      <a href="#sec-map" data-i18n="toc_map">🗺️ 面板圖解</a>
+      <a href="#sec-quick" data-i18n="toc_quick">🚀 30 秒上手</a>
+      <a href="#sec-jam" data-i18n="toc_jam">🎛️ JAM 工作室＆分軌效果</a>
+      <a href="#sec-synth" data-i18n="toc_synth">✨ 6 種音色＆EDIT 塑形</a>
+      <a href="#sec-led" data-i18n="toc_led">💡 三層鍵盤燈＆GLO 設定</a>
+      <a href="#sec-safe" data-i18n="toc_safe">🛟 傳遊戲＆刷回 V15</a>
+    </nav>
+
+    <!-- 1. Interactive Visual FM-1 Panel Map -->
+    <section class="card" id="sec-map">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="map_title">🗺️ FM-1 實體面板一看就懂</h2>
+          <p class="sub" data-i18n="map_sub">點右側按鈕切換「遊戲模式」與「JAM 演奏工作室」，馬上看到每顆旋鈕跟按鍵的作用！</p>
+        </div>
+        <div class="seg-bar">
+          <button class="seg-btn active" id="btnMapJam" type="button" data-i18n="map_btn_jam">🎹 JAM 演奏工作室</button>
+          <button class="seg-btn" id="btnMapGame" type="button" data-i18n="map_btn_game">🎮 遊戲模式</button>
+        </div>
+      </div>
+
+      <div class="svg-box">
+        <svg viewBox="0 0 880 340" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="FM-1 Hardware Panel Map">
+          <!-- Chassis -->
+          <rect x="10" y="10" width="860" height="320" rx="22" fill="#231f25" stroke="#eab32e" stroke-width="2.5"/>
+          <rect x="24" y="22" width="832" height="176" rx="14" fill="#2c262f" stroke="#473c4d" stroke-width="1.5"/>
+
+          <!-- Left Encoders: SELECT & ALGORITHM -->
+          <g id="svg-enc-left">
+            <circle cx="88" cy="70" r="24" fill="#18151a" stroke="#eab32e" stroke-width="3"/>
+            <line x1="88" y1="70" x2="103" y2="55" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            <text x="88" y="108" fill="#ffd966" font-size="11" font-weight="800" text-anchor="middle">SELECT</text>
+            <text id="lbl-select" x="88" y="122" fill="#cde8ff" font-size="10.5" font-weight="700" text-anchor="middle">調速 40-150%</text>
+
+            <circle cx="176" cy="70" r="24" fill="#18151a" stroke="#ff7a90" stroke-width="3"/>
+            <line x1="176" y1="70" x2="176" y2="49" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            <text x="176" y="108" fill="#ff9eb0" font-size="11" font-weight="800" text-anchor="middle">ALGORITHM</text>
+            <text id="lbl-alg" x="176" y="122" fill="#ffdbe2" font-size="10.5" font-weight="700" text-anchor="middle">選效果聲部</text>
+
+            <!-- OCT- / OCT+ / HOME / GLO -->
+            <rect x="46" y="140" width="48" height="28" rx="6" fill="#3b3242" stroke="#6c5d78"/>
+            <text x="70" y="158" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">OCT-</text>
+            <rect x="100" y="140" width="48" height="28" rx="6" fill="#3b3242" stroke="#6c5d78"/>
+            <text x="124" y="158" fill="#fff" font-size="10" font-weight="800" text-anchor="middle">OCT+</text>
+            <rect x="156" y="140" width="54" height="28" rx="6" fill="#5e4618" stroke="#eab32e"/>
+            <text id="lbl-glo" x="183" y="158" fill="#ffe58f" font-size="10" font-weight="800" text-anchor="middle">GLO 設定</text>
+          </g>
+
+          <!-- Center 240x240 LCD Miniature -->
+          <g id="svg-lcd">
+            <rect x="242" y="34" width="170" height="150" rx="10" fill="#181214" stroke="#eab32e" stroke-width="2.5"/>
+            <rect x="246" y="38" width="162" height="18" rx="4" fill="#b41c2e"/>
+            <text id="lbl-screen-hdr" x="327" y="51" fill="#fff8e7" font-size="10" font-weight="800" text-anchor="middle">紅白機演奏 · LOOP ON</text>
+            <rect x="252" y="62" width="150" height="44" rx="5" fill="#2c2224" stroke="#7d5c28"/>
+            <text id="lbl-screen-mid" x="327" y="80" fill="#ffd966" font-size="10" font-weight="800" text-anchor="middle">K1濾波 K2厚度 K3殘響 K4回音</text>
+            <text id="lbl-screen-sub" x="327" y="96" fill="#9cf5c8" font-size="9.5" text-anchor="middle">目標: 主旋律  音色: FM鐘琴</text>
+            <rect x="252" y="112" width="34" height="26" rx="4" fill="#47222b" stroke="#ff6e84"/>
+            <text id="lbl-ch0" x="269" y="129" fill="#ffdbe2" font-size="8.5" font-weight="800" text-anchor="middle">主旋律</text>
+            <rect x="291" y="112" width="34" height="26" rx="4" fill="#473a1e" stroke="#eab32e"/>
+            <text id="lbl-ch1" x="308" y="129" fill="#fff0b8" font-size="8.5" font-weight="800" text-anchor="middle">和聲</text>
+            <rect x="330" y="112" width="34" height="26" rx="4" fill="#1d384f" stroke="#5cc4ff"/>
+            <text id="lbl-ch2" x="347" y="129" fill="#d4efff" font-size="8.5" font-weight="800" text-anchor="middle">低音</text>
+            <rect x="369" y="112" width="34" height="26" rx="4" fill="#1c4232" stroke="#4ff0a6"/>
+            <text id="lbl-ch3" x="386" y="129" fill="#d6ffeb" font-size="8.5" font-weight="800" text-anchor="middle">鼓組</text>
+            <text id="lbl-screen-bot" x="327" y="160" fill="#ffe58f" font-size="9.5" font-weight="700" text-anchor="middle">[PLAY] 回遊戲 · [REC] 錄循環</text>
+            <text x="327" y="176" fill="#9e93a8" font-size="9" text-anchor="middle">240×240 IPS</text>
+          </g>
+
+          <!-- Right Knobs K1..K4 + PRESETS -->
+          <g id="svg-knobs-right">
+            <circle cx="468" cy="68" r="20" fill="#18151a" stroke="#5cc4ff" stroke-width="2.5"/>
+            <line x1="468" y1="68" x2="480" y2="56" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="468" y="101" fill="#9ed8ff" font-size="10.5" font-weight="800" text-anchor="middle">K1</text>
+            <text id="lbl-k1" x="468" y="114" fill="#ddd" font-size="9.5" text-anchor="middle">濾波/起音</text>
+
+            <circle cx="540" cy="68" r="20" fill="#18151a" stroke="#5cc4ff" stroke-width="2.5"/>
+            <line x1="540" y1="68" x2="540" y2="51" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="540" y="101" fill="#9ed8ff" font-size="10.5" font-weight="800" text-anchor="middle">K2</text>
+            <text id="lbl-k2" x="540" y="114" fill="#ddd" font-size="9.5" text-anchor="middle">厚度/延音</text>
+
+            <circle cx="612" cy="68" r="20" fill="#18151a" stroke="#5cc4ff" stroke-width="2.5"/>
+            <line x1="612" y1="68" x2="625" y2="60" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="612" y="101" fill="#9ed8ff" font-size="10.5" font-weight="800" text-anchor="middle">K3</text>
+            <text id="lbl-k3" x="612" y="114" fill="#ddd" font-size="9.5" text-anchor="middle">殘響/厚度</text>
+
+            <circle cx="684" cy="68" r="20" fill="#18151a" stroke="#5cc4ff" stroke-width="2.5"/>
+            <line x1="684" y1="68" x2="695" y2="57" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+            <text x="684" y="101" fill="#9ed8ff" font-size="10.5" font-weight="800" text-anchor="middle">K4</text>
+            <text id="lbl-k4" x="684" y="114" fill="#ddd" font-size="9.5" text-anchor="middle">回音/音量</text>
+
+            <circle cx="780" cy="68" r="24" fill="#18151a" stroke="#4ff0a6" stroke-width="3"/>
+            <line x1="780" y1="68" x2="795" y2="58" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+            <text x="780" y="105" fill="#7ff7be" font-size="11" font-weight="800" text-anchor="middle">PRESETS</text>
+            <text id="lbl-pre" x="780" y="118" fill="#d8ffec" font-size="10" text-anchor="middle">切換6種音色</text>
+
+            <!-- Function Buttons Row -->
+            <rect x="440" y="136" width="54" height="32" rx="7" fill="#3b2630" stroke="#ff6e84"/>
+            <text x="467" y="150" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">ENV</text>
+            <text id="lbl-env" x="467" y="162" fill="#ffb3c0" font-size="8.5" text-anchor="middle">靜音主旋律</text>
+
+            <rect x="500" y="136" width="54" height="32" rx="7" fill="#3d341f" stroke="#eab32e"/>
+            <text x="527" y="150" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">LFO</text>
+            <text id="lbl-lfo" x="527" y="162" fill="#ffe69c" font-size="8.5" text-anchor="middle">靜音和聲</text>
+
+            <rect x="560" y="136" width="54" height="32" rx="7" fill="#1f3447" stroke="#5cc4ff"/>
+            <text x="587" y="150" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">ARP</text>
+            <text id="lbl-arp" x="587" y="162" fill="#b3e3ff" font-size="8.5" text-anchor="middle">靜音低音</text>
+
+            <rect x="620" y="136" width="54" height="32" rx="7" fill="#1e3d30" stroke="#4ff0a6"/>
+            <text x="647" y="150" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">SEQ</text>
+            <text id="lbl-seq" x="647" y="162" fill="#a8ffd6" font-size="8.5" text-anchor="middle">靜音鼓組</text>
+
+            <rect x="682" y="136" width="46" height="32" rx="7" fill="#4f2957" stroke="#d88cff"/>
+            <text x="705" y="150" fill="#fff" font-size="9.5" font-weight="800" text-anchor="middle">EDIT</text>
+            <text id="lbl-edit" x="705" y="162" fill="#f0c7ff" font-size="8.5" text-anchor="middle">切音色頁</text>
+
+            <rect x="734" y="136" width="52" height="32" rx="7" fill="#166945" stroke="#4ff0a6" stroke-width="2"/>
+            <text x="760" y="150" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">PLAY</text>
+            <text id="lbl-play" x="760" y="162" fill="#c7ffe6" font-size="8.5" text-anchor="middle">切換/回遊戲</text>
+
+            <rect x="792" y="136" width="52" height="32" rx="7" fill="#9c182a" stroke="#ff6b7d" stroke-width="2"/>
+            <text x="818" y="150" fill="#fff" font-size="10" font-weight="900" text-anchor="middle">REC</text>
+            <text id="lbl-rec" x="818" y="162" fill="#ffd6dc" font-size="8.5" text-anchor="middle">錄循環</text>
+          </g>
+
+          <!-- 27-Key Piano Bar (F3..G5) -->
+          <g id="svg-piano" transform="translate(34, 212)">
+            <rect x="0" y="0" width="812" height="102" rx="10" fill="#141117" stroke="#473c4d"/>
+            <!-- 16 White keys -->
+            <g id="svg-white-keys"></g>
+            <!-- 11 Black keys -->
+            <g id="svg-black-keys"></g>
+            <text id="lbl-piano-hint" x="406" y="96" fill="#ffe58f" font-size="11" font-weight="800" text-anchor="middle">
+              🎹 JAM 模式下：27 鍵自由跟彈！（最亮＝主旋律 ｜ 中亮＝和聲/低音 ｜ 微光＝效果音）
+            </text>
+          </g>
+        </svg>
+      </div>
+    </section>
+
+    <!-- 2. 30-Second Quick Start -->
+    <section class="card" id="sec-quick">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="quick_title">🚀 30 秒快速上手流程</h2>
+          <p class="sub" data-i18n="quick_sub">只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩紅白機邊練音樂！</p>
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="step-box">
+          <div class="step-num">1</div>
+          <h3 data-i18n="q1_t">選遊戲開玩</h3>
+          <p data-i18n="q1_d">轉動 <span class="kbd">SELECT</span> 選遊戲，按 <span class="kbd kbd-mint">PLAY</span> 立即開始！在遊戲中左下角琴鍵是十字鍵、右下角 F5/G5 是 B/A 鍵。</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">2</div>
+          <h3 data-i18n="q2_t">一鍵抓配樂定格循環</h3>
+          <p data-i18n="q2_d">聽到喜歡的關卡配樂，按一下 <span class="kbd kbd-red">REC</span> 開始錄（左上出現紅點）→ 播完一段再按 <span class="kbd kbd-red">REC</span>，遊戲會安全定格並無限循環配樂，自動開啟 <strong>JAM 工作室</strong>！</p>
+        </div>
+        <div class="step-box">
+          <div class="step-num">3</div>
+          <h3 data-i18n="q3_t">一鍵回去繼續玩</h3>
+          <p data-i18n="q3_d">練完按一下 <span class="kbd kbd-mint">PLAY</span> 就直接回到剛才定格的遊戲畫面！之後隨時直接按 <span class="kbd kbd-mint">PLAY</span>，會直接叫出上一次錄好的循環（沒錄過就先暫停讓你試音色）。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. JAM Studio & Per-Channel Tailored FX -->
+    <section class="card" id="sec-jam">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="jam_title">🎛️ JAM 工作室：四聲部專屬效果器 ＋ 主控立體聲殘響</h2>
+          <p class="sub" data-i18n="jam_sub">轉動左側 <span class="kbd kbd-red">ALGORITHM</span> 切換要調整的對象，每個聲部都幫你調校過「怎麼轉都好聽」的專屬濾波與空間感！</p>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th data-i18n="th_target">ALG 目標</th>
+              <th data-i18n="th_k1">KNOB 1</th>
+              <th data-i18n="th_k2">KNOB 2</th>
+              <th data-i18n="th_k3">KNOB 3</th>
+              <th data-i18n="th_k4">KNOB 4</th>
+              <th data-i18n="th_why">調音小秘訣</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="tag t-all" data-i18n="tgt_all">全體 ALL</span></td>
+              <td data-i18n="fx_all_1">總低通濾波</td>
+              <td data-i18n="fx_all_2">復古碎裂</td>
+              <td data-i18n="fx_all_3">立體聲殘響</td>
+              <td data-i18n="fx_all_4">太空回音</td>
+              <td data-i18n="why_all">一次微調整首曲子的復古感與空間大小。</td>
+            </tr>
+            <tr>
+              <td><span class="tag t-lead" data-i18n="tgt_lead">主旋律 LEAD</span></td>
+              <td data-i18n="fx_lead_1">圓潤濾波</td>
+              <td data-i18n="fx_lead_2">類比厚度</td>
+              <td data-i18n="fx_lead_3">殘響發送</td>
+              <td data-i18n="fx_lead_4">回音發送</td>
+              <td data-i18n="why_lead">原曲方波太刺耳時稍微轉低 K1，加一點 K3 馬上變夢幻！</td>
+            </tr>
+            <tr>
+              <td><span class="tag t-harm" data-i18n="tgt_harm">和聲 HARM</span></td>
+              <td data-i18n="fx_harm_1">圓潤濾波</td>
+              <td data-i18n="fx_harm_2">類比厚度</td>
+              <td data-i18n="fx_harm_3">殘響發送</td>
+              <td data-i18n="fx_harm_4">回音發送</td>
+              <td data-i18n="why_harm">把和聲 K3 殘響開高一點，空間層次立刻拉開。</td>
+            </tr>
+            <tr>
+              <td><span class="tag t-bass" data-i18n="tgt_bass">低音 BASS</span></td>
+              <td data-i18n="fx_bass_1">低頻滑順</td>
+              <td data-i18n="fx_bass_2">溫暖飽和</td>
+              <td data-i18n="fx_bass_3">低音加重</td>
+              <td data-i18n="fx_bass_4">俐落顆粒</td>
+              <td data-i18n="why_bass">⭐ 低音刻意保持「不進殘響」，怎麼轉都渾厚紮實不糊掉！</td>
+            </tr>
+            <tr>
+              <td><span class="tag t-drum" data-i18n="tgt_drum">鼓組 DRUM</span></td>
+              <td data-i18n="fx_drum_1">鈸明亮度</td>
+              <td data-i18n="fx_drum_2">打擊力度</td>
+              <td data-i18n="fx_drum_3">空間殘響</td>
+              <td data-i18n="fx_drum_4">回音發送</td>
+              <td data-i18n="why_drum">加點 K2 力度跟 K3 房間感，8-bit 雜訊鼓秒變復古大鼓！</td>
+            </tr>
+            <tr>
+              <td><span class="tag t-jam" data-i18n="tgt_jam">主奏 JAM</span></td>
+              <td data-i18n="fx_jam_1">主奏濾波</td>
+              <td data-i18n="fx_jam_2">自然顫音</td>
+              <td data-i18n="fx_jam_3">主奏殘響</td>
+              <td data-i18n="fx_jam_4">主奏回音</td>
+              <td data-i18n="why_jam">只調整你自己手彈的合成器！加點顫音跟殘響超有舞台感。</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="grid-2" style="margin-top: 14px;">
+        <div class="tip-box" data-i18n="tip_tempo">
+          🐢 <strong>原調變速練習（SELECT 旋鈕）：</strong>在循環中轉動 <strong>SELECT</strong> 可將音樂調速至 <strong>40% ～ 150%</strong>，音高保持 100% 原調不變音，快歌也能慢慢跟彈！
+        </div>
+        <div class="tip-box" data-i18n="tip_mute">
+          🔇 <strong>卡拉 OK 去主旋律（ENV / LFO / ARP / SEQ）：</strong>按一下 <strong>ENV</strong> 就能單獨靜音原曲主旋律，留下和聲＋低音＋鼓組當你的專屬伴奏樂團！
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 6 Jam Synth Voices + EDIT Shaping Page -->
+    <section class="card" id="sec-synth">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="synth_title">✨ 6 種主奏合成器音色 ＆ EDIT 進階塑形頁</h2>
+          <p class="sub" data-i18n="synth_sub">轉動 <span class="kbd kbd-mint">PRESETS</span>（或按 <span class="kbd">FX</span>）切換音色；按 <span class="kbd">EDIT</span> 讓 K1～K4 變成合成器塑形旋鈕！</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="step-box">
+          <h3 data-i18n="v0_t">1. 同原曲 (SAME NES)</h3>
+          <p data-i18n="v0_d">自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的紅白機！</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="v1_t">2. 晶片 12% (CHIP 12%)</h3>
+          <p data-i18n="v1_d">經典銳利 12.5% 窄方波，像《洛克人》或《魂斗羅》主奏吉他一樣有穿透力。</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="v2_t">3. FM 鐘琴 (FM BELL)</h3>
+          <p data-i18n="v2_d">晶瑩剔透的 FM 電鋼琴／鐘琴，配紅白機和聲有超棒的 80 年代日系電玩感。</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="v3_t">4. 鋸齒波 (SAW LEAD)</h3>
+          <p data-i18n="v3_d">雙振盪器微失諧鋸齒波，寬厚飽滿的復古合成器主奏。</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="v4_t">5. 溫潤笛 (WARM TRI)</h3>
+          <p data-i18n="v4_d">三角波＋正弦波混合，柔和溫暖不搶戲，適合抒情或慢歌練習。</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="v5_t">6. 復古琴 (ORGAN)</h3>
+          <p data-i18n="v5_d">三泛音拉桿風琴音色，按和弦伴奏超有爵士／街機味道！</p>
+        </div>
+      </div>
+
+      <div class="warn-box" style="margin-top: 14px;" data-i18n="edit_box">
+        🎛️ <strong>按下 <span class="kbd">EDIT</span> 鍵切換至「音色塑形頁（SYN）」：</strong>
+        <strong>K1 起音 (ATK)</strong> 調整按下去是俐落敲擊還是柔和漸入 ・
+        <strong>K2 延音 (REL)</strong> 調整放開後的尾音長度 ・
+        <strong>K3 厚度 (DETN)</strong> 調整鋸齒波失諧寬度 / FM 鐘琴金屬度 / 風琴泛音 ・
+        <strong>K4 音量 (VOL)</strong> 調整主奏大小聲！再按一次 <span class="kbd">EDIT</span> 回到效果器頁。
+      </div>
+    </section>
+
+    <!-- 5. 3-Tier Piano LEDs & GLO Global Settings -->
+    <section class="card" id="sec-led">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="led_title">💡 三層聲部分離鍵盤燈 ＆ GLO 系統設定</h2>
+          <p class="sub" data-i18n="led_sub">自動區分主旋律、和聲與效果音亮度，練琴一眼抓到主旋律！在任何畫面按 <span class="kbd kbd-gold">GLO</span> 都能調整個人偏好。</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="led-row">
+            <span class="led-dot led-full"></span>
+            <div>
+              <strong data-i18n="led_1_t">最亮（100%）：原曲主旋律（Lead）</strong>
+              <div style="font-size:12.5px; opacity:.82;" data-i18n="led_1_d">Pulse 1 音樂主旋律，眼睛跟著最亮的燈彈就對了！</div>
+            </div>
+          </div>
+          <div class="led-row">
+            <span class="led-dot led-mid"></span>
+            <div>
+              <strong data-i18n="led_2_t">中亮度（50%）：和聲與低音（Harm &amp; Bass）</strong>
+              <div style="font-size:12.5px; opacity:.82;" data-i18n="led_2_d">Pulse 2 和聲與 Triangle 低音，幫你看出和弦進行但不搶戲。</div>
+            </div>
+          </div>
+          <div class="led-row">
+            <span class="led-dot led-dim"></span>
+            <div>
+              <strong data-i18n="led_3_t">微光或關閉：遊戲效果音（SFX）</strong>
+              <div style="font-size:12.5px; opacity:.82;" data-i18n="led_3_d">自動偵測跳躍、金幣等滑音效果，可在 GLO 設為微光或完全關閉。</div>
+            </div>
+          </div>
+          <div class="led-row">
+            <span class="led-dot led-off"></span>
+            <div>
+              <strong data-i18n="led_4_t">預設不發光：玩家自己按的琴鍵</strong>
+              <div style="font-size:12.5px; opacity:.82;" data-i18n="led_4_d">手指按下去不會蓋掉原曲引導燈！（想發光也能在 GLO 開啟）</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:10px;">
+          <div class="step-box" style="margin:0;">
+            <h3 data-i18n="glo_how_t">⚙️ GLO 設定選單（5 項即時生效）</h3>
+            <p data-i18n="glo_how_d">
+              隨時按 <span class="kbd kbd-gold">GLO</span> 開啟，用 <span class="kbd">SELECT</span> 上下選，按 <span class="kbd kbd-mint">PLAY</span>（或轉 K1）切換數值，再按 <span class="kbd kbd-gold">GLO</span> 返回：
+            </p>
+            <ul style="margin:8px 0 0; padding-left:20px; font-size:13.5px; color:var(--ink);">
+              <li data-i18n="glo_1"><strong>面板配色 (THEME)：</strong>紅白機 / 掌機綠 / 霓虹紫 / 奶油粉</li>
+              <li data-i18n="glo_2"><strong>顯示語言 (LANGUAGE)：</strong>繁體中文 / English / 日本語</li>
+              <li data-i18n="glo_3"><strong>效果音燈 (SFX LED)：</strong>微光 DIM / 關閉 OFF</li>
+              <li data-i18n="glo_4"><strong>玩家鍵燈 (KEY LED)：</strong>關閉 OFF（預設）/ 開啟 ON</li>
+              <li data-i18n="glo_5"><strong>主奏比例 (JAM MIX)：</strong>50% ～ 150% 主奏與遊戲 BGM 音量平衡</li>
+            </ul>
+          </div>
+
+          <div class="grid-4">
+            <div class="swatch-card" style="background:#261a1d; color:#fff8e7;">
+              <strong data-i18n="th_fc">紅白機</strong>
+              <div class="swatch-bar"><span style="background:#b41c2e"></span><span style="background:#eab32e"></span><span style="background:#fff6dc"></span></div>
+            </div>
+            <div class="swatch-card" style="background:#172b19; color:#def7c8;">
+              <strong data-i18n="th_gb">掌機綠</strong>
+              <div class="swatch-bar"><span style="background:#315c36"></span><span style="background:#8bac0f"></span><span style="background:#d6f5b0"></span></div>
+            </div>
+            <div class="swatch-card" style="background:#150f29; color:#f7e8ff;">
+              <strong data-i18n="th_ne">霓虹紫</strong>
+              <div class="swatch-bar"><span style="background:#9a1f9e"></span><span style="background:#ff4fb8"></span><span style="background:#00f5ff"></span></div>
+            </div>
+            <div class="swatch-card" style="background:#fff5ee; color:#332a3e;">
+              <strong data-i18n="th_cr">奶油粉</strong>
+              <div class="swatch-bar"><span style="background:#ff6b78"></span><span style="background:#ffd35c"></span><span style="background:#46d9a2"></span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Web Multi-Game Sync, Rollback & Safety -->
+    <section class="card" id="sec-safe">
+      <div class="card-head">
+        <div>
+          <h2 data-i18n="safe_title">🛟 同步多款遊戲、更新韌體與 100% 安全回退 V15</h2>
+          <p class="sub" data-i18n="safe_sub">電腦 Chrome / Edge 或 Android 手機 Chrome 接上傳輸線就能操作，完全免裝驅動程式！</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="step-box">
+          <h3 data-i18n="s1_t">🎒 同步多款 .nes 遊戲（291 KB 永久卡帶空間）</h3>
+          <p data-i18n="s1_d">在 <a href="index.html">網頁傳檔器</a> 拖入多顆 Mapper 0 / 2 / 3 的 <code>.nes</code> 檔（例如瑪利歐、魂斗羅、洛克人、坦克大戰、小精靈、馬戲團、成龍踢館等，約可放 7～12 款），按下「同步這批遊戲到 FM-1」即可寫入 Flash，關機拔線都不會遺失！</p>
+        </div>
+        <div class="step-box">
+          <h3 data-i18n="s2_t">↩️ 一鍵回退官方 V15 ＆ 不變磚救援熱鍵</h3>
+          <p data-i18n="s2_d">本韌體絕不覆寫開機引導區（<code>m-bootloader</code>）。想換回原廠 FM-1 合成器時，只需在網頁下方載入你本機留存的原廠 <code>FM-1.fwsc</code> 一鍵刷回即可！<br/>緊急救援：關機按住 <span class="kbd kbd-red">REC</span> 開機＝下載模式；按住 <span class="kbd kbd-mint">PLAY</span> 開機＝救援選單。</p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span data-i18n="footer_txt">FM-1 NES Multi &amp; FAMICOM JAM STUDIO · Open-Source (MPL-2.0 / Apache-2.0) · Built for M-VAVE FM-1</span>
+    </footer>
+  </main>
+
+  <script>
+    const I18N = {
+      zh: {
+        back_flasher: "← 回到網頁傳檔器",
+        hero_title: "🍄 FM-1 紅白機多遊戲 ＋ 演奏工作室操作手冊",
+        hero_sub: "一台口袋合成器，同時裝下多款經典 NES 遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！",
+        chip_1: "⚡ 360 MHz 全速流暢",
+        chip_2: "💾 關機遊戲不遺失",
+        chip_3: "🎹 6 種主奏音色＋殘響",
+        chip_4: "🛡️ 100% 不變磚可回 V15",
+        toc_map: "🗺️ 面板圖解",
+        toc_quick: "🚀 30 秒上手",
+        toc_jam: "🎛️ JAM 工作室＆分軌效果",
+        toc_synth: "✨ 6 種音色＆EDIT 塑形",
+        toc_led: "💡 三層鍵盤燈＆GLO 設定",
+        toc_safe: "🛟 傳遊戲＆刷回 V15",
+        map_title: "🗺️ FM-1 實體面板一看就懂",
+        map_sub: "點右側按鈕切換「遊戲模式」與「JAM 演奏工作室」，馬上看到每顆旋鈕跟按鍵的作用！",
+        map_btn_jam: "🎹 JAM 演奏工作室",
+        map_btn_game: "🎮 遊戲模式",
+        quick_title: "🚀 30 秒快速上手流程",
+        quick_sub: "只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩紅白機邊練音樂！",
+        q1_t: "選遊戲開玩",
+        q1_d: "轉動 <span class='kbd'>SELECT</span> 選遊戲，按 <span class='kbd kbd-mint'>PLAY</span> 立即開始！在遊戲中左下角琴鍵是十字鍵、右下角 F5/G5 是 B/A 鍵。",
+        q2_t: "一鍵抓配樂定格循環",
+        q2_d: "聽到喜歡的關卡配樂，按一下 <span class='kbd kbd-red'>REC</span> 開始錄（左上出現紅點）→ 播完一段再按 <span class='kbd kbd-red'>REC</span>，遊戲會安全定格並無限循環配樂，自動開啟 <strong>JAM 工作室</strong>！",
+        q3_t: "一鍵回去繼續玩",
+        q3_d: "練完按一下 <span class='kbd kbd-mint'>PLAY</span> 就直接回到剛才定格的遊戲畫面！之後隨時直接按 <span class='kbd kbd-mint'>PLAY</span>，會直接叫出上一次錄好的循環（沒錄過就先暫停讓你試音色）。",
+        jam_title: "🎛️ JAM 工作室：四聲部專屬效果器 ＋ 主控立體聲殘響",
+        jam_sub: "轉動左側 <span class='kbd kbd-red'>ALGORITHM</span> 切換要調整的對象，每個聲部都幫你調校過「怎麼轉都好聽」的專屬濾波與空間感！",
+        th_target: "ALG 目標", th_k1: "KNOB 1", th_k2: "KNOB 2", th_k3: "KNOB 3", th_k4: "KNOB 4", th_why: "調音小秘訣",
+        tgt_all: "全體 ALL", tgt_lead: "主旋律 LEAD", tgt_harm: "和聲 HARM", tgt_bass: "低音 BASS", tgt_drum: "鼓組 DRUM", tgt_jam: "主奏 JAM",
+        fx_all_1: "總低通濾波", fx_all_2: "復古碎裂", fx_all_3: "立體聲殘響", fx_all_4: "太空回音", why_all: "一次微調整首曲子的復古感與空間大小。",
+        fx_lead_1: "圓潤濾波", fx_lead_2: "類比厚度", fx_lead_3: "殘響發送", fx_lead_4: "回音發送", why_lead: "原曲方波太刺耳時稍微轉低 K1，加一點 K3 馬上變夢幻！",
+        fx_harm_1: "圓潤濾波", fx_harm_2: "類比厚度", fx_harm_3: "殘響發送", fx_harm_4: "回音發送", why_harm: "把和聲 K3 殘響開高一點，空間層次立刻拉開。",
+        fx_bass_1: "低頻滑順", fx_bass_2: "溫暖飽和", fx_bass_3: "低音加重", fx_bass_4: "俐落顆粒", why_bass: "⭐ 低音刻意保持「不進殘響」，怎麼轉都渾厚紮實不糊掉！",
+        fx_drum_1: "鈸明亮度", fx_drum_2: "打擊力度", fx_drum_3: "空間殘響", fx_drum_4: "回音發送", why_drum: "加點 K2 力度跟 K3 房間感，8-bit 雜訊鼓秒變復古大鼓！",
+        fx_jam_1: "主奏濾波", fx_jam_2: "自然顫音", fx_jam_3: "主奏殘響", fx_jam_4: "主奏回音", why_jam: "只調整你自己手彈的合成器！加點顫音跟殘響超有舞台感。",
+        tip_tempo: "🐢 <strong>原調變速練習（SELECT 旋鈕）：</strong>在循環中轉動 <strong>SELECT</strong> 可將音樂調速至 <strong>40% ～ 150%</strong>，音高保持 100% 原調不變音，快歌也能慢慢跟彈！",
+        tip_mute: "🔇 <strong>卡拉 OK 去主旋律（ENV / LFO / ARP / SEQ）：</strong>按一下 <strong>ENV</strong> 就能單獨靜音原曲主旋律，留下和聲＋低音＋鼓組當你的專屬伴奏樂團！",
+        synth_title: "✨ 6 種主奏合成器音色 ＆ EDIT 進階塑形頁",
+        synth_sub: "轉動 <span class='kbd kbd-mint'>PRESETS</span>（或按 <span class='kbd'>FX</span>）切換音色；按 <span class='kbd'>EDIT</span> 讓 K1～K4 變成合成器塑形旋鈕！",
+        v0_t: "1. 同原曲 (SAME NES)", v0_d: "自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的紅白機！",
+        v1_t: "2. 晶片 12% (CHIP 12%)", v1_d: "經典銳利 12.5% 窄方波，像《洛克人》或《魂斗羅》主奏吉他一樣有穿透力。",
+        v2_t: "3. FM 鐘琴 (FM BELL)", v2_d: "晶瑩剔透的 FM 電鋼琴／鐘琴，配紅白機和聲有超棒的 80 年代日系電玩感。",
+        v3_t: "4. 鋸齒波 (SAW LEAD)", v3_d: "雙振盪器微失諧鋸齒波，寬厚飽滿的復古合成器主奏。",
+        v4_t: "5. 溫潤笛 (WARM TRI)", v4_d: "三角波＋正弦波混合，柔和溫暖不搶戲，適合抒情或慢歌練習。",
+        v5_t: "6. 復古琴 (ORGAN)", v5_d: "三泛音拉桿風琴音色，按和弦伴奏超有爵士／街機味道！",
+        edit_box: "🎛️ <strong>按下 <span class='kbd'>EDIT</span> 鍵切換至「音色塑形頁（SYN）」：</strong> <strong>K1 起音 (ATK)</strong> 調整俐落度或漸入 ・ <strong>K2 延音 (REL)</strong> 調整尾音長度 ・ <strong>K3 厚度 (DETN)</strong> 調整失諧寬度 / FM 金屬度 / 泛音 ・ <strong>K4 音量 (VOL)</strong> 調整主奏音量！再按一次 <span class='kbd'>EDIT</span> 回到效果器頁。",
+        led_title: "💡 三層聲部分離鍵盤燈 ＆ GLO 系統設定",
+        led_sub: "自動區分主旋律、和聲與效果音亮度，練琴一眼抓到主旋律！在任何畫面按 <span class='kbd kbd-gold'>GLO</span> 都能調整個人偏好。",
+        led_1_t: "最亮（100%）：原曲主旋律（Lead）", led_1_d: "Pulse 1 音樂主旋律，眼睛跟著最亮的燈彈就對了！",
+        led_2_t: "中亮度（50%）：和聲與低音（Harm & Bass）", led_2_d: "Pulse 2 和聲與 Triangle 低音，幫你看出和弦進行但不搶戲。",
+        led_3_t: "微光或關閉：遊戲效果音（SFX）", led_3_d: "自動偵測跳躍、金幣等滑音效果，可在 GLO 設為微光或完全關閉。",
+        led_4_t: "預設不發光：玩家自己按的琴鍵", led_4_d: "手指按下去不會蓋掉原曲引導燈！（想發光也能在 GLO 開啟）",
+        glo_how_t: "⚙️ GLO 設定選單（5 項即時生效）",
+        glo_how_d: "隨時按 <span class='kbd kbd-gold'>GLO</span> 開啟，用 <span class='kbd'>SELECT</span> 上下選，按 <span class='kbd kbd-mint'>PLAY</span>（或轉 K1）切換數值，再按 <span class='kbd kbd-gold'>GLO</span> 返回：",
+        glo_1: "<strong>面板配色 (THEME)：</strong>紅白機 / 掌機綠 / 霓虹紫 / 奶油粉",
+        glo_2: "<strong>顯示語言 (LANGUAGE)：</strong>繁體中文 / English / 日本語",
+        glo_3: "<strong>效果音燈 (SFX LED)：</strong>微光 DIM / 關閉 OFF",
+        glo_4: "<strong>玩家鍵燈 (KEY LED)：</strong>關閉 OFF（預設）/ 開啟 ON",
+        glo_5: "<strong>主奏比例 (JAM MIX)：</strong>50% ～ 150% 主奏與遊戲 BGM 音量平衡",
+        th_fc: "紅白機", th_gb: "掌機綠", th_ne: "霓虹紫", th_cr: "奶油粉",
+        safe_title: "🛟 同步多款遊戲、更新韌體與 100% 安全回退 V15",
+        safe_sub: "電腦 Chrome / Edge 或 Android 手機 Chrome 接上傳輸線就能操作，完全免裝驅動程式！",
+        s1_t: "🎒 同步多款 .nes 遊戲（291 KB 永久卡帶空間）",
+        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 拖入多顆 Mapper 0 / 2 / 3 的 <code>.nes</code> 檔（例如瑪利歐、魂斗羅、洛克人、坦克大戰、小精靈、馬戲團、成龍踢館等，約可放 7～12 款），按下「同步這批遊戲到 FM-1」即可寫入 Flash，關機拔線都不會遺失！",
+        s2_t: "↩️ 一鍵回退官方 V15 ＆ 不變磚救援熱鍵",
+        s2_d: "本韌體絕不覆寫開機引導區（<code>m-bootloader</code>）。想換回原廠 FM-1 合成器時，只需在網頁下方載入你本機留存的原廠 <code>FM-1.fwsc</code> 一鍵刷回即可！<br/>緊急救援：關機按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
+        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · 開源專案 (MPL-2.0 / Apache-2.0) · 專為 M-VAVE FM-1 打造",
+        svg_common: { glo: "GLO 設定", ch: ["主旋律", "和聲", "低音", "鼓組"] },
+        svg_jam: {
+          sel: "調速 40-150%", alg: "選效果聲部", pre: "切換6種音色",
+          k1: "濾波/起音", k2: "厚度/延音", k3: "殘響/厚度", k4: "回音/音量",
+          env: "靜音主旋律", lfo: "靜音和聲", arp: "靜音低音", seq: "靜音鼓組",
+          edit: "切音色頁", play: "回遊戲", rec: "重錄循環",
+          hdr: "紅白機演奏 · LOOP ON", mid: "K1濾波 K2厚度 K3殘響 K4回音", sub: "目標: 主旋律  音色: FM鐘琴", bot: "[PLAY] 回遊戲 · [REC] 錄循環",
+          piano: "🎹 JAM 工作室：27 鍵自由跟彈！（最亮＝主旋律 ｜ 中亮＝和聲/低音 ｜ 微光＝效果音）"
+        },
+        svg_game: {
+          sel: "選單上下移動", alg: "切換效果目標", pre: "預選主奏音色",
+          k1: "即時調濾波", k2: "即時調碎裂", k3: "即時調殘響", k4: "即時調回音",
+          env: "開關主旋律", lfo: "開關和聲", arp: "開關低音", seq: "開關鼓組",
+          edit: "切音色頁", play: "進JAM/暫停", rec: "錄配樂循環",
+          hdr: "NES 遊戲畫面 · 60Hz FULL", mid: "360 MHz + 30 MHz SPI DMA", sub: "HOME:回選單 · GLO:設定配色語言", bot: "[REC] 抓一段配樂循環 · [PLAY] 進工作室",
+          piano: "🎮 遊戲模式：F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
+        }
+      },
+      en: {
+        back_flasher: "← Back to Web Flasher",
+        hero_title: "🍄 FM-1 NES Multi-Cart & JAM Studio User Manual",
+        hero_sub: "Pack multiple classic NES games into your pocket synth, freeze-loop any game soundtrack on the fly, slow it down to practice, and jam along with light-up guide LEDs and per-voice FX!",
+        chip_1: "⚡ Full-Speed 360 MHz",
+        chip_2: "💾 Persistent Flash Cart",
+        chip_3: "🎹 6 Synth Voices + Reverb",
+        chip_4: "🛡️ Brick-Proof & V15 Rollback",
+        toc_map: "🗺️ Hardware Map",
+        toc_quick: "🚀 30-Sec Quick Start",
+        toc_jam: "🎛️ JAM Studio & Per-Voice FX",
+        toc_synth: "✨ 6 Voices & EDIT Page",
+        toc_led: "💡 3-Tier LEDs & GLO Setup",
+        toc_safe: "🛟 Sync Games & V15 Rollback",
+        map_title: "🗺️ FM-1 Front Panel Visual Map",
+        map_sub: "Toggle between JAM Studio and Game Mode on the right to see every knob and keycap at a glance.",
+        map_btn_jam: "🎹 JAM Studio",
+        map_btn_game: "🎮 Game Mode",
+        quick_title: "🚀 30-Second Quick Start",
+        quick_sub: "Remember just two buttons — PLAY and REC — to jump smoothly between retro gaming and music jamming!",
+        q1_t: "Pick & Play",
+        q1_d: "Turn <span class='kbd'>SELECT</span> to choose a game and press <span class='kbd kbd-mint'>PLAY</span>! Lower-left piano keys act as D-Pad; F5/G5 on the right are B/A.",
+        q2_t: "Freeze-Loop Any Soundtrack",
+        q2_d: "Hear a favorite stage theme? Press <span class='kbd kbd-red'>REC</span> once to capture (red dot appears top-left) → press <span class='kbd kbd-red'>REC</span> again to freeze the game in place and loop the BGM inside <strong>JAM Studio</strong>!",
+        q3_t: "1-Button Return to Game",
+        q3_d: "Press <span class='kbd kbd-mint'>PLAY</span> anytime to jump straight back to live gameplay! Later, pressing <span class='kbd kbd-mint'>PLAY</span> directly resumes your last recorded loop (or pauses cleanly if none was recorded yet).",
+        jam_title: "🎛️ JAM Studio: Per-Voice Tailored FX + Master Stereo Reverb",
+        jam_sub: "Turn <span class='kbd kbd-red'>ALGORITHM</span> to pick which voice to sculpt. Every voice uses musical sweet-spot curves so it always sounds great!",
+        th_target: "ALG Target", th_k1: "KNOB 1", th_k2: "KNOB 2", th_k3: "KNOB 3", th_k4: "KNOB 4", th_why: "Musical Tip",
+        tgt_all: "ALL", tgt_lead: "LEAD", tgt_harm: "HARM", tgt_bass: "BASS", tgt_drum: "DRUM", tgt_jam: "JAM SYNTH",
+        fx_all_1: "Master LPF", fx_all_2: "Lo-Fi Crush", fx_all_3: "Stereo Reverb", fx_all_4: "Space Echo", why_all: "Shape the overall vintage warmth and room ambience at once.",
+        fx_lead_1: "Warm LPF", fx_lead_2: "Analog Grit", fx_lead_3: "Reverb Send", fx_lead_4: "Echo Send", why_lead: "Roll K1 slightly down to tame harsh square waves; add K3 for lush depth.",
+        fx_harm_1: "Warm LPF", fx_harm_2: "Analog Grit", fx_harm_3: "Reverb Send", fx_harm_4: "Echo Send", why_harm: "Send extra K3 reverb to Harmony to open up a wide stereo stage.",
+        fx_bass_1: "Sub Smooth", fx_bass_2: "Warm Fat", fx_bass_3: "Sub Boost", fx_bass_4: "Tight Punch", why_bass: "⭐ Bass intentionally stays DRY (no reverb) so low-end stays tight and punchy!",
+        fx_drum_1: "Crisp Tone", fx_drum_2: "Hit Snap", fx_drum_3: "Room Reverb", fx_drum_4: "Echo Send", why_drum: "Boost K2 + K3 to turn 8-bit noise percussion into punchy retro drums!",
+        fx_jam_1: "Synth LPF", fx_jam_2: "Vibrato", fx_jam_3: "Synth Reverb", fx_jam_4: "Synth Echo", why_jam: "Sculpts ONLY your live keyboard synth — add vibrato & space for lead solos!",
+        tip_tempo: "🐢 <strong>Pitch-Preserving Practice Tempo (SELECT):</strong> Turn <strong>SELECT</strong> while looping to adjust speed from <strong>40% to 150%</strong> with 100% original pitch!",
+        tip_mute: "🔇 <strong>Instant Karaoke Mute (ENV / LFO / ARP / SEQ):</strong> Tap <strong>ENV</strong> to mute the original Lead melody and solo over the real NES backing band!",
+        synth_title: "✨ 6 Polyphonic Synth Voices & EDIT Shaping Page",
+        synth_sub: "Turn <span class='kbd kbd-mint'>PRESETS</span> (or tap <span class='kbd'>FX</span>) to switch voices; tap <span class='kbd'>EDIT</span> to turn K1–K4 into synth envelope & tone shapers!",
+        v0_t: "1. SAME NES", v0_d: "Tracks the game's live Pulse 1 duty cycle so your lead blends seamlessly with the original cartridge.",
+        v1_t: "2. CHIP 12%", v1_d: "Crisp 12.5% narrow pulse wave — cuts through the mix like classic Mega Man or Contra lead guitars.",
+        v2_t: "3. FM BELL", v2_d: "Glassy 2-operator FM electric bell that pairs wonderfully with chiptune arpeggios.",
+        v3_t: "4. SAW LEAD", v3_d: "Dual detuned sawtooth oscillators for fat, wide retro synthesizer leads.",
+        v4_t: "5. WARM TRI", v4_d: "Smooth triangle + sine blend — soft and cozy for ballads and slow practice.",
+        v5_t: "6. ORGAN", v5_d: "Classic 3-harmonic drawbar organ — awesome for chord comping and arcade grooves.",
+        edit_box: "🎛️ <strong>Press <span class='kbd'>EDIT</span> for Synth Shaping Page (SYN):</strong> <strong>K1 ATK</strong> (snappy vs soft swell) · <strong>K2 REL</strong> (tight staccato vs long sustain) · <strong>K3 DETN</strong> (saw detune / FM depth / organ harmonics) · <strong>K4 VOL</strong> (synth loudness). Tap <span class='kbd'>EDIT</span> again to return to FX!",
+        led_title: "💡 3-Tier Voice-Separated LEDs & GLO Global Setup",
+        led_sub: "Automatically separates Lead, Harmony/Bass, and SFX brightness so your eyes lock onto the melody! Press <span class='kbd kbd-gold'>GLO</span> anytime to customize.",
+        led_1_t: "FULL Bright (100%): Lead Melody", led_1_d: "Pulse 1 musical melody — follow the brightest keys to play the song!",
+        led_2_t: "MID Glow (50%): Harmony & Bass", led_2_d: "Pulse 2 harmony and Triangle bass show chord roots without cluttering the lead.",
+        led_3_t: "DIM or OFF: Game SFX", led_3_d: "Auto-detects hardware sweep slides (jumps, coins). Set to DIM or OFF in GLO.",
+        led_4_t: "OFF by Default: Your Own Keypresses", led_4_d: "Your fingers won't obscure the original song's LED guide! (Optional ON in GLO)",
+        glo_how_t: "⚙️ GLO Settings Menu (5 Live Options)",
+        glo_how_d: "Press <span class='kbd kbd-gold'>GLO</span> anytime, scroll with <span class='kbd'>SELECT</span>, change with <span class='kbd kbd-mint'>PLAY</span> (or K1), and press <span class='kbd kbd-gold'>GLO</span> to close:",
+        glo_1: "<strong>THEME:</strong> Famicom / Game Boy / Neon / Cream Kawaii",
+        glo_2: "<strong>LANGUAGE:</strong> 繁體中文 / English / 日本語",
+        glo_3: "<strong>SFX LED:</strong> DIM / OFF",
+        glo_4: "<strong>KEY LED:</strong> OFF (default) / ON",
+        glo_5: "<strong>JAM MIX:</strong> 50% – 150% synth balance vs NES BGM",
+        th_fc: "Famicom", th_gb: "Game Boy", th_ne: "Neon", th_cr: "Cream",
+        safe_title: "🛟 Multi-Game Sync, Updates & 1-Click V15 Rollback",
+        safe_sub: "Works directly in Desktop Chrome/Edge and Android Chrome over standard USB-MIDI — zero drivers needed!",
+        s1_t: "🎒 Sync Multiple .nes Games (291 KB Persistent Flash)",
+        s1_d: "Drag multiple Mapper 0 / 2 / 3 <code>.nes</code> files into the <a href='index.html'>Web Flasher</a> (typically 7–12 classics) and hit Sync. Games live in Flash and stay across power cycles!",
+        s2_t: "↩️ 1-Click Stock V15 Rollback & Rescue Hotkeys",
+        s2_d: "Never touches <code>m-bootloader</code>. Load your own local stock <code>FM-1.fwsc</code> in the Web Flasher to return to V15 anytime!<br/>Rescue hotkeys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
+        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · Open-Source (MPL-2.0 / Apache-2.0) · Built for M-VAVE FM-1",
+        svg_common: { glo: "GLO SET", ch: ["LEAD", "HARM", "BASS", "DRUM"] },
+        svg_jam: {
+          sel: "Tempo 40-150%", alg: "FX Target", pre: "6 Synth Voices",
+          k1: "LPF / ATK", k2: "Grit / REL", k3: "Reverb / DETN", k4: "Echo / VOL",
+          env: "Mute Lead", lfo: "Mute Harm", arp: "Mute Bass", seq: "Mute Drum",
+          edit: "FX / SYN", play: "To Game", rec: "New Loop",
+          hdr: "FAMICOM JAM · LOOP ON", mid: "K1 LPF  K2 GRIT  K3 REVB  K4 ECHO", sub: "TGT: LEAD   VOICE: FM BELL", bot: "[PLAY] GAME · [REC] LOOP",
+          piano: "🎹 JAM STUDIO: Play all 27 keys! (FULL=Lead | MID=Harm/Bass | DIM=SFX)"
+        },
+        svg_game: {
+          sel: "Menu Scroll", alg: "FX Target", pre: "Pick Synth",
+          k1: "Live LPF", k2: "Live Crush", k3: "Live Reverb", k4: "Live Echo",
+          env: "Lead On/Off", lfo: "Harm On/Off", arp: "Bass On/Off", seq: "Drum On/Off",
+          edit: "FX / SYN", play: "JAM / Pause", rec: "Rec Loop",
+          hdr: "NES GAMEPLAY · 60Hz FULL", mid: "360 MHz + 30 MHz SPI DMA", sub: "HOME: Menu · GLO: Theme & Language", bot: "[REC] Capture Loop · [PLAY] Open Studio",
+          piano: "🎮 GAME MODE: F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
+        }
+      },
+      ja: {
+        back_flasher: "← ウェブフラッシャーへ戻る",
+        hero_title: "🍄 FM-1 ファミコンマルチ＆演奏スタジオ 操作マニュアル",
+        hero_sub: "ポケットシンセ1台に複数の名作NESゲームを保存！好きなBGMをワンボタンでフリーズループ＆スロー練習、光る鍵盤とパート別エフェクトで一緒にセッションできます。",
+        chip_1: "⚡ 360 MHz フルスピード",
+        chip_2: "💾 電源OFFでもゲーム保持",
+        chip_3: "🎹 6種シンセ音色＋リバーブ",
+        chip_4: "🛡️ 文鎮化防止・V15復元対応",
+        toc_map: "🗺️ パネル図解",
+        toc_quick: "🚀 30秒スタート",
+        toc_jam: "🎛️ 演奏スタジオ＆パート別FX",
+        toc_synth: "✨ 6音色＆EDIT調整",
+        toc_led: "💡 3段階鍵盤LED＆GLO設定",
+        toc_safe: "🛟 ゲーム転送＆V15復元",
+        map_title: "🗺️ FM-1 パネル操作ガイド",
+        map_sub: "右のボタンで「演奏スタジオ」と「ゲームモード」を切り替えると、各ノブとボタンの役割が一目で分かります！",
+        map_btn_jam: "🎹 演奏スタジオ",
+        map_btn_game: "🎮 ゲームモード",
+        quick_title: "🚀 30秒クイックスタート",
+        quick_sub: "覚えるのは PLAY と REC の2つだけ！ゲームと音楽練習をシームレスに行き来できます。",
+        q1_t: "ゲームを選んでプレイ",
+        q1_d: "<span class='kbd'>SELECT</span> でゲームを選び <span class='kbd kbd-mint'>PLAY</span> で起動！左下の鍵盤が十字キー、右の F5/G5 が B/A ボタンになります。",
+        q2_t: "好きなBGMをワンボタンでループ",
+        q2_d: "お気に入りの曲で <span class='kbd kbd-red'>REC</span> を1回押して録音開始（左上に赤点）→ もう一度 <span class='kbd kbd-red'>REC</span> を押すとゲームを一時停止したままBGMを無限ループし、<strong>演奏スタジオ</strong>が開きます！",
+        q3_t: "ワンボタンでゲームに復帰",
+        q3_d: "練習が終わったら <span class='kbd kbd-mint'>PLAY</span> を1回押すだけで元のゲーム画面へ！次から <span class='kbd kbd-mint'>PLAY</span> だけ押すと前回のループを即再生（未録音時は一時停止）します。",
+        jam_title: "🎛️ 演奏スタジオ：パート別専用エフェクト＋マスターステレオリバーブ",
+        jam_sub: "左の <span class='kbd kbd-red'>ALGORITHM</span> を回して対象パートを選択。どのノブを回しても心地よく響くように最適化されています！",
+        th_target: "ALG 対象", th_k1: "KNOB 1", th_k2: "KNOB 2", th_k3: "KNOB 3", th_k4: "KNOB 4", th_why: "おすすめ設定",
+        tgt_all: "全体 ALL", tgt_lead: "主旋律 LEAD", tgt_harm: "ハモリ HARM", tgt_bass: "ベース BASS", tgt_drum: "ドラム DRUM", tgt_jam: "リード JAM",
+        fx_all_1: "総合フィルタ", fx_all_2: "クラッシュ", fx_all_3: "ステレオリバーブ", fx_all_4: "スペースエコー", why_all: "曲全体のレトロ感と広がりをまとめて微調整できます。",
+        fx_lead_1: "ウォームLPF", fx_lead_2: "アナログ太さ", fx_lead_3: "リバーブ送出", fx_lead_4: "エコー送出", why_lead: "矩形波が鋭い時は K1 を少し絞り、K3 を足すと聴きやすくなります。",
+        fx_harm_1: "ウォームLPF", fx_harm_2: "アナログ太さ", fx_harm_3: "リバーブ送出", fx_harm_4: "エコー送出", why_harm: "ハモリの K3 リバーブを深めにすると立体感がぐっと広がります。",
+        fx_bass_1: "ロー滑らか", fx_bass_2: "温かドライブ", fx_bass_3: "重低音ブースト", fx_bass_4: "タイトパンチ", why_bass: "⭐ ベースはあえてリバーブ無し設計！低音が濁らず芯のあるサウンドに。",
+        fx_drum_1: "明るさ", fx_drum_2: "アタック感", fx_drum_3: "ルーム感", fx_drum_4: "エコー送出", why_drum: "K2 と K3 を少し足すだけで8-bitノイズドラムに迫力が出ます！",
+        fx_jam_1: "リードLPF", fx_jam_2: "ビブラート", fx_jam_3: "リードリバーブ", fx_jam_4: "リードエコー", why_jam: "自分の手弾きシンセ専用！ビブラート＋残響でソロが映えます。",
+        tip_tempo: "🐢 <strong>音程そのままスロー練習（SELECT ノブ）：</strong>ループ中に <strong>SELECT</strong> を回すと <strong>40%〜150%</strong> でテンポ調整可能。ピッチは100%原曲のまま！",
+        tip_mute: "🔇 <strong>カラオケ感覚で主旋律オフ（ENV / LFO / ARP / SEQ）：</strong><strong>ENV</strong> を押すと原曲の主旋律だけをミュートし、伴奏に合わせて主役を弾けます！",
+        synth_title: "✨ 6種類のポリフォニック音色 ＆ EDIT シンセ調整ページ",
+        synth_sub: "<span class='kbd kbd-mint'>PRESETS</span>（または <span class='kbd'>FX</span>）で音色切替；<span class='kbd'>EDIT</span> を押すと K1〜K4 がシンセのエンベロープ調整になります！",
+        v0_t: "1. 原曲同音 (SAME NES)", v0_d: "ゲームのPulse 1デューティ比を自動追従。原曲と完全に馴染む王道チップチューン。",
+        v1_t: "2. チップ 12% (CHIP 12%)", v1_d: "切れ味鋭い 12.5% パルス波。ロックマンや魂斗羅のような抜けるリードに最適。",
+        v2_t: "3. FMベル (FM BELL)", v2_d: "透明感あふれる2オペレータFMベル。80年代ゲーム音楽と相性抜群です。",
+        v3_t: "4. ノコギリ (SAW LEAD)", v3_d: "2基のデチューン・ノコギリ波による太くて華やかなレトロシンセリード。",
+        v4_t: "5. フルート (WARM TRI)", v4_d: "三角波＋サイン波の優しい音色。ゆったりした曲や練習にぴったり。",
+        v5_t: "6. オルガン (ORGAN)", v5_d: "3倍音ドローバーオルガン。コード伴奏やジャジーなアレンジに大活躍！",
+        edit_box: "🎛️ <strong><span class='kbd'>EDIT</span> ボタンで「シンセ調整ページ（SYN）」へ切替：</strong> <strong>K1 アタック (ATK)</strong> ・ <strong>K2 リリース (REL)</strong> ・ <strong>K3 デチューン/FM深さ (DETN)</strong> ・ <strong>K4 音量 (VOL)</strong>。もう一度 <span class='kbd'>EDIT</span> でエフェクトページへ戻ります。",
+        led_title: "💡 3段階パート分離LED ＆ GLO システム設定",
+        led_sub: "主旋律・ハモリ/ベース・効果音を明るさで自動分離！どの画面からでも <span class='kbd kbd-gold'>GLO</span> ボタンで設定を変更できます。",
+        led_1_t: "最大輝度（100%）：原曲の主旋律（Lead）", led_1_d: "Pulse 1 のメインメロディ。一番明るい鍵盤を追えばすぐ弾けます！",
+        led_2_t: "中輝度（50%）：ハモリ＆ベース（Harm & Bass）", led_2_d: "Pulse 2 と三角波ベース。コード進行が見やすく主旋律の邪魔になりません。",
+        led_3_t: "弱光または消灯：ゲーム効果音（SFX）", led_3_d: "ジャンプ音などのスイープ効果音を自動判別。GLO で弱光/オフを選べます。",
+        led_4_t: "初期設定オフ：自分の押鍵LED", led_4_d: "自分の指で原曲ガイドLEDが隠れません！（GLO からオンにも変更可能）",
+        glo_how_t: "⚙️ GLO 設定メニュー（5項目・即時反映）",
+        glo_how_d: "<span class='kbd kbd-gold'>GLO</span> で開き、<span class='kbd'>SELECT</span> で移動、<span class='kbd kbd-mint'>PLAY</span>（またはK1）で変更、<span class='kbd kbd-gold'>GLO</span> で閉じます：",
+        glo_1: "<strong>テーマ (THEME)：</strong>ファミコン / ゲームボーイ / ネオン / クリーム",
+        glo_2: "<strong>言語 (LANGUAGE)：</strong>繁體中文 / English / 日本語",
+        glo_3: "<strong>効果音灯 (SFX LED)：</strong>弱光 DIM / オフ OFF",
+        glo_4: "<strong>鍵盤灯 (KEY LED)：</strong>オフ OFF（既定）/ オン ON",
+        glo_5: "<strong>バランス (JAM MIX)：</strong>50%〜150% シンセとBGMの音量バランス",
+        th_fc: "ファミコン", th_gb: "ゲームボーイ", th_ne: "ネオン", th_cr: "クリーム",
+        safe_title: "🛟 ゲーム転送・ファーム更新・ワンクリック V15 復元",
+        safe_sub: "PC の Chrome/Edge や Android の Chrome から USB-MIDI で直接操作でき、ドライバ不要です！",
+        s1_t: "🎒 複数 .nes ゲームを保存（291 KB フラッシュ領域）",
+        s1_d: "<a href='index.html'>ウェブフラッシャー</a> に Mapper 0 / 2 / 3 対応の <code>.nes</code> を複数ドラッグ＆ドロップ（目安7〜12本）して同期ボタンを押すだけ。電源を切っても消えません！",
+        s2_t: "↩️ 純正 V15 への復元 ＆ セーフティ起動キー",
+        s2_d: "<code>m-bootloader</code> 領域は一切変更しません。お手元の純正 <code>FM-1.fwsc</code> をウェブ画面で選べばいつでも純正シンセへ戻せます！<br/>緊急キー：<span class='kbd kbd-red'>REC</span> を押しながら電源ON＝書込モード / <span class='kbd kbd-mint'>PLAY</span> を押しながら電源ON＝レスキューメニュー。",
+        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · オープンソース (MPL-2.0 / Apache-2.0) · M-VAVE FM-1 専用",
+        svg_common: { glo: "GLO 設定", ch: ["主旋律", "ハモリ", "ベース", "ドラム"] },
+        svg_jam: {
+          sel: "テンポ 40-150%", alg: "FX対象パート", pre: "6種音色切替",
+          k1: "LPF/アタック", k2: "太さ/リリース", k3: "残響/太さ", k4: "エコー/音量",
+          env: "主旋律消音", lfo: "ハモリ消音", arp: "ベース消音", seq: "ドラム消音",
+          edit: "FX/シンセ", play: "ゲームへ", rec: "再録音",
+          hdr: "ファミコン演奏 · ループ中", mid: "K1LPF K2太さ K3残響 K4エコー", sub: "対象: 主旋律  音色: FMベル", bot: "[PLAY] ゲームへ · [REC] 録音",
+          piano: "🎹 演奏スタジオ：27鍵盤でセッション！（最大光＝主旋律 ｜ 中光＝ハモリ/ベース ｜ 弱光＝効果音）"
+        },
+        svg_game: {
+          sel: "メニュー移動", alg: "FX対象切替", pre: "音色プリセット",
+          k1: "フィルタ", k2: "クラッシュ", k3: "リバーブ", k4: "エコー",
+          env: "主旋律ON/OFF", lfo: "ハモリON/OFF", arp: "ベースON/OFF", seq: "ドラムON/OFF",
+          edit: "FX/シンセ", play: "スタジオ/停止", rec: "BGM録音",
+          hdr: "NES プレイ中 · 60Hz FULL", mid: "360 MHz + 30 MHz SPI DMA", sub: "HOME:メニュー · GLO:テーマと言語", bot: "[REC] BGMループ録音 · [PLAY] スタジオへ",
+          piano: "🎮 ゲーム操作：F3=←  G3=↓  G#3=↑  A3=→  A#3=SEL  C#4=START  F5=B  G5=A"
+        }
+      }
+    };
+
+    let curLang = "zh";
+    let curMapMode = "jam";
+
+    // Render 27-key SVG mini keyboard cleanly
+    function renderSvgPiano() {
+      const wg = document.getElementById("svg-white-keys");
+      const bg = document.getElementById("svg-black-keys");
+      wg.innerHTML = ""; bg.innerHTML = "";
+      // 27 chromatic keys F3..G5 -> 16 white keys + 11 black keys
+      const isBlack = [0,1,0,1,0,1,0, 0,1,0,1,0, 0,1,0,1,0,1,0, 0,1,0,1,0, 0,1,0];
+      const padLabels = { 0:"←", 2:"↓", 3:"↑", 4:"→", 5:"SEL", 8:"ST", 24:"B", 26:"A" };
+      const jamDemoLit = { 11:"full", 14:"mid", 7:"mid", 18:"dim" };
+      let wx = 12;
+      const whiteW = 47;
+      for (let i = 0; i < 27; i++) {
+        if (!isBlack[i]) {
+          let fill = "#f7f3eb", stroke = "#4a4252";
+          if (curMapMode === "jam" && jamDemoLit[i] === "full") fill = "#ffe45e";
+          else if (curMapMode === "jam" && jamDemoLit[i] === "mid") fill = "#8ad8ff";
+          else if (curMapMode === "game" && padLabels[i]) fill = "#ffd8df";
+          wg.innerHTML += `<rect x="${wx}" y="8" width="${whiteW-2}" height="70" rx="5" fill="${fill}" stroke="${stroke}" stroke-width="1.2"/>`;
+          if (curMapMode === "game" && padLabels[i]) {
+            wg.innerHTML += `<text x="${wx + (whiteW-2)/2}" y="68" fill="#a81427" font-size="11" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
+          }
+          wx += whiteW;
+        } else {
+          const bx = wx - 15;
+          let fill = "#26212c";
+          if (curMapMode === "jam" && jamDemoLit[i] === "dim") fill = "#945a42";
+          else if (curMapMode === "game" && padLabels[i]) fill = "#b41c2e";
+          bg.innerHTML += `<rect x="${bx}" y="8" width="28" height="44" rx="4" fill="${fill}" stroke="#0d0b0f" stroke-width="1.2"/>`;
+          if (curMapMode === "game" && padLabels[i]) {
+            bg.innerHTML += `<text x="${bx + 14}" y="38" fill="#fff" font-size="9.5" font-weight="900" text-anchor="middle">${padLabels[i]}</text>`;
+          }
+        }
+      }
+    }
+
+    function updateSvgLabels() {
+      const d = curMapMode === "jam" ? I18N[curLang].svg_jam : I18N[curLang].svg_game;
+      const cm = I18N[curLang].svg_common;
+      const map = {
+        "lbl-glo": cm.glo, "lbl-ch0": cm.ch[0], "lbl-ch1": cm.ch[1], "lbl-ch2": cm.ch[2], "lbl-ch3": cm.ch[3],
+        "lbl-select": d.sel, "lbl-alg": d.alg, "lbl-pre": d.pre,
+        "lbl-k1": d.k1, "lbl-k2": d.k2, "lbl-k3": d.k3, "lbl-k4": d.k4,
+        "lbl-env": d.env, "lbl-lfo": d.lfo, "lbl-arp": d.arp, "lbl-seq": d.seq,
+        "lbl-edit": d.edit, "lbl-play": d.play, "lbl-rec": d.rec,
+        "lbl-screen-hdr": d.hdr, "lbl-screen-mid": d.mid, "lbl-screen-sub": d.sub, "lbl-screen-bot": d.bot,
+        "lbl-piano-hint": d.piano
+      };
+      for (const [id, text] of Object.entries(map)) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+      renderSvgPiano();
+    }
+
+    function setLang(lang) {
+      if (!I18N[lang]) lang = "zh";
+      curLang = lang;
+      document.documentElement.lang = lang === "zh" ? "zh-Hant" : lang;
+      try { localStorage.setItem("fm1_manual_lang", lang); } catch (_) {}
+      document.querySelectorAll(".lang-btn").forEach(b => b.classList.toggle("active", b.dataset.lang === lang));
+      const dict = I18N[lang];
+      document.querySelectorAll("[data-i18n]").forEach(el => {
+        const key = el.getAttribute("data-i18n");
+        if (dict[key] !== undefined) el.innerHTML = dict[key];
+      });
+      updateSvgLabels();
+    }
+
+    document.querySelectorAll(".lang-btn").forEach(btn => {
+      btn.addEventListener("click", () => setLang(btn.dataset.lang));
+    });
+    document.getElementById("btnMapJam").addEventListener("click", () => {
+      curMapMode = "jam";
+      document.getElementById("btnMapJam").classList.add("active");
+      document.getElementById("btnMapGame").classList.remove("active");
+      updateSvgLabels();
+    });
+    document.getElementById("btnMapGame").addEventListener("click", () => {
+      curMapMode = "game";
+      document.getElementById("btnMapGame").classList.add("active");
+      document.getElementById("btnMapJam").classList.remove("active");
+      updateSvgLabels();
+    });
+
+    // Init from ?lang= or localStorage
+    const qsLang = new URLSearchParams(location.search).get("lang");
+    let initLang = "zh";
+    try { initLang = qsLang || localStorage.getItem("fm1_manual_lang") || "zh"; } catch (_) { initLang = qsLang || "zh"; }
+    setLang(initLang);
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* FM-1 NES Multi-Cartridge & Dedicated JAM Performance Synth Firmware.
+/* FM-1 NES Multi-Cartridge & FAMICOM JAM STUDIO v2.0 Firmware.
  *
  * Built on felucca-bsp (MPL-2.0) + PeakRacing/nes (Apache-2.0).
  * Zero JieLi RTOS, zero proprietary SDK .a libraries.
@@ -14,7 +14,7 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500005"
+#define FELUCCA_ID               "FM-1_7500006"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")
@@ -37,15 +37,16 @@ static uint32_t flash_jedec;
 #include "fm1_lcd.h"
 #include "fm1_audio.h"
 #include "fm1_flash.h"
+#include "fm1_clock.h"
 #include "libc.c"
 #include "usb.c"
 #include "ota.c"
 
 #include "cart_pack.h"
 _Static_assert(FM1_CART_XIP_BASE == FM1_XIP(FM1_CART_FLASH_BASE), "Cart XIP base must match FM1_XIP(0x97000)");
+#include "synth_jam.h"
 #include "ui_menu.h"
 #include "demo_rom.h"
-#include "synth_jam.h"
 #include "nes_apu_jam.h"
 
 extern uint32_t _data_start[], _data_end[], _data_load[], _bss_start[], _bss_end[];
@@ -194,6 +195,7 @@ static void ota_commit(const uint8_t *parm)
     g_guard.failed = 0;
     usb_detach();
     fm1_delay_ms(30);
+    fm1_clock_restore();
     fm1_enter_update(parm);
 }
 
@@ -351,18 +353,19 @@ static void refresh_cart_from_flash(void)
     }
 }
 
-static void update_menu_leds(uint32_t now)
+static void update_menu_leds(uint32_t now, uint8_t menu_glo)
 {
     uint32_t i;
     uint32_t notes = fm1_in.notes;
     uint32_t wave_key = (now / 110u) % 27u;
 
     for (i = 0; i < 14u; i++) {
-        int lit = 0;
+        int lit = 0, dim = 0;
         if (i == BTN_PLAY) lit = 1;
         else if (i == BTN_FX && g_ui.jam_preview) lit = 1;
+        else if (i == BTN_GLO) { lit = menu_glo ? 1 : 0; dim = menu_glo ? 0 : 1; }
         else if ((fm1_in.buttons >> i) & 1u) lit = 1;
-        fm1_set_key_led_levels(i, lit, 0, 0);
+        fm1_set_key_led_levels(i, lit, 0, dim);
     }
     for (i = 0; i < 27u; i++) {
         int pressed = (int)((notes >> i) & 1u);
@@ -375,6 +378,8 @@ static void app_main(void)
 {
     uint32_t last_usb_check = 0;
     uint32_t dirty = 1u;
+    uint8_t menu_glo = 0u;
+    uint8_t menu_glo_sel = 0u;
 
     jam_init();
     flash_jedec = fl_jedec();
@@ -384,6 +389,7 @@ static void app_main(void)
     refresh_cart_from_flash();
 
     fm1_lcd_init();
+    fm1_lcd_baud(1); /* 30 MHz SPI1 @ 60 MHz LSB (2.5x faster than default 12 MHz!) */
     fm1_input_init();
     fm1_adc_init();
     g_audio_ok = (fm1_audio_init_checked(g_audio_dma, AUDIO_HALF_WORDS * 2u, AUDIO_HALF_WORDS,
@@ -391,8 +397,8 @@ static void app_main(void)
     usb_start();
     fm1_timer5_start(isr_timer5, 4);
     fm1_guard_lock_top();
-    fm1_irq_enable_all();
     fm1_lcd_backlight(1);
+    fm1_irq_enable_all();
 
     g_ui.selected = 0;
     g_ui.scroll = 0;
@@ -419,6 +425,7 @@ static void app_main(void)
             audio_pause_for_flash();
             usb_detach();
             fm1_delay_ms(30);
+            fm1_clock_restore();
             fm1_enter_uboot();
         }
 
@@ -433,6 +440,7 @@ static void app_main(void)
                 cart_handle_sync(plen, pcrc);
                 g_ui.selected = 0;
                 g_ui.scroll = 0;
+                menu_glo = 0;
                 dirty = 1u;
             }
         }
@@ -444,6 +452,7 @@ static void app_main(void)
                 ota_session();
                 audio_resume_after_flash();
             }
+            menu_glo = 0;
             dirty = 1u;
         }
 
@@ -453,13 +462,58 @@ static void app_main(void)
             g_guard.failed = 0;
         }
 
-        total = ui_total_items(&g_cart);
         step = fm1_enc_take(0);
         pressed = fm1_input_edges(&released);
         if (pressed & (1u << BTN_OCT_DN)) step -= 1;
         if (pressed & (1u << BTN_OCT_UP)) step += 1;
 
+        /* ---- Menu GLO Settings Overlay ---- */
+        if (menu_glo) {
+            int32_t delta = fm1_enc_take(1) + fm1_enc_take(2) + fm1_enc_take(6);
+            (void)fm1_enc_take(3); (void)fm1_enc_take(4); (void)fm1_enc_take(5);
+            if (pressed & (1u << BTN_PLAY)) delta += 1;
+            if (step != 0) {
+                uint8_t old_sel = menu_glo_sel;
+                int32_t nxt = ((int32_t)menu_glo_sel + step) % (int32_t)UI_GLO_ROWS;
+                if (nxt < 0) nxt += (int32_t)UI_GLO_ROWS;
+                menu_glo_sel = (uint8_t)nxt;
+                if (menu_glo_sel != old_sel) {
+                    ui_glo_draw_row(old_sel, 0);
+                    ui_glo_draw_row(menu_glo_sel, 1);
+                }
+            }
+            if (delta != 0) {
+                int rc = fm1_glo_apply_delta(menu_glo_sel, delta > 0 ? 1 : -1);
+                if (rc == 2) ui_glo_draw_full(menu_glo_sel);
+                else if (rc == 1) ui_glo_draw_row(menu_glo_sel, 1);
+            }
+            if (pressed & ((1u << BTN_GLO) | (1u << BTN_HOME))) {
+                menu_glo = 0u;
+                dirty = 1u;
+            }
+            update_menu_leds(now, 1u);
+            if (dirty) {
+                ui_draw_full_menu(&g_ui, &g_cart);
+                dirty = 0;
+            }
+            continue;
+        }
+
+        /* Drain unused encoders on main menu */
+        (void)fm1_enc_take(1); (void)fm1_enc_take(2); (void)fm1_enc_take(3);
+        (void)fm1_enc_take(4); (void)fm1_enc_take(5); (void)fm1_enc_take(6);
+
+        if (pressed & (1u << BTN_GLO)) {
+            menu_glo = 1u;
+            menu_glo_sel = 0u;
+            ui_glo_draw_full(menu_glo_sel);
+            continue;
+        }
+
+        total = ui_total_items(&g_cart);
         if (step != 0 && total > 1u) {
+            uint8_t old_sel = g_ui.selected;
+            uint8_t old_scroll = g_ui.scroll;
             int32_t next = (int32_t)g_ui.selected + step;
             while (next < 0) next += (int32_t)total;
             while (next >= (int32_t)total) next -= (int32_t)total;
@@ -468,7 +522,8 @@ static void app_main(void)
                 g_ui.scroll = g_ui.selected;
             else if (g_ui.selected >= g_ui.scroll + UI_VISIBLE_ROWS)
                 g_ui.scroll = (uint8_t)(g_ui.selected - UI_VISIBLE_ROWS + 1u);
-            dirty = 1u;
+            /* Zero-flicker 2-row diff redraw! */
+            ui_menu_move_sel(old_sel, old_scroll, &g_ui, &g_cart);
         }
 
         if (pressed & (1u << BTN_FX)) {
@@ -505,8 +560,10 @@ static void app_main(void)
         }
 
         if (g_ui.last_notes != fm1_in.notes) {
+            uint32_t prev = g_ui.last_notes;
             g_ui.last_notes = fm1_in.notes;
-            ui_draw_mini_piano(g_ui.last_notes);
+            /* Zero-flicker per-key diff redraw! */
+            ui_draw_mini_piano_diff(prev, g_ui.last_notes);
         }
 
         if (now - last_usb_check >= 250u) {
@@ -518,7 +575,7 @@ static void app_main(void)
             }
         }
 
-        update_menu_leds(now);
+        update_menu_leds(now, 0u);
 
         if (dirty) {
             ui_draw_full_menu(&g_ui, &g_cart);
@@ -552,6 +609,10 @@ void fm1_cstart(void)
         *d = *s;
     for (s = _rt_load, d = _rt_start; d < _rt_end; s++, d++)
         *d = *s;
+    /* Raise core rails & restore M-VAVE stock 360 MHz CPU / 60 MHz LSB (m-bootloader leaves 320/53 MHz) */
+    fm1_vdc14_raise(7);
+    fm1_sysvdd_raise(15);
+    (void)fm1_clock_stock();
     fm1_guard_enable(FM1_GUARD_STACK | FM1_GUARD_WRITE | FM1_GUARD_BUS | FM1_GUARD_PC);
     app_main();
     for (;;)
