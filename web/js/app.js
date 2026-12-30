@@ -13,11 +13,11 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=20";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=20";
+} from "./cartpack.js?v=21";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=21";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=20";
-import { FM1Showcase3D } from "./showcase3d.js?v=20";
+import { WEB_I18N } from "./i18n.js?v=21";
+import { FM1Showcase3D } from "./showcase3d.js?v=21";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
