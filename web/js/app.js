@@ -12,10 +12,10 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=16";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=16";
+} from "./cartpack.js?v=17";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=17";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=16";
+import { WEB_I18N } from "./i18n.js?v=17";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -208,14 +208,14 @@ function buildPiano() {
   wrap.appendChild(blackRow);
 }
 
-/* ---- Keyboard Play Bindings ---- */
+/* ---- Keyboard Play Bindings (Ergonomic two-hand layouts: WASD + J/K, or Arrows + Z/X) ---- */
 const KB_MAP = {
   ArrowLeft: "LEFT", KeyA: "LEFT",
   ArrowRight: "RIGHT", KeyD: "RIGHT",
   ArrowUp: "UP", KeyW: "UP",
   ArrowDown: "DOWN", KeyS: "DOWN",
-  KeyZ: "A", KeyJ: "A", Space: "A",
-  KeyX: "B", KeyK: "B",
+  KeyJ: "B", KeyZ: "B",
+  KeyK: "A", KeyX: "A", Space: "A",
   Enter: "START",
   ShiftRight: "SELECT", ShiftLeft: "SELECT", Tab: "SELECT"
 };
