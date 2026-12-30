@@ -10,7 +10,8 @@ import {
   detectFm1Device,
   syncCartridgeToFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=12";
+} from "./cartpack.js?v=13";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=13";
 
 const $ = (id) => document.getElementById(id);
 
@@ -162,8 +163,8 @@ function renderCartList() {
     listEl.innerHTML = `
       <div class="empty-cart">
         <div class="empty-emoji">🕹️</div>
-        <div>把多顆 <code>.nes</code> 遊戲拖進來排清單！</div>
-        <div class="empty-sub">支援 Mapper 0（瑪利歐等）、Mapper 2（魂斗羅／洛克人等）、Mapper 3（CNROM）</div>
+        <div>直接把 <code>.nes</code> 或 <code>.zip</code> 拖進來就能排清單！</div>
+        <div class="empty-sub">支援自動解壓 .zip 遊戲包＆韌體包・Mapper 0 / 2 / 3（瑪利歐、魂斗羅、洛克人等）</div>
       </div>`;
     return;
   }
@@ -305,9 +306,54 @@ function addRomBytes(rawBytes, fileName) {
 
 async function handleFiles(fileList) {
   const files = Array.from(fileList || []);
+  let pendingFw = null;
+
   for (const f of files) {
     const buf = new Uint8Array(await f.arrayBuffer());
+    const lower = f.name.toLowerCase();
+
+    if (lower.endsWith(".fwsc")) {
+      pendingFw = { bytes: buf, name: f.name, sourceZip: null };
+      continue;
+    }
+
+    if (lower.endsWith(".zip") || isZipBytes(buf)) {
+      try {
+        const entries = await extractZipEntries(buf, (base) => {
+          const b = base.toLowerCase();
+          return b.endsWith(".nes") || b.endsWith(".fwsc");
+        });
+        const nesEntries = entries.filter((e) => e.baseName.toLowerCase().endsWith(".nes"));
+        const fwEntries = entries.filter((e) => e.baseName.toLowerCase().endsWith(".fwsc"));
+
+        if (nesEntries.length > 0) {
+          let added = 0;
+          for (const e of nesEntries) {
+            if (addRomBytes(e.bytes, e.baseName)) added++;
+          }
+          if (added > 1) {
+            setSyncMsg(`🎉 已從 ${f.name} 自動解壓並加入 ${added} 款遊戲！`, "ok");
+          }
+        } else if (fwEntries.length > 0) {
+          pendingFw = { bytes: fwEntries[0].bytes, name: fwEntries[0].baseName, sourceZip: f.name };
+        } else {
+          setSyncMsg(`❌ ${f.name} 裡面找不到 .nes 或 .fwsc 檔案喔！`, "err");
+        }
+      } catch (err) {
+        setSyncMsg(`❌ 解壓 ${f.name} 失敗：${err.message}`, "err");
+      }
+      continue;
+    }
+
     addRomBytes(buf, f.name);
+  }
+
+  if (pendingFw) {
+    const fromTxt = pendingFw.sourceZip ? `（已自動從 ${pendingFw.sourceZip} 解壓）` : "";
+    setFwMsg(`📦 已偵測到韌體 ${pendingFw.name}${fromTxt}！`, "ok");
+    if (window.confirm(`偵測到 FM-1 韌體檔「${pendingFw.name}」${fromTxt}\n\n要立即透過 WebMIDI 刷入 FM-1 嗎？`)) {
+      await runFirmwareBytes(pendingFw.bytes, pendingFw.name, "拖入韌體包");
+    }
   }
 }
 
@@ -396,19 +442,18 @@ async function onSyncCart() {
   }
 }
 
-async function runFirmwareFlash(file, label) {
-  if (!file || state.busy) return;
+async function runFirmwareBytes(bytes, displayName, label) {
+  if (!bytes || state.busy) return;
   const access = await ensureMidi(false);
   if (!access) return;
 
-  const bytes = new Uint8Array(await file.arrayBuffer());
   state.busy = true;
   renderCartList();
   $("btnFlashMulti").disabled = true;
   $("btnFlashV15").disabled = true;
   $("fwProgressWrap").classList.remove("hidden");
   $("fwProgressBar").style.width = "3%";
-  setFwMsg(`⏳ 準備刷入 ${label}（${file.name}）...`, "");
+  setFwMsg(`⏳ 準備刷入 ${label}（${displayName}）...`, "");
 
   try {
     const installedId = await flashFwscOverMidi(
@@ -430,6 +475,29 @@ async function runFirmwareFlash(file, label) {
     $("btnFlashV15").disabled = false;
     renderCartList();
   }
+}
+
+async function runFirmwareFlash(file, label) {
+  if (!file || state.busy) return;
+  let bytes = new Uint8Array(await file.arrayBuffer());
+  let displayName = file.name;
+
+  if (file.name.toLowerCase().endsWith(".zip") || isZipBytes(bytes)) {
+    try {
+      setFwMsg(`📦 正在自動解壓 ${file.name}...`, "");
+      const fwEntries = await extractZipEntries(bytes, (base) => base.toLowerCase().endsWith(".fwsc"));
+      if (fwEntries.length === 0) {
+        setFwMsg(`❌ ${file.name} 裡面找不到 .fwsc 韌體檔！`, "err");
+        return;
+      }
+      bytes = fwEntries[0].bytes;
+      displayName = `${fwEntries[0].baseName} (自動解壓)`;
+    } catch (err) {
+      setFwMsg(`❌ 解壓 ${file.name} 失敗：${err.message}`, "err");
+      return;
+    }
+  }
+  await runFirmwareBytes(bytes, displayName, label);
 }
 
 /* ---- Wire DOM Events ---- */

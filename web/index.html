@@ -43,8 +43,8 @@
             <div class="canvas-overlay" id="canvasOverlay">
               <div class="overlay-bubble">
                 <div class="overlay-emoji">🎮</div>
-                <div class="overlay-title">拖進一顆或多顆 .nes！</div>
-                <div class="overlay-sub">點右側清單任一遊戲就能先試玩 ✨</div>
+                <div class="overlay-title">拖進 .nes 或 .zip 都能直接讀！</div>
+                <div class="overlay-sub">自動解壓遊戲包＆韌體包，點右側就能先試玩 ✨</div>
               </div>
             </div>
           </div>
@@ -89,7 +89,7 @@
 
       <!-- Right: Multi-Game Persistent Flash Cartridge Builder -->
       <section class="console-card cart-card">
-        <input type="file" id="fileInput" accept=".nes,application/octet-stream" multiple hidden />
+        <input type="file" id="fileInput" accept=".nes,.zip,application/zip,application/octet-stream" multiple hidden />
 
         <div class="cart-head">
           <div>
@@ -97,7 +97,7 @@
             <p class="cart-sub">寫進 FM-1 Flash，關機拔線都不會不見！</p>
           </div>
           <div class="cart-actions">
-            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button">➕ 加入 .nes</button>
+            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button">➕ 加入 .nes / .zip</button>
             <button class="btn btn-cream btn-mini" id="btnAddDemo" type="button">🧪 測試卡帶</button>
           </div>
         </div>
@@ -137,8 +137,8 @@
 
     <!-- Firmware Installer & One-Click V15 Rollback Card -->
     <section class="console-card fw-card">
-      <input type="file" id="fwMultiInput" accept=".fwsc,application/octet-stream" hidden />
-      <input type="file" id="fwV15Input" accept=".fwsc,application/octet-stream" hidden />
+      <input type="file" id="fwMultiInput" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
+      <input type="file" id="fwV15Input" accept=".fwsc,.zip,application/zip,application/octet-stream" hidden />
 
       <div class="fw-head">
         <div>
@@ -150,14 +150,14 @@
       <div class="fw-grid">
         <div class="fw-box fw-box-nes">
           <div class="fw-title">🍄 安裝／更新「紅白機多遊戲＋JAM 版」</div>
-          <p class="fw-desc">選擇從 GitHub Actions 下載的 <code>fm1-nes-multi.fwsc</code>，透過 WebMIDI 直接刷入 FM-1。</p>
-          <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button">📦 選擇多遊戲版 .fwsc 並刷入</button>
+          <p class="fw-desc">可直接選從 GitHub Actions 下載的 <code>.zip</code>（免解壓！）或 <code>fm1-nes-multi.fwsc</code>，透過 WebMIDI 直接刷入。</p>
+          <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button">📦 選擇多遊戲版 .fwsc / .zip 刷入</button>
         </div>
 
         <div class="fw-box fw-box-v15">
           <div class="fw-title">↩️ 一鍵刷回官方 V15（或其他合成器韌體）</div>
-          <p class="fw-desc">選擇你本機留存的原廠 <code>FM-1.fwsc</code>（或其他相容 <code>.fwsc</code>），一鍵刷回就能回 thefirmwarehub！</p>
-          <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button">↩️ 選擇本機 V15 .fwsc 刷回</button>
+          <p class="fw-desc">選擇你本機留存的原廠 <code>FM-1.fwsc</code>（或 <code>.zip</code>），一鍵刷回就能回 thefirmwarehub！</p>
+          <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button">↩️ 選擇本機 V15 .fwsc / .zip 刷回</button>
         </div>
       </div>
 
@@ -185,8 +185,8 @@
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=12"></script>
-  <script src="js/emulator.js?v=12"></script>
-  <script type="module" src="js/app.js?v=12"></script>
+  <script src="js/ines.js?v=13"></script>
+  <script src="js/emulator.js?v=13"></script>
+  <script type="module" src="js/app.js?v=13"></script>
 </body>
 </html>
