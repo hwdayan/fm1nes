@@ -9,6 +9,7 @@
  *   5. Zero-flicker UI + Trilingual UTF-8 CJK/JP font + 32x32 rotary knob + GLO Settings rendering!
  */
 #include <assert.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
