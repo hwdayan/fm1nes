@@ -13,11 +13,11 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=22";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=22";
+} from "./cartpack.js?v=24";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=24";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=22";
-import { FM1Showcase3D } from "./showcase3d.js?v=22";
+import { WEB_I18N } from "./i18n.js?v=24";
+import { FM1Showcase3D } from "./showcase3d.js?v=24";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -82,10 +82,7 @@ function applyLang(lang) {
     $("btnEmuToggle").textContent = T("btn_play");
     $("btnStageToggle").textContent = T("btn_to_3d");
   }
-  if (showcase) {
-    showcase.setLang(lang);
-    updateTrackBtn();
-  }
+  if (showcase) showcase.setLang(lang);
 
   if (!state.hasCustomSyncMsg) setSyncMsg(T("sync_msg_default"));
   if (!state.hasCustomFwMsg) setFwMsg(T("fw_msg_legal"));
@@ -1018,7 +1015,6 @@ function setStageMode(mode) {
   stageMode = mode;
   const wrap = $("canvasWrap");
   const scStage = $("showcaseStage");
-  const scBar = $("showcaseBar");
   const emuBar = $("emuBar");
   const nesCanvas = $("nesCanvas");
   const overlay = $("canvasOverlay");
@@ -1031,7 +1027,6 @@ function setStageMode(mode) {
     wrap.classList.add("mode-3d");
     wrap.classList.remove("crop-240");
     scStage.classList.remove("hidden");
-    scBar.classList.remove("hidden");
     emuBar.classList.add("hidden");
     nesCanvas.classList.add("hidden");
     overlay.classList.add("hidden");
@@ -1053,7 +1048,6 @@ function setStageMode(mode) {
     wrap.classList.remove("mode-3d");
     wrap.classList.toggle("crop-240", state.crop240);
     scStage.classList.add("hidden");
-    scBar.classList.add("hidden");
     emuBar.classList.remove("hidden");
     nesCanvas.classList.remove("hidden");
     if (!state.playingId) overlay.classList.remove("hidden");
@@ -1074,25 +1068,13 @@ function initShowcase3D() {
       onCaption: (cap) => {
         $("scCapTag").textContent = cap.tag;
         $("scCapTxt").textContent = cap.text;
-      },
-      onChapterChange: (chId) => {
-        const groupMap = {
-          game: "game", rec: "rec", clumsy: "clumsy", fluent: "clumsy",
-          alberti: "alberti", counter: "alberti", ornament: "alberti", montage: "alberti"
-        };
-        const activeKey = groupMap[chId] || "game";
-        document.querySelectorAll(".sc-ch").forEach((b) => {
-          b.classList.toggle("active", b.dataset.ch === activeKey);
-        });
       }
     });
     showcase.start();
-    updateTrackBtn();
     window.addEventListener("resize", () => {
-      if (stageMode === "3d" && showcase && !scRecording) showcase.resize();
+      if (stageMode === "3d" && showcase) showcase.resize();
     });
   } catch (err) {
-    // Graceful fallback to emulator view if WebGL is unavailable
     console.warn("3D Showcase fallback:", err);
     setStageMode("emu");
   }
@@ -1102,25 +1084,6 @@ $("btnStageToggle").addEventListener("click", () => {
   setStageMode(stageMode === "3d" ? "emu" : "3d");
 });
 
-function updateTrackBtn() {
-  const btn = $("btnScTrack");
-  if (!btn || !showcase) return;
-  const info = showcase.getTrackInfo();
-  btn.textContent = `${info.icon} ${info.label} ▾`;
-}
-
-$("btnScTrack").addEventListener("click", () => {
-  if (!showcase) return;
-  showcase.nextTrack();
-  if (!scAudioOn) {
-    scAudioOn = true;
-    showcase.setAudioEnabled(true);
-    $("btnScSound").classList.add("is-on");
-    $("btnScSound").textContent = T("sc_sound_off");
-  }
-  updateTrackBtn();
-});
-
 $("btnScSound").addEventListener("click", () => {
   if (!showcase) return;
   scAudioOn = !scAudioOn;
@@ -1128,37 +1091,6 @@ $("btnScSound").addEventListener("click", () => {
   $("btnScSound").classList.toggle("is-on", scAudioOn);
   $("btnScSound").textContent = scAudioOn ? T("sc_sound_off") : T("sc_sound_on");
 });
-
-document.querySelectorAll(".sc-ch").forEach((btn) => {
-  btn.addEventListener("click", () => {
-    if (showcase) showcase.jumpToChapter(btn.dataset.ch);
-  });
-});
-
-async function startShowcaseRecording(ratio, btnEl) {
-  if (!showcase || scRecording) return;
-  scRecording = true;
-  const origText = btnEl.textContent;
-  $("btnRec169").disabled = true;
-  $("btnRec916").disabled = true;
-  scAudioOn = true;
-  $("btnScSound").classList.add("is-on");
-  $("btnScSound").textContent = T("sc_sound_off");
-  try {
-    await showcase.recordDemoVideo(ratio, (pct) => {
-      btnEl.textContent = T("sc_recording", pct);
-    });
-  } catch (err) {
-    setSyncMsg(`⚠️ ${err.message}`, "err", true);
-  } finally {
-    scRecording = false;
-    btnEl.textContent = origText;
-    $("btnRec169").disabled = false;
-    $("btnRec916").disabled = false;
-  }
-}
-$("btnRec169").addEventListener("click", () => startShowcaseRecording("16:9", $("btnRec169")));
-$("btnRec916").addEventListener("click", () => startShowcaseRecording("9:16", $("btnRec916")));
 
 // Boot init: honor ?lang= or saved preference
 buildPiano();

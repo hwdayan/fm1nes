@@ -5,7 +5,7 @@
 // and 27 capsule-pill silicone keys with glowing center LED slits!
 
 import * as THREE from "../vendor/three.module.min.js";
-import { ChiptuneEngine, TRACKS } from "./showcase_audio.js?v=22";
+import { ChiptuneEngine } from "./showcase_audio.js?v=24";
 
 const TOTAL_DUR = 35.0;
 
@@ -258,14 +258,15 @@ class Screen240 {
   }
 
   drawJamStudio(g, chapterId, t, pulse, speedPct, isWrong) {
-    g.fillStyle = "#1b1418";
+    const isMoody = chapterId === "alberti" || chapterId === "counter";
+    g.fillStyle = isMoody ? "#151226" : "#1b1418";
     g.fillRect(0, 0, 240, 240);
 
-    g.fillStyle = "#b81d31";
+    g.fillStyle = isMoody ? "#4a2c8a" : "#b81d31";
     g.fillRect(0, 0, 240, 32);
     g.fillStyle = "#fff7e0";
     g.font = "900 14px monospace";
-    g.fillText("JAM STUDIO · LOOP", 12, 21);
+    g.fillText(isMoody ? "CASTLE JAM · MINOR" : "JAM STUDIO · LOOP", 12, 21);
 
     g.fillStyle = "#2b2024";
     g.fillRect(10, 42, 108, 72);
@@ -916,6 +917,17 @@ export class FM1Showcase3D {
 
     if (chIdx !== this.curChapterIdx) {
       this.curChapterIdx = chIdx;
+      // Dynamic 3-Act Musical Medley:
+      //   Act 1 (Game / REC / Slow Practice): Circus Parade (joyful major & comedic clumsy contrast!)
+      //   Act 2 (OCT- Alberti Bass / Mid Counterpoint): Dark Castle (moody D-minor Baroque adventure!)
+      //   Act 3 (OCT+ High Ornaments / Montage Finale): Star Candy Pop (bursts back into sparkling joy!)
+      if (ch.id === "game" || ch.id === "rec" || ch.id === "clumsy" || ch.id === "fluent") {
+        this.audio.setTrackById("circus");
+      } else if (ch.id === "alberti" || ch.id === "counter") {
+        this.audio.setTrackById("dungeon");
+      } else {
+        this.audio.setTrackById("candy");
+      }
       this.emitCaption();
       this.onChapterChange(ch.id);
       if (ch.id === "rec") this.audio.playRecBeep(false);
