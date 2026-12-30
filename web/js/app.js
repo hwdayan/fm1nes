@@ -13,11 +13,11 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=21";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=21";
+} from "./cartpack.js?v=22";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=22";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=21";
-import { FM1Showcase3D } from "./showcase3d.js?v=21";
+import { WEB_I18N } from "./i18n.js?v=22";
+import { FM1Showcase3D } from "./showcase3d.js?v=22";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -82,7 +82,10 @@ function applyLang(lang) {
     $("btnEmuToggle").textContent = T("btn_play");
     $("btnStageToggle").textContent = T("btn_to_3d");
   }
-  if (showcase) showcase.setLang(lang);
+  if (showcase) {
+    showcase.setLang(lang);
+    updateTrackBtn();
+  }
 
   if (!state.hasCustomSyncMsg) setSyncMsg(T("sync_msg_default"));
   if (!state.hasCustomFwMsg) setFwMsg(T("fw_msg_legal"));
@@ -1084,6 +1087,7 @@ function initShowcase3D() {
       }
     });
     showcase.start();
+    updateTrackBtn();
     window.addEventListener("resize", () => {
       if (stageMode === "3d" && showcase && !scRecording) showcase.resize();
     });
@@ -1096,6 +1100,25 @@ function initShowcase3D() {
 
 $("btnStageToggle").addEventListener("click", () => {
   setStageMode(stageMode === "3d" ? "emu" : "3d");
+});
+
+function updateTrackBtn() {
+  const btn = $("btnScTrack");
+  if (!btn || !showcase) return;
+  const info = showcase.getTrackInfo();
+  btn.textContent = `${info.icon} ${info.label} ▾`;
+}
+
+$("btnScTrack").addEventListener("click", () => {
+  if (!showcase) return;
+  showcase.nextTrack();
+  if (!scAudioOn) {
+    scAudioOn = true;
+    showcase.setAudioEnabled(true);
+    $("btnScSound").classList.add("is-on");
+    $("btnScSound").textContent = T("sc_sound_off");
+  }
+  updateTrackBtn();
 });
 
 $("btnScSound").addEventListener("click", () => {

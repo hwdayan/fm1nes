@@ -5,7 +5,7 @@
 // and 27 capsule-pill silicone keys with glowing center LED slits!
 
 import * as THREE from "../vendor/three.module.min.js";
-import { ChiptuneEngine } from "./showcase_audio.js?v=21";
+import { ChiptuneEngine, TRACKS } from "./showcase_audio.js?v=22";
 
 const TOTAL_DUR = 35.0;
 
@@ -840,6 +840,21 @@ export class FM1Showcase3D {
 
   setAudioEnabled(on) {
     this.audio.setEnabled(on);
+  }
+
+  getTrackInfo() {
+    const tr = this.audio.track;
+    return {
+      idx: this.audio.trackIdx,
+      count: TRACKS.length,
+      icon: tr.icon,
+      label: tr.names[this.lang] || tr.names.zh
+    };
+  }
+
+  nextTrack() {
+    this.audio.nextTrack();
+    return this.getTrackInfo();
   }
 
   jumpToChapter(id) {
