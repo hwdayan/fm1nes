@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MPL-2.0
-// FM-1 紅白機小玩家 — Multi-Game Persistent Flash Cartridge + Live Preview + WebMIDI OTA & V15 Rollback
+// FM-1 8-Bit Pocket — Multi-Game Persistent Flash Cartridge + Live Preview + 1-Click WebMIDI OTA & V15 Rollback
 
 import {
   CART_MAX_GAMES,
@@ -12,13 +12,71 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=15";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=15";
+} from "./cartpack.js?v=16";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=16";
 import { crc32 } from "./fm1ota.js";
+import { WEB_I18N } from "./i18n.js?v=16";
 
 const $ = (id) => document.getElementById(id);
-
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
+const ONLINE_FW_URL = "./firmware/fm1-nes-multi.fwsc";
+const ONLINE_META_URL = "./firmware/latest.json";
+
+/* ---- Trilingual i18n (synced with manual.html via fm1_manual_lang) ---- */
+let curLang = "zh";
+let onlineMeta = null;
+
+function T(key, ...args) {
+  const dict = WEB_I18N[curLang] || WEB_I18N.zh;
+  const val = dict[key] ?? WEB_I18N.zh[key] ?? key;
+  return typeof val === "function" ? val(...args) : val;
+}
+
+function applyLang(lang) {
+  if (!WEB_I18N[lang]) lang = "zh";
+  curLang = lang;
+  document.documentElement.lang = lang === "zh" ? "zh-Hant" : lang;
+  document.title = T("page_title");
+  try { localStorage.setItem("fm1_manual_lang", lang); } catch (_) {}
+
+  document.querySelectorAll(".lang-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.lang === lang);
+  });
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    const dict = WEB_I18N[curLang] || WEB_I18N.zh;
+    if (dict[key] !== undefined && typeof dict[key] === "string") {
+      el.innerHTML = dict[key];
+    }
+  });
+
+  const mLink = $("manualLink");
+  if (mLink) mLink.href = `manual.html?lang=${curLang}`;
+
+  if (onlineMeta && onlineMeta.productId) {
+    $("fwOnlineDesc").textContent = T("fw_nes_ver", onlineMeta.productId, onlineMeta.commit || "latest");
+  }
+
+  // Update dynamic labels
+  const isJamTab = $("tabJamGuide").classList.contains("active");
+  $("kbTip").textContent = isJamTab ? T("kb_tip_jam") : T("kb_tip_pad");
+
+  if (state.playingId) {
+    const g = state.games.find((x) => x.id === state.playingId);
+    if (g) $("screenModeLabel").textContent = T("screen_playing", g.title);
+    $("btnEmuToggle").textContent = emu.running ? T("btn_pause") : T("btn_resume");
+  } else {
+    $("screenModeLabel").textContent = T("screen_preview");
+    $("btnEmuToggle").textContent = T("btn_play");
+  }
+
+  if (!state.hasCustomSyncMsg) setSyncMsg(T("sync_msg_default"));
+  if (!state.hasCustomFwMsg) setFwMsg(T("fw_msg_legal"));
+
+  renderCartList();
+  updateDeviceUi();
+}
 
 /* ---- Lightweight IndexedDB ROM Cache (instant reload of previously synced FM-1 games!) ---- */
 function openRomDb() {
@@ -67,7 +125,9 @@ const state = {
   device: null,
   cartDirty: false,
   busy: false,
-  crop240: true
+  crop240: true,
+  hasCustomSyncMsg: false,
+  hasCustomFwMsg: false
 };
 
 const emu = new window.Fm1NesPreview($("nesCanvas"), (fpsText) => {
@@ -175,13 +235,15 @@ window.addEventListener("keyup", (e) => {
 });
 
 /* ---- Cartridge Playlist Management ---- */
-function setSyncMsg(msg, kind = "") {
+function setSyncMsg(msg, kind = "", isCustom = false) {
+  state.hasCustomSyncMsg = isCustom;
   const el = $("syncMsg");
   el.textContent = msg;
   el.className = "dock-msg" + (kind ? ` msg-${kind}` : "");
 }
 
-function setFwMsg(msg, kind = "") {
+function setFwMsg(msg, kind = "", isCustom = false) {
+  state.hasCustomFwMsg = isCustom;
   const el = $("fwMsg");
   el.textContent = msg;
   el.className = "dock-msg" + (kind ? ` msg-${kind}` : "");
@@ -201,23 +263,23 @@ function renderCartList() {
   const maxKb = Math.floor(CART_MAX_PAYLOAD / 1024);
   const freeKb = Math.max(0, Math.floor((CART_MAX_PAYLOAD - usedBytes) / 1024));
 
-  $("capLabel").textContent = `已用 ${usedKb} / ${maxKb} KB（${displayCount} 款遊戲）`;
+  $("capLabel").textContent = T("cap_label", usedKb, maxKb, displayCount);
   $("capHint").textContent = freeKb >= 40
-    ? `還可再塞約 ${Math.floor(freeKb / 32)} 款遊戲`
-    : (freeKb > 0 ? `剩餘 ${freeKb} KB` : "容量已滿！");
+    ? T("cap_more", Math.floor(freeKb / 32))
+    : (freeKb > 0 ? T("cap_rem", freeKb) : T("cap_full"));
   $("capFill").style.width = `${pct.toFixed(1)}%`;
   $("capFill").classList.toggle("cap-warn", pct > 85);
 
   const canClearDevice = devCart && devCart.count > 0 && state.games.length === 0 && state.cartDirty;
   const syncBtn = $("btnSyncCart");
   if (canClearDevice) {
-    syncBtn.textContent = "🗑️ 清空 FM-1 卡帶（移除所有已裝遊戲）";
+    syncBtn.textContent = T("btn_sync_clear");
     syncBtn.disabled = state.busy;
   } else if (state.cartDirty && devCart) {
-    syncBtn.textContent = `🚀 套用變更到 FM-1（同步這 ${state.games.length} 款遊戲！）`;
+    syncBtn.textContent = T("btn_sync_apply", state.games.length);
     syncBtn.disabled = state.busy || state.games.length === 0 || usedBytes > CART_MAX_PAYLOAD;
   } else {
-    syncBtn.textContent = "🚀 同步這批遊戲到 FM-1（關機不遺失！）";
+    syncBtn.textContent = T("btn_sync_default");
     syncBtn.disabled = state.busy || state.games.length === 0 || usedBytes > CART_MAX_PAYLOAD;
   }
 
@@ -226,15 +288,15 @@ function renderCartList() {
       listEl.innerHTML = `
         <div class="empty-cart">
           <div class="empty-emoji">📟</div>
-          <div>FM-1 內已有 <strong>${devCart.count} 款遊戲</strong>（共 <strong>${usedKb} KB</strong>）</div>
-          <div class="empty-sub">目前 FM-1 韌體較舊無法回傳遊戲清單；請先升級到 <strong>v3.2（FM-1_7500010）</strong>，連上後就會直接列出每款名稱並支援單獨刪除！</div>
+          <div>${T("legacy_title", devCart.count, usedKb)}</div>
+          <div class="empty-sub">${T("legacy_sub")}</div>
         </div>`;
     } else {
       listEl.innerHTML = `
         <div class="empty-cart">
-          <div class="empty-emoji">🕹️</div>
-          <div>直接把 <code>.nes</code> 或 <code>.zip</code> 拖進來就能排清單！</div>
-          <div class="empty-sub">連上 FM-1 後也會自動載入裡面已裝的遊戲，支援單獨刪除、改名、排序與追加新遊戲！</div>
+          <div class="empty-emoji">🍄</div>
+          <div>${T("empty_title")}</div>
+          <div class="empty-sub">${T("empty_sub")}</div>
         </div>`;
     }
     return;
@@ -254,7 +316,7 @@ function renderCartList() {
     titleInput.className = "game-title-input";
     titleInput.value = g.title;
     titleInput.maxLength = 18;
-    titleInput.title = "顯示在 FM-1 螢幕上的英文名稱（最多 18 字）";
+    titleInput.title = T("title_input_tip");
     titleInput.addEventListener("change", () => {
       g.title = sanitizeTitle(titleInput.value);
       titleInput.value = g.title;
@@ -269,14 +331,14 @@ function renderCartList() {
     const playBtn = document.createElement("button");
     playBtn.type = "button";
     playBtn.className = "icon-btn icon-play";
-    playBtn.title = g.bytes ? "在網頁試玩這款遊戲" : "從 FM-1 讀回並在網頁試玩";
+    playBtn.title = g.bytes ? T("tip_play_local") : T("tip_play_dev");
     playBtn.textContent = g.id === state.playingId ? "🔊" : "▶";
     playBtn.addEventListener("click", () => previewGame(g.id));
 
     const upBtn = document.createElement("button");
     upBtn.type = "button";
     upBtn.className = "icon-btn";
-    upBtn.title = "往上移";
+    upBtn.title = T("tip_up");
     upBtn.textContent = "↑";
     upBtn.disabled = idx === 0;
     upBtn.addEventListener("click", () => {
@@ -289,7 +351,7 @@ function renderCartList() {
     const delBtn = document.createElement("button");
     delBtn.type = "button";
     delBtn.className = "icon-btn icon-del";
-    delBtn.title = "刪除這款遊戲（按下方同步鍵即可寫回 FM-1）";
+    delBtn.title = T("tip_del");
     delBtn.textContent = "✕";
     delBtn.addEventListener("click", () => {
       state.games = state.games.filter((x) => x.id !== g.id);
@@ -300,10 +362,12 @@ function renderCartList() {
         $("canvasOverlay").classList.remove("hidden");
         $("btnEmuToggle").disabled = true;
         $("btnEmuReset").disabled = true;
+        $("btnEmuToggle").textContent = T("btn_play");
+        $("screenModeLabel").textContent = T("screen_preview");
       }
       renderCartList();
       if (g.onDevice) {
-        setSyncMsg(`🗑️ 已從清單移除「${g.title}」—— 按下方藍色／綠色按鈕即可正式更新 FM-1！`, "");
+        setSyncMsg(T("sync_msg_removed", g.title), "", true);
       }
     });
 
@@ -322,13 +386,13 @@ async function ensureGameBytes(g) {
     }
   }
   if (!g.onDevice || !g.deviceOffset) {
-    throw new Error(`找不到「${g.title}」的 ROM 資料（請確認 FM-1 已升級至 v3.2 韌體）`);
+    throw new Error(T("err_no_bytes", g.title));
   }
   const access = state.midiAccess || await ensureMidi(false);
-  if (!access) throw new Error("請先連接 FM-1 才能讀回這顆遊戲");
-  setSyncMsg(`📥 正在從 FM-1 讀取「${g.title}」（${Math.ceil(g.size / 1024)} KB）...`, "");
+  if (!access) throw new Error(T("err_connect_first"));
+  setSyncMsg(T("sync_msg_reading", g.title, Math.ceil(g.size / 1024)), "", true);
   const bytes = await readRomFromFm1(access, g.deviceOffset, g.size, (pct) => {
-    setSyncMsg(`📥 讀取「${g.title}」進度 ${pct}%...`, "");
+    setSyncMsg(T("sync_msg_reading_pct", g.title, pct), "", true);
   });
   g.bytes = bytes;
   if (g.crc32) await cachePutRom(`${g.crc32}_${g.size}`, bytes);
@@ -347,11 +411,11 @@ async function previewGame(gameId) {
     $("canvasOverlay").classList.add("hidden");
     $("btnEmuToggle").disabled = false;
     $("btnEmuReset").disabled = false;
-    $("btnEmuToggle").textContent = "⏸ 暫停";
-    $("screenModeLabel").textContent = `試玩：${g.title}`;
+    $("btnEmuToggle").textContent = T("btn_pause");
+    $("screenModeLabel").textContent = T("screen_playing", g.title);
     renderCartList();
   } catch (err) {
-    setSyncMsg(`網頁試玩失敗：${err.message}`, "err");
+    setSyncMsg(T("err_preview_fail", err.message), "err", true);
   }
 }
 
@@ -369,12 +433,12 @@ function addRomBytes(rawBytes, fileName) {
 
   if (!info.fm1Compatible) {
     const firstFail = info.checks.find((c) => c.status === "fail");
-    setSyncMsg(`❌ 無法加入 ${fileName}：${firstFail ? firstFail.text : "格式不支援"}`, "err");
+    setSyncMsg(T("err_cant_add", fileName, firstFail ? firstFail.text : T("err_unsupported")), "err", true);
     return false;
   }
 
   if (state.games.length >= CART_MAX_GAMES) {
-    setSyncMsg(`❌ 最多只能放 ${CART_MAX_GAMES} 款遊戲喔！`, "err");
+    setSyncMsg(T("err_max_games", CART_MAX_GAMES), "err", true);
     return false;
   }
 
@@ -394,7 +458,7 @@ function addRomBytes(rawBytes, fileName) {
 
   const nextTotal = calcCartBytes([...state.games, candidate]);
   if (nextTotal > CART_MAX_PAYLOAD) {
-    setSyncMsg(`❌ 空間不夠放 ${fileName}（需 ${(bytes.length / 1024).toFixed(0)} KB，已超出 291 KB 上限）`, "err");
+    setSyncMsg(T("err_no_space", fileName, (bytes.length / 1024).toFixed(0)), "err", true);
     return false;
   }
 
@@ -405,9 +469,10 @@ function addRomBytes(rawBytes, fileName) {
   previewGame(candidate.id);
   setSyncMsg(
     autoFixed
-      ? `✅ 已加入「${candidate.title}」（自動修正 NES 2.0 標頭完成！）`
-      : `✅ 已加入「${candidate.title}」（${(bytes.length / 1024).toFixed(0)} KB・${info.mapperName}）`,
-    "ok"
+      ? T("ok_added_fix", candidate.title)
+      : T("ok_added", candidate.title, (bytes.length / 1024).toFixed(0), info.mapperName),
+    "ok",
+    true
   );
   return true;
 }
@@ -440,15 +505,15 @@ async function handleFiles(fileList) {
             if (addRomBytes(e.bytes, e.baseName)) added++;
           }
           if (added > 1) {
-            setSyncMsg(`🎉 已從 ${f.name} 自動解壓並加入 ${added} 款遊戲！`, "ok");
+            setSyncMsg(T("ok_zip_multi", f.name, added), "ok", true);
           }
         } else if (fwEntries.length > 0) {
           pendingFw = { bytes: fwEntries[0].bytes, name: fwEntries[0].baseName, sourceZip: f.name };
         } else {
-          setSyncMsg(`❌ ${f.name} 裡面找不到 .nes 或 .fwsc 檔案喔！`, "err");
+          setSyncMsg(T("err_zip_empty", f.name), "err", true);
         }
       } catch (err) {
-        setSyncMsg(`❌ 解壓 ${f.name} 失敗：${err.message}`, "err");
+        setSyncMsg(T("err_zip_fail", f.name, err.message), "err", true);
       }
       continue;
     }
@@ -457,10 +522,10 @@ async function handleFiles(fileList) {
   }
 
   if (pendingFw) {
-    const fromTxt = pendingFw.sourceZip ? `（已自動從 ${pendingFw.sourceZip} 解壓）` : "";
-    setFwMsg(`📦 已偵測到韌體 ${pendingFw.name}${fromTxt}！`, "ok");
-    if (window.confirm(`偵測到 FM-1 韌體檔「${pendingFw.name}」${fromTxt}\n\n要立即透過 WebMIDI 刷入 FM-1 嗎？`)) {
-      await runFirmwareBytes(pendingFw.bytes, pendingFw.name, "拖入韌體包");
+    const fromTxt = pendingFw.sourceZip ? T("fw_from_zip", pendingFw.sourceZip) : "";
+    setFwMsg(T("fw_detected", pendingFw.name, fromTxt), "ok", true);
+    if (window.confirm(T("fw_confirm_drop", pendingFw.name, fromTxt))) {
+      await runFirmwareBytes(pendingFw.bytes, pendingFw.name, T("fw_lbl_drop"));
     }
   }
 }
@@ -493,7 +558,7 @@ async function loadDeviceGamesIntoPlaylist(cart, force = false) {
   state.games = loaded;
   state.cartDirty = false;
   renderCartList();
-  setSyncMsg(`📟 已讀取 FM-1 內現有的 ${loaded.length} 款遊戲（可單獨點 ✕ 刪除、↑ 排序，或直接拖進新遊戲追加！）`, "ok");
+  setSyncMsg(T("sync_msg_loaded", loaded.length), "ok", true);
 }
 
 /* ---- WebMIDI Connection, Cartridge Sync, and Firmware / V15 Rollback ---- */
@@ -503,35 +568,35 @@ function updateDeviceUi() {
   renderCartList();
 
   if (!navigator.requestMIDIAccess) {
-    btn.textContent = "⚠️ 需用 Chrome / Edge";
-    line.textContent = "目前瀏覽器不支援 WebMIDI（請改用電腦版或 Android 版 Chrome / Edge）";
+    btn.textContent = T("btn_need_chrome");
+    line.textContent = T("dev_no_midi");
     return;
   }
 
   if (!state.device) {
-    btn.textContent = "🔌 連接 FM-1（WebMIDI）";
+    btn.textContent = T("btn_connect_idle");
     btn.className = "badge badge-sky badge-btn";
-    line.textContent = "尚未偵測到 FM-1 —— 插上 USB 線後點右上角「連接 FM-1」";
+    line.textContent = T("dev_idle");
     return;
   }
 
   const d = state.device;
   if (d.isNesMulti) {
-    btn.textContent = `🟢 已連線：${d.id}`;
+    btn.textContent = T("badge_online", d.id);
     btn.className = "badge badge-mint badge-btn";
-    line.textContent = `已連線 FM-1 紅白機多遊戲版（${d.id}）— 可直接同步遊戲或刷回 V15！`;
+    line.textContent = T("dev_connected_multi", d.id);
   } else if (d.isStock) {
-    btn.textContent = `🟡 官方韌體：${d.id}`;
+    btn.textContent = T("badge_stock", d.id);
     btn.className = "badge badge-sun badge-btn";
-    line.textContent = `已連線原廠 FM-1（${d.id}）— 可直接在下方刷入「紅白機多遊戲版 .fwsc」！`;
+    line.textContent = T("dev_connected_stock", d.id);
   } else if (d.isLoader) {
-    btn.textContent = `🟠 更新模式：${d.id}`;
+    btn.textContent = T("badge_loader", d.id);
     btn.className = "badge badge-sun badge-btn";
-    line.textContent = `FM-1 目前在更新載入模式（${d.id}）— 請在下方選取 .fwsc 繼續刷入！`;
+    line.textContent = T("dev_connected_loader", d.id);
   } else {
-    btn.textContent = `🟢 已連線：${d.id}`;
+    btn.textContent = T("badge_online", d.id);
     btn.className = "badge badge-mint badge-btn";
-    line.textContent = `已連線 FM-1（${d.id} / ${d.name}）— 支援 WebMIDI 刷入多遊戲版或回退 V15！`;
+    line.textContent = T("dev_connected_other", d.id, d.name);
   }
 }
 
@@ -545,15 +610,15 @@ async function ensureMidi(silent = false, forceLoadCart = false) {
     }
     updateDeviceUi();
     if (!state.device && !silent) {
-      const portInfo = found.ports.length
-        ? `（瀏覽器看到 MIDI 埠：${found.ports.join("、")}，但沒有收到 FM-1 回應）`
-        : "（瀏覽器目前看到 0 個 USB-MIDI 裝置 — 若還是舊版 CDC 韌體請先用 M-Flasher 刷入 fm1-nes-multi.fwsc，或試著拔線重插／重開 Chrome）";
-      setSyncMsg(`找不到 FM-1 ${portInfo}`, "err");
-      $("deviceStatusLine").textContent = `未偵測到 FM-1 ${portInfo}`;
+      const msg = found.ports.length
+        ? T("err_not_found_ports", found.ports.join(", "))
+        : T("err_not_found_zero");
+      setSyncMsg(msg, "err", true);
+      $("deviceStatusLine").textContent = msg;
     }
     return state.midiAccess;
   } catch (err) {
-    if (!silent) setSyncMsg(`WebMIDI 連線失敗：${err.message}`, "err");
+    if (!silent) setSyncMsg(T("err_midi_fail", err.message), "err", true);
     return null;
   }
 }
@@ -574,26 +639,24 @@ async function onSyncCart() {
 
   try {
     if (isClearAll) {
-      setSyncMsg("🗑️ 正在清空 FM-1 卡帶空間...", "");
+      setSyncMsg(T("sync_msg_clearing"), "", true);
       await clearCartridgeOnFm1(access);
       $("syncProgressBar").style.width = "100%";
       state.cartDirty = false;
-      setSyncMsg("🎉 已清空 FM-1 內的所有已裝遊戲！", "ok");
+      setSyncMsg(T("sync_msg_cleared"), "ok", true);
     } else {
-      // Pull back bytes of any kept on-device games not yet in browser cache!
       for (let i = 0; i < state.games.length; i++) {
         const g = state.games[i];
         if (!g.bytes) {
-          setSyncMsg(`📥 正在從 FM-1 備份保留的「${g.title}」(${i + 1}/${state.games.length})...`, "");
+          setSyncMsg(T("sync_msg_pulling", g.title, i + 1, state.games.length), "", true);
           await ensureGameBytes(g);
         }
       }
-      setSyncMsg("📡 正在透過 WebMIDI 寫入多遊戲卡帶到 FM-1 Flash（約 5～15 秒，請勿拔線）...", "");
+      setSyncMsg(T("sync_msg_writing"), "", true);
       const res = await syncCartridgeToFm1(access, state.games, (pct) => {
         $("syncProgressBar").style.width = `${pct}%`;
-        setSyncMsg(`🚀 寫入進度 ${pct}%（請勿拔線）...`, "");
+        setSyncMsg(T("sync_msg_writing_pct", pct), "", true);
       });
-      // Cache all synced ROMs so future reconnects are 100% instant!
       for (const g of state.games) {
         if (g.bytes) {
           g.crc32 = crc32(g.bytes);
@@ -602,7 +665,7 @@ async function onSyncCart() {
       }
       $("syncProgressBar").style.width = "100%";
       state.cartDirty = false;
-      setSyncMsg(`🎉 同步成功！已永久寫入 ${res.count} 款遊戲（${(res.payloadLen / 1024).toFixed(1)} KB），現在就能拔線開玩！`, "ok");
+      setSyncMsg(T("sync_msg_done", res.count, (res.payloadLen / 1024).toFixed(1)), "ok", true);
     }
 
     const refreshed = await detectFm1Device(access);
@@ -614,11 +677,17 @@ async function onSyncCart() {
       updateDeviceUi();
     }
   } catch (err) {
-    setSyncMsg(`❌ ${err.message}`, "err");
+    setSyncMsg(`❌ ${err.message}`, "err", true);
   } finally {
     state.busy = false;
     renderCartList();
   }
+}
+
+function setFwButtonsDisabled(disabled) {
+  $("btnFlashOnline").disabled = disabled;
+  $("btnFlashMulti").disabled = disabled;
+  $("btnFlashV15").disabled = disabled;
 }
 
 async function runFirmwareBytes(bytes, displayName, label) {
@@ -628,31 +697,50 @@ async function runFirmwareBytes(bytes, displayName, label) {
 
   state.busy = true;
   renderCartList();
-  $("btnFlashMulti").disabled = true;
-  $("btnFlashV15").disabled = true;
+  setFwButtonsDisabled(true);
   $("fwProgressWrap").classList.remove("hidden");
   $("fwProgressBar").style.width = "3%";
-  setFwMsg(`⏳ 準備刷入 ${label}（${displayName}）...`, "");
+  setFwMsg(T("fw_preparing", label, displayName), "", true);
 
   try {
     const installedId = await flashFwscOverMidi(
       access,
       bytes,
-      (msg) => setFwMsg(msg, ""),
+      (msg) => setFwMsg(msg, "", true),
       (pct) => { $("fwProgressBar").style.width = `${pct}%`; }
     );
     $("fwProgressBar").style.width = "100%";
-    setFwMsg(`🎉 刷入完成！FM-1 目前版本：${installedId}`, "ok");
+    setFwMsg(T("fw_done", installedId), "ok", true);
     const found = await detectFm1Device(access);
     state.device = found.device;
+    if (state.device && state.device.isNesMulti && state.device.cart) {
+      await loadDeviceGamesIntoPlaylist(state.device.cart, true);
+    }
     updateDeviceUi();
   } catch (err) {
-    setFwMsg(`❌ 刷入中斷：${err.message}`, "err");
+    setFwMsg(T("fw_interrupted", err.message), "err", true);
   } finally {
     state.busy = false;
-    $("btnFlashMulti").disabled = false;
-    $("btnFlashV15").disabled = false;
+    setFwButtonsDisabled(false);
     renderCartList();
+  }
+}
+
+async function runOnlineFirmwareFlash() {
+  if (state.busy) return;
+  setFwButtonsDisabled(true);
+  setFwMsg(T("fw_fetching"), "", true);
+  try {
+    const resp = await fetch(`${ONLINE_FW_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    if (bytes.length < 16384) throw new Error("Invalid firmware package");
+    setFwButtonsDisabled(false);
+    const verName = onlineMeta && onlineMeta.productId ? `fm1-nes-multi.fwsc (${onlineMeta.productId})` : "fm1-nes-multi.fwsc";
+    await runFirmwareBytes(bytes, verName, T("fw_lbl_online"));
+  } catch (_) {
+    setFwButtonsDisabled(false);
+    setFwMsg(T("fw_fetch_fail"), "err", true);
   }
 }
 
@@ -663,32 +751,43 @@ async function runFirmwareFlash(file, label) {
 
   if (file.name.toLowerCase().endsWith(".zip") || isZipBytes(bytes)) {
     try {
-      setFwMsg(`📦 正在自動解壓 ${file.name}...`, "");
+      setFwMsg(T("fw_unzipping", file.name), "", true);
       const fwEntries = await extractZipEntries(bytes, (base) => base.toLowerCase().endsWith(".fwsc"));
       if (fwEntries.length === 0) {
-        setFwMsg(`❌ ${file.name} 裡面找不到 .fwsc 韌體檔！`, "err");
+        setFwMsg(T("fw_no_fwsc_in_zip", file.name), "err", true);
         return;
       }
       bytes = fwEntries[0].bytes;
-      displayName = `${fwEntries[0].baseName} (自動解壓)`;
+      displayName = fwEntries[0].baseName;
     } catch (err) {
-      setFwMsg(`❌ 解壓 ${file.name} 失敗：${err.message}`, "err");
+      setFwMsg(T("err_zip_fail", file.name, err.message), "err", true);
       return;
     }
   }
   await runFirmwareBytes(bytes, displayName, label);
 }
 
+async function fetchOnlineMeta() {
+  try {
+    const r = await fetch(`${ONLINE_META_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (!r.ok) return;
+    const meta = await r.json();
+    if (meta && meta.productId) {
+      onlineMeta = meta;
+      $("fwOnlineDesc").textContent = T("fw_nes_ver", meta.productId, meta.commit || "latest");
+    }
+  } catch (_) {}
+}
+
 /* ---- Wire DOM Events ---- */
+document.querySelectorAll(".lang-btn").forEach((btn) => {
+  btn.addEventListener("click", () => applyLang(btn.dataset.lang));
+});
+
 $("btnPickRom").addEventListener("click", () => $("fileInput").click());
 $("fileInput").addEventListener("change", (e) => {
   handleFiles(e.target.files);
   e.target.value = "";
-});
-
-$("btnAddDemo").addEventListener("click", () => {
-  const rom = window.FM1Ines.makeDiagnosticRom(1);
-  addRomBytes(rom, "DEMO CHECKER.nes");
 });
 
 // Drag & Drop anywhere on the page
@@ -715,10 +814,10 @@ document.body.addEventListener("drop", (e) => {
 $("btnEmuToggle").addEventListener("click", () => {
   if (emu.running) {
     emu.stop();
-    $("btnEmuToggle").textContent = "▶ 繼續";
+    $("btnEmuToggle").textContent = T("btn_resume");
   } else {
     emu.start();
-    $("btnEmuToggle").textContent = "⏸ 暫停";
+    $("btnEmuToggle").textContent = T("btn_pause");
   }
 });
 $("btnEmuReset").addEventListener("click", () => {
@@ -743,35 +842,39 @@ $("tabPadGuide").addEventListener("click", () => {
   $("tabJamGuide").classList.remove("active");
   $("padGuideBody").classList.remove("hidden");
   $("jamGuideBody").classList.add("hidden");
-  $("kbTip").textContent = "方向鍵 / WASD・Z=A・X=B・Enter=開始";
+  $("kbTip").textContent = T("kb_tip_pad");
 });
 $("tabJamGuide").addEventListener("click", () => {
   $("tabJamGuide").classList.add("active");
   $("tabPadGuide").classList.remove("active");
   $("padGuideBody").classList.add("hidden");
   $("jamGuideBody").classList.remove("hidden");
-  $("kbTip").textContent = "在 FM-1 遊戲中按 PLAY 即可進入！";
+  $("kbTip").textContent = T("kb_tip_jam");
 });
 
 // WebMIDI & Firmware buttons
 $("btnMidiConnect").addEventListener("click", () => ensureMidi(false, true));
 $("btnSyncCart").addEventListener("click", onSyncCart);
+$("btnFlashOnline").addEventListener("click", runOnlineFirmwareFlash);
 
 $("btnFlashMulti").addEventListener("click", () => $("fwMultiInput").click());
 $("fwMultiInput").addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = "";
-  if (f) runFirmwareFlash(f, "紅白機多遊戲版");
+  if (f) runFirmwareFlash(f, T("fw_lbl_local"));
 });
 
 $("btnFlashV15").addEventListener("click", () => $("fwV15Input").click());
 $("fwV15Input").addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = "";
-  if (f) runFirmwareFlash(f, "官方 V15 / 自訂韌體");
+  if (f) runFirmwareFlash(f, T("fw_lbl_v15"));
 });
 
-// Boot init
+// Boot init: honor ?lang= or saved preference
 buildPiano();
-renderCartList();
-updateDeviceUi();
+const qsLang = new URLSearchParams(location.search).get("lang");
+let initLang = "zh";
+try { initLang = qsLang || localStorage.getItem("fm1_manual_lang") || "zh"; } catch (_) { initLang = qsLang || "zh"; }
+applyLang(initLang);
+fetchOnlineMeta();

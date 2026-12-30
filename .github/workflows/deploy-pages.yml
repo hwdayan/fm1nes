@@ -27,6 +27,13 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Bundle latest public release .fwsc into Pages (for 1-click online install)
+        run: |
+          mkdir -p web/firmware
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/fm1-nes-multi.fwsc" -o web/firmware/fm1-nes-multi.fwsc || rm -f web/firmware/fm1-nes-multi.fwsc
+          curl -fsSL "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/latest.json" -o web/firmware/latest.json || rm -f web/firmware/latest.json
+          ls -la web/firmware || true
+
       - name: Setup Pages
         uses: actions/configure-pages@v5
 

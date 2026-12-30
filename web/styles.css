@@ -902,3 +902,51 @@ body {
   color: #126b46;
   border-color: #9fe5c4;
 }
+
+/* Header Language Switcher */
+.lang-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  background: var(--cream);
+  padding: 2px;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.lang-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-weight: 800;
+  font-size: 0.74rem;
+  padding: 4px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.lang-btn.active {
+  background: var(--ink);
+  color: #fff;
+}
+
+.fw-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.site-footer {
+  text-align: center;
+  font-size: 0.78rem;
+  line-height: 1.55;
+  color: var(--muted);
+  padding: 4px 10px 8px;
+}
+.site-footer a {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

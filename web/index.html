@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FM-1 紅白機小玩家 🍄 多遊戲卡帶＋光鍵盤版</title>
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <title>FM-1 蘑菇小玩家 🍄 8-Bit 多卡帶＋光鍵盤工作室</title>
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div class="page">
@@ -13,12 +13,17 @@
       <div class="logo-wrap">
         <div class="logo-icon" aria-hidden="true">🍄</div>
         <div>
-          <h1>FM-1 紅白機小玩家</h1>
-          <p class="tagline">排多款遊戲 → 關機都在 → 一鍵切換光鍵盤 JAM 演奏！</p>
+          <h1 data-i18n="brand_title">FM-1 蘑菇小玩家</h1>
+          <p class="tagline" data-i18n="brand_tagline">排多款 8-Bit 卡帶 → 關機都在 → 一鍵切換光鍵盤 JAM 演奏！</p>
         </div>
       </div>
       <div class="badges">
-        <a class="badge badge-mint badge-btn" href="manual.html" style="text-decoration:none;">📖 操作手冊（中/EN/日）</a>
+        <div class="lang-bar" role="group" aria-label="Language switcher">
+          <button class="lang-btn active" data-lang="zh" type="button">繁中</button>
+          <button class="lang-btn" data-lang="en" type="button">EN</button>
+          <button class="lang-btn" data-lang="ja" type="button">日本語</button>
+        </div>
+        <a class="badge badge-mint badge-btn" id="manualLink" href="manual.html" style="text-decoration:none;" data-i18n="btn_manual">📖 操作手冊</a>
         <button class="badge badge-sky badge-btn" id="btnMidiConnect" type="button">🔌 連接 FM-1（WebMIDI）</button>
       </div>
     </header>
@@ -34,7 +39,7 @@
               <span class="dot dot-y"></span>
               <span class="dot dot-g"></span>
             </div>
-            <span class="bezel-title" id="screenModeLabel">FM-1 螢幕預覽</span>
+            <span class="bezel-title" id="screenModeLabel" data-i18n="screen_preview">FM-1 螢幕預覽</span>
             <span class="fps-chip" id="emuFpsLabel">READY</span>
           </div>
 
@@ -42,22 +47,22 @@
             <canvas id="nesCanvas" width="256" height="240"></canvas>
             <div class="canvas-overlay" id="canvasOverlay">
               <div class="overlay-bubble">
-                <div class="overlay-emoji">🎮</div>
-                <div class="overlay-title">拖進 .nes 或 .zip 都能直接讀！</div>
-                <div class="overlay-sub">自動解壓遊戲包＆韌體包，點右側就能先試玩 ✨</div>
+                <div class="overlay-emoji">🍄</div>
+                <div class="overlay-title" data-i18n="overlay_title">拖進 .nes 或 .zip 都能直接讀！</div>
+                <div class="overlay-sub" data-i18n="overlay_sub">支援水管蘑菇等經典 8-Bit 卡帶，點右側就能先試玩 ✨</div>
               </div>
             </div>
           </div>
 
           <div class="emu-bar">
             <div class="emu-bar-left">
-              <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled>▶ 開始</button>
-              <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled>↺ 重來</button>
+              <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled data-i18n="btn_play">▶ 開始</button>
+              <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled data-i18n="btn_reset">↺ 重來</button>
               <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">🖼 240×240</button>
             </div>
             <div class="emu-bar-right">
               <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
-              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="音量" />
+              <input type="range" id="volumeSlider" min="0" max="100" value="35" aria-label="Volume" />
             </div>
           </div>
         </div>
@@ -66,22 +71,22 @@
         <div class="piano-card">
           <div class="piano-head">
             <div class="mode-tabs">
-              <button class="tab-pill active" id="tabPadGuide" type="button">🎮 遊戲按鍵</button>
-              <button class="tab-pill" id="tabJamGuide" type="button">🎹 JAM 光鍵盤引擎</button>
+              <button class="tab-pill active" id="tabPadGuide" type="button" data-i18n="tab_pad">🎮 遊戲按鍵</button>
+              <button class="tab-pill" id="tabJamGuide" type="button" data-i18n="tab_jam">🎹 JAM 光鍵盤引擎</button>
             </div>
             <span class="kb-tip" id="kbTip">方向鍵 / WASD・Z=A・X=B・Enter=開始</span>
           </div>
           <div id="padGuideBody">
-            <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27 鍵互動鍵盤"></div>
+            <div class="piano-wrap" id="fm1Piano" aria-label="FM-1 27-Key Piano"></div>
           </div>
           <div class="jam-guide hidden" id="jamGuideBody">
             <div class="jam-grid">
-              <div class="jam-chip"><strong>🔴 REC 鍵（短按錄循環／長按清除）</strong><span>短按錄 BGM → 再短按定格進工作室；<strong>長按 0.7 秒一鍵清除錄音！</strong></span></div>
-              <div class="jam-chip"><strong>▶ PLAY ＆ SEL（兩段暫停＋閃燈續播）</strong><span>工作室第 1 下 PLAY＝暫停（<strong>SEL 閃燈按即續播</strong>）→ 第 2 下 PLAY 回遊戲！</span></div>
-              <div class="jam-chip"><strong>🎛️ FX 鍵（一鍵原音對比）</strong><span>遊戲中＆工作室隨時按 <strong>FX</strong> 秒切「自訂波形＋殘響 ↔ 純淨原版原音」！</span></div>
-              <div class="jam-chip"><strong>🐢 SELECT（35%～150%）＆ ALG</strong><span>SELECT 原調超慢練習（下限 35%）・ALG 選 2×2 田字聲部與主奏！</span></div>
-              <div class="jam-chip"><strong>✨ K1~K4（波形 / 8b·16b·Float / 燈數）</strong><span>每聲部 10 種波形（含毛蟲 ByteBeat）・K3 篩選最高音引導燈（預設 1最高）！</span></div>
-              <div class="jam-chip"><strong>⚙️ ENV~SEQ ＆ GLO（5 套任天堂配色）</strong><span>田字四鍵單獨靜音・按 <strong>GLO</strong> 換 紅白機/瑪利歐/卡比/薩爾達/超任奶茶！</span></div>
+              <div class="jam-chip"><strong data-i18n="jam_1_t"></strong><span data-i18n="jam_1_d"></span></div>
+              <div class="jam-chip"><strong data-i18n="jam_2_t"></strong><span data-i18n="jam_2_d"></span></div>
+              <div class="jam-chip"><strong data-i18n="jam_3_t"></strong><span data-i18n="jam_3_d"></span></div>
+              <div class="jam-chip"><strong data-i18n="jam_4_t"></strong><span data-i18n="jam_4_d"></span></div>
+              <div class="jam-chip"><strong data-i18n="jam_5_t"></strong><span data-i18n="jam_5_d"></span></div>
+              <div class="jam-chip"><strong data-i18n="jam_6_t"></strong><span data-i18n="jam_6_d"></span></div>
             </div>
           </div>
         </div>
@@ -93,12 +98,11 @@
 
         <div class="cart-head">
           <div>
-            <h2>🎒 我的多遊戲卡帶</h2>
-            <p class="cart-sub">寫進 FM-1 Flash，關機拔線都不會不見！</p>
+            <h2 data-i18n="cart_title">🎒 我的 8-Bit 多遊戲卡帶</h2>
+            <p class="cart-sub" data-i18n="cart_sub">寫進 FM-1 Flash，關機拔線都不會不見！</p>
           </div>
           <div class="cart-actions">
-            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button">➕ 加入 .nes / .zip</button>
-            <button class="btn btn-cream btn-mini" id="btnAddDemo" type="button">🧪 測試卡帶</button>
+            <button class="btn btn-pop btn-mini" id="btnPickRom" type="button" data-i18n="btn_add_rom">➕ 加入 .nes / .zip</button>
           </div>
         </div>
 
@@ -114,13 +118,7 @@
         </div>
 
         <!-- Game Playlist -->
-        <div class="game-list" id="gameList">
-          <div class="empty-cart">
-            <div class="empty-emoji">🕹️</div>
-            <div>把多顆 <code>.nes</code> 遊戲拖進來排清單！</div>
-            <div class="empty-sub">支援《瑪利歐》、《魂斗羅》、《洛克人》、《坦克大戰》等（約可塞 7～12 款）</div>
-          </div>
-        </div>
+        <div class="game-list" id="gameList"></div>
 
         <!-- Sync Button + Progress -->
         <div class="sync-dock">
@@ -130,7 +128,7 @@
           <div class="progress-wrap hidden" id="syncProgressWrap">
             <div class="progress-bar" id="syncProgressBar"></div>
           </div>
-          <div class="dock-msg" id="syncMsg">電腦 Chrome/Edge 或 Android 手機 Chrome 都能直接用 WebMIDI 同步！</div>
+          <div class="dock-msg" id="syncMsg"></div>
         </div>
       </section>
     </div>
@@ -142,51 +140,56 @@
 
       <div class="fw-head">
         <div>
-          <h2>🔧 韌體管理 ＆ 一鍵刷回官方 V15（免開 M-Flasher！）</h2>
-          <p class="cart-sub" id="deviceStatusLine">尚未偵測到 FM-1 —— 插上 USB 線後點右上角「連接 FM-1」</p>
+          <h2 data-i18n="fw_title">🔧 一鍵線上安裝韌體 ＆ 回退官方 V15（免裝軟體！）</h2>
+          <p class="cart-sub" id="deviceStatusLine"></p>
         </div>
       </div>
 
       <div class="fw-grid">
         <div class="fw-box fw-box-nes">
-          <div class="fw-title">🍄 安裝／更新「紅白機多遊戲＋JAM 版」</div>
-          <p class="fw-desc">可直接選從 GitHub Actions 下載的 <code>.zip</code>（免解壓！）或 <code>fm1-nes-multi.fwsc</code>，透過 WebMIDI 直接刷入。</p>
-          <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button">📦 選擇多遊戲版 .fwsc / .zip 刷入</button>
+          <div class="fw-title" data-i18n="fw_nes_title">🍄 一鍵安裝／更新「8-Bit 多遊戲＋JAM 版」</div>
+          <p class="fw-desc" id="fwOnlineDesc" data-i18n="fw_nes_desc"></p>
+          <div class="fw-btn-row">
+            <button class="btn btn-pop btn-mini" id="btnFlashOnline" type="button" data-i18n="btn_flash_online">⚡ 一鍵線上安裝／更新最新韌體</button>
+            <button class="btn btn-sky btn-mini" id="btnFlashMulti" type="button" data-i18n="btn_flash_local">📦 改選本機 .fwsc / .zip</button>
+          </div>
         </div>
 
         <div class="fw-box fw-box-v15">
-          <div class="fw-title">↩️ 一鍵刷回官方 V15（或其他合成器韌體）</div>
-          <p class="fw-desc">選擇你本機留存的原廠 <code>FM-1.fwsc</code>（或 <code>.zip</code>），一鍵刷回就能回 thefirmwarehub！</p>
-          <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button">↩️ 選擇本機 V15 .fwsc / .zip 刷回</button>
+          <div class="fw-title" data-i18n="fw_v15_title">↩️ 一鍵刷回官方 V15（或其他合成器韌體）</div>
+          <p class="fw-desc" data-i18n="fw_v15_desc"></p>
+          <div class="fw-btn-row">
+            <button class="btn btn-cream btn-mini" id="btnFlashV15" type="button" data-i18n="btn_flash_v15">↩️ 選擇本機 V15 .fwsc / .zip 刷回</button>
+          </div>
         </div>
       </div>
 
       <div class="progress-wrap hidden" id="fwProgressWrap">
         <div class="progress-bar" id="fwProgressBar"></div>
       </div>
-      <div class="dock-msg" id="fwMsg">🔒 法律安全：本網頁不內建或散佈任何商業遊戲 ROM 或 M-VAVE 原廠檔案，全部由你本機載入直接傳送。</div>
+      <div class="dock-msg" id="fwMsg"></div>
     </section>
 
     <!-- Collapsible Rescue / Tip Drawer -->
     <details class="more-drawer">
-      <summary>🛟 第一次從舊版升級 / 救磚工具說明</summary>
+      <summary data-i18n="drawer_summary">🛟 直接下載韌體 / 救磚熱鍵與開源工具</summary>
       <div class="drawer-body">
-        <p class="drawer-note">
-          • 如果你的 FM-1 目前裝的是<strong>舊版 CDC 測試韌體</strong>，請先用一次 <strong>M-Flasher</strong> 刷入 <code>fm1-nes-multi.fwsc</code>；之後換遊戲、升級韌體或刷回官方 V15，全部都在這個網頁用 <strong>WebMIDI</strong> 一鍵搞定！<br />
-          • 隨時保有 <code>m-bootloader</code> 安全網：關機按住 <strong>REC</strong> 開機進下載模式、按住 <strong>PLAY</strong> 開機進救援選單。
-        </p>
+        <p class="drawer-note" data-i18n="drawer_note"></p>
         <div class="drawer-links">
-          <a class="btn btn-mini btn-cream" href="https://github.com/hwdayan/fm1nes/actions" target="_blank" rel="noopener">☁️ 下載最新雲端編譯韌體</a>
-          <a class="btn btn-mini btn-cream" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener">💾 M-Flasher 救磚工具</a>
-          <a class="btn btn-mini btn-cream" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener">🕹 fm1-emu 模擬器</a>
+          <a class="btn btn-mini btn-cream" href="https://github.com/hwdayan/fm1nes/releases/latest" target="_blank" rel="noopener" data-i18n="link_release">⬇️ 直接下載最新 .fwsc（免登入）</a>
+          <a class="btn btn-mini btn-cream" href="https://github.com/jvitkauskas/m-flasher" target="_blank" rel="noopener" data-i18n="link_mflasher">💾 M-Flasher 救磚工具</a>
+          <a class="btn btn-mini btn-cream" href="https://joakimeriksson.github.io/fm1-emu/" target="_blank" rel="noopener" data-i18n="link_emu">🕹 fm1-emu 模擬器</a>
         </div>
       </div>
     </details>
+
+    <!-- Open-Source & felucca-bsp Attribution Footer -->
+    <footer class="site-footer" data-i18n="footer_credit"></footer>
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=15"></script>
-  <script src="js/emulator.js?v=15"></script>
-  <script type="module" src="js/app.js?v=15"></script>
+  <script src="js/ines.js?v=16"></script>
+  <script src="js/emulator.js?v=16"></script>
+  <script type="module" src="js/app.js?v=16"></script>
 </body>
 </html>

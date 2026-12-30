@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>FM-1 NES Multi &amp; JAM Studio — Visual User Manual</title>
+  <title>FM-1 8-Bit Pocket &amp; JAM Studio — Visual User Manual</title>
   <style>
     :root {
       --bg: #fff8ee;
@@ -194,7 +194,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="back-link" href="index.html" data-i18n="back_flasher">← 回到網頁傳檔器</a>
+      <a class="back-link" id="backFlasherLink" href="index.html" data-i18n="back_flasher">← 回到網頁傳檔器</a>
       <div class="lang-bar" role="group" aria-label="Language switcher">
         <button class="lang-btn active" data-lang="zh" type="button">繁體中文</button>
         <button class="lang-btn" data-lang="en" type="button">English</button>
@@ -208,8 +208,8 @@
     <!-- Hero -->
     <section class="hero">
       <div>
-        <h1 data-i18n="hero_title">🍄 FM-1 紅白機多遊戲 ＋ 演奏工作室操作手冊</h1>
-        <p data-i18n="hero_sub">一台口袋合成器，同時裝下多款經典 NES 遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！</p>
+        <h1 data-i18n="hero_title">🍄 FM-1 蘑菇小玩家 · 8-Bit 多卡帶＋演奏工作室手冊</h1>
+        <p data-i18n="hero_sub">一台口袋合成器，同時裝下多款經典 8-Bit 卡帶遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！</p>
         <div class="hero-chips">
           <span class="hero-chip" data-i18n="chip_1">⚡ 360 MHz 全速流暢</span>
           <span class="hero-chip" data-i18n="chip_2">💾 關機遊戲不遺失</span>
@@ -274,7 +274,7 @@
           <g id="svg-lcd">
             <rect x="242" y="34" width="170" height="150" rx="10" fill="#181214" stroke="#eab32e" stroke-width="2.5"/>
             <rect x="246" y="38" width="162" height="18" rx="4" fill="#b41c2e"/>
-            <text id="lbl-screen-hdr" x="327" y="51" fill="#fff8e7" font-size="10" font-weight="800" text-anchor="middle">紅白機演奏 · LOOP ON</text>
+            <text id="lbl-screen-hdr" x="327" y="51" fill="#fff8e7" font-size="10" font-weight="800" text-anchor="middle">8-BIT 演奏 · LOOP ON</text>
             <rect x="252" y="62" width="150" height="44" rx="5" fill="#2c2224" stroke="#7d5c28"/>
             <text id="lbl-screen-mid" x="327" y="80" fill="#ffd966" font-size="10" font-weight="800" text-anchor="middle">K1濾波 K2厚度 K3殘響 K4回音</text>
             <text id="lbl-screen-sub" x="327" y="96" fill="#9cf5c8" font-size="9.5" text-anchor="middle">目標: 主旋律  音色: FM鐘琴</text>
@@ -367,7 +367,7 @@
       <div class="card-head">
         <div>
           <h2 data-i18n="quick_title">🚀 30 秒快速上手流程</h2>
-          <p class="sub" data-i18n="quick_sub">只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩紅白機邊練音樂！</p>
+          <p class="sub" data-i18n="quick_sub">只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩 8-Bit 遊戲邊練音樂！</p>
         </div>
       </div>
       <div class="grid-3">
@@ -465,7 +465,7 @@
 
       <div class="grid-3" style="margin-top: 14px;">
         <div class="tip-box" data-i18n="tip_fx">
-          🎛️ <strong>一鍵原音對比（<span class="kbd">FX</span> 鍵）：</strong>無論在遊戲中或 JAM 工作室，按一下 <strong>FX</strong> 鍵就能秒切換「<strong>FX ON（效果器＋殘響）</strong>」與「<strong>RAW（100% 原版紅白機原音）</strong>」，隨時對比差異！（轉動任意效果旋鈕也會自動開啟 FX）
+          🎛️ <strong>一鍵原音對比（<span class="kbd">FX</span> 鍵）：</strong>無論在遊戲中或 JAM 工作室，按一下 <strong>FX</strong> 鍵就能秒切換「<strong>FX ON（效果器＋殘響）</strong>」與「<strong>RAW（100% 純淨 8-Bit 原音）</strong>」！
         </div>
         <div class="tip-box" data-i18n="tip_tempo">
           🐢 <strong>原調變速練習（SELECT 旋鈕）：</strong>在循環中轉動 <strong>SELECT</strong> 可將音樂調速至 <strong>40% ～ 150%</strong>，音高保持 100% 原調不變音，快歌也能慢慢跟彈！
@@ -487,16 +487,16 @@
 
       <div class="grid-3">
         <div class="step-box">
-          <h3 data-i18n="v0_t">1. 同原曲 (SAME NES)</h3>
-          <p data-i18n="v0_d">自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的紅白機！</p>
+          <h3 data-i18n="v0_t">1. 同原曲 (SAME 8-BIT)</h3>
+          <p data-i18n="v0_d">自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的 8-Bit 晶片！</p>
         </div>
         <div class="step-box">
           <h3 data-i18n="v1_t">2. 晶片 12% (CHIP 12%)</h3>
-          <p data-i18n="v1_d">經典銳利 12.5% 窄方波，像《洛克人》或《魂斗羅》主奏吉他一樣有穿透力。</p>
+          <p data-i18n="v1_d">經典銳利 12.5% 窄方波，像 80 年代經典動作射擊遊戲主奏吉他一樣有穿透力。</p>
         </div>
         <div class="step-box">
           <h3 data-i18n="v2_t">3. FM 鐘琴 (FM BELL)</h3>
-          <p data-i18n="v2_d">晶瑩剔透的 FM 電鋼琴／鐘琴，配紅白機和聲有超棒的 80 年代日系電玩感。</p>
+          <p data-i18n="v2_d">晶瑩剔透的 FM 電鋼琴／鐘琴，配復古晶片和聲有超棒的 80 年代日系電玩感。</p>
         </div>
         <div class="step-box">
           <h3 data-i18n="v3_t">4. 鋸齒波 (SAW LEAD)</h3>
@@ -569,7 +569,7 @@
               隨時按 <span class="kbd kbd-gold">GLO</span> 開啟，用 <span class="kbd">SELECT</span> 上下選，按 <span class="kbd kbd-mint">PLAY</span>（或轉 K1）切換數值，再按 <span class="kbd kbd-gold">GLO</span> 返回：
             </p>
             <ul style="margin:8px 0 0; padding-left:20px; font-size:13.5px; color:var(--ink);">
-              <li data-i18n="glo_1"><strong>面板配色 (THEME)：</strong>紅白機 / 掌機綠 / 霓虹紫 / 奶油粉</li>
+              <li data-i18n="glo_1"><strong>面板配色 (THEME)：</strong>經典紅白 / 水管英雄 / 粉紅星星 / 翡翠勇者 / 復古奶茶</li>
               <li data-i18n="glo_2"><strong>顯示語言 (LANGUAGE)：</strong>繁體中文 / English / 日本語</li>
               <li data-i18n="glo_3"><strong>效果音燈 (SFX LED)：</strong>微光 DIM / 關閉 OFF</li>
               <li data-i18n="glo_4"><strong>玩家鍵燈 (KEY LED)：</strong>關閉 OFF（預設）/ 開啟 ON</li>
@@ -579,23 +579,23 @@
 
           <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:8px;">
             <div class="swatch-card" style="background:#1b1418; color:#fff5dc;">
-              <strong data-i18n="th_fc">紅白機</strong>
+              <strong data-i18n="th_fc">經典紅白</strong>
               <div class="swatch-bar"><span style="background:#b41c2e"></span><span style="background:#e8b438"></span></div>
             </div>
             <div class="swatch-card" style="background:#102042; color:#fff;">
-              <strong data-i18n="th_ma">瑪利歐</strong>
+              <strong data-i18n="th_ma">水管英雄</strong>
               <div class="swatch-bar"><span style="background:#d92626"></span><span style="background:#ffd52e"></span><span style="background:#3be06e"></span></div>
             </div>
             <div class="swatch-card" style="background:#1d1633; color:#fff6fb;">
-              <strong data-i18n="th_kb">星之卡比</strong>
+              <strong data-i18n="th_kb">粉紅星星</strong>
               <div class="swatch-bar"><span style="background:#e04f8b"></span><span style="background:#ffd84d"></span><span style="background:#68d8ff"></span></div>
             </div>
             <div class="swatch-card" style="background:#0d1f17; color:#f4fce8;">
-              <strong data-i18n="th_zd">薩爾達</strong>
+              <strong data-i18n="th_zd">翡翠勇者</strong>
               <div class="swatch-bar"><span style="background:#1b6e47"></span><span style="background:#f5c83b"></span><span style="background:#5ce1ff"></span></div>
             </div>
             <div class="swatch-card" style="background:#e2d0b9; color:#261a14;">
-              <strong data-i18n="th_sn">超任奶茶</strong>
+              <strong data-i18n="th_sn">復古奶茶</strong>
               <div class="swatch-bar"><span style="background:#b83748"></span><span style="background:#b54b14"></span><span style="background:#167a4e"></span></div>
             </div>
           </div>
@@ -624,7 +624,7 @@
     </section>
 
     <footer>
-      <span data-i18n="footer_txt">FM-1 NES Multi &amp; FAMICOM JAM STUDIO · Open-Source (MPL-2.0 / Apache-2.0) · Built for M-VAVE FM-1</span>
+      <span data-i18n="footer_txt">Built on felucca-bsp (Hügelton Instruments · MPL-2.0) · PeakRacing/nes (Apache-2.0)</span>
     </footer>
   </main>
 
@@ -632,8 +632,8 @@
     const I18N = {
       zh: {
         back_flasher: "← 回到網頁傳檔器",
-        hero_title: "🍄 FM-1 紅白機多遊戲 ＋ 演奏工作室操作手冊",
-        hero_sub: "一台口袋合成器，同時裝下多款經典 NES 遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！",
+        hero_title: "🍄 FM-1 蘑菇小玩家 · 8-Bit 多卡帶＋演奏工作室手冊",
+        hero_sub: "一台口袋合成器，同時裝下多款經典 8-Bit 卡帶遊戲，還能在任意配樂一鍵定格循環、調慢練習、光鍵盤跟彈、玩四聲部效果器！",
         chip_1: "⚡ 360 MHz 全速流暢",
         chip_2: "💾 關機遊戲不遺失",
         chip_3: "🎹 6 種主奏音色＋殘響",
@@ -649,7 +649,7 @@
         map_btn_jam: "🎹 JAM 演奏工作室",
         map_btn_game: "🎮 遊戲模式",
         quick_title: "🚀 30 秒快速上手流程",
-        quick_sub: "只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩紅白機邊練音樂！",
+        quick_sub: "只要記住 PLAY 跟 REC 這兩顆鍵，馬上就能邊玩 8-Bit 遊戲邊練音樂！",
         q1_t: "選遊戲開玩",
         q1_d: "轉動 <span class='kbd'>SELECT</span> 選遊戲，按 <span class='kbd kbd-mint'>PLAY</span> 立即開始！在遊戲中左下角琴鍵是十字鍵、右下角 F5/G5 是 B/A 鍵。",
         q2_t: "一鍵抓配樂定格循環（長按 REC 清除）",
@@ -666,14 +666,14 @@
         fx_bass_1: "10 種波形任換", fx_bass_2: "8b / 16b / Float", fx_bass_3: "導引燈數篩選", fx_bass_4: "低頻厚度推進", why_bass: "⭐ 低音換鋸齒波超帶感，且刻意保持乾脆不進殘響不糊掉！",
         fx_drum_1: "5 種鼓音色", fx_drum_2: "8b / 16b / Float", fx_drum_3: "打擊力度 SNAP", fx_drum_4: "房間殘響", why_drum: "可切換原曲鼓 / 金屬鈸 / 厚大鼓 / 8b碎拍 / 毛蟲拍！",
         fx_jam_1: "10 種主奏波形", fx_jam_2: "8b / 16b / Float", fx_jam_3: "自然顫音 VIB", fx_jam_4: "主奏殘響", why_jam: "🎹 玩家手彈永遠完整 6 複音！也能用 PRESETS 旋鈕直接換波形。",
-        tip_fx: "🎛️ <strong>一鍵原音對比（<span class='kbd'>FX</span> 鍵）：</strong>無論在遊戲中或 JAM 工作室，按一下 <strong>FX</strong> 鍵就能秒切換「<strong>FX ON（自訂波形＋質地＋殘響）</strong>」與「<strong>RAW（100% 原版紅白機原音）</strong>」！",
+        tip_fx: "🎛️ <strong>一鍵原音對比（<span class='kbd'>FX</span> 鍵）：</strong>無論在遊戲中或 JAM 工作室，按一下 <strong>FX</strong> 鍵就能秒切換「<strong>FX ON（自訂波形＋質地＋殘響）</strong>」與「<strong>RAW（100% 純淨 8-Bit 原音）</strong>」！",
         tip_tempo: "🐢 <strong>原調變速練習（SELECT 旋鈕）：</strong>在循環中轉動 <strong>SELECT</strong> 可將音樂調速至 <strong>35% ～ 150%</strong>，音高保持 100% 原調不變音，快歌也能慢慢跟彈！",
         tip_mute: "🔇 <strong>卡拉 OK 去主旋律（ENV / LFO / ARP / SEQ）：</strong>按一下 <strong>ENV</strong> 就能單獨靜音原曲主旋律，留下和聲＋低音＋鼓組當你的專屬伴奏樂團！",
         synth_title: "✨ 6 種主奏合成器音色 ＆ EDIT 進階塑形頁",
         synth_sub: "轉動 <span class='kbd kbd-mint'>PRESETS</span>（或按 <span class='kbd'>SAVE</span>）切換音色；按 <span class='kbd'>EDIT</span> 讓 K1～K4 變成合成器塑形旋鈕！",
-        v0_t: "1. 同原曲 (SAME NES)", v0_d: "自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的紅白機！",
-        v1_t: "2. 晶片 12% (CHIP 12%)", v1_d: "經典銳利 12.5% 窄方波，像《洛克人》或《魂斗羅》主奏吉他一樣有穿透力。",
-        v2_t: "3. FM 鐘琴 (FM BELL)", v2_d: "晶瑩剔透的 FM 電鋼琴／鐘琴，配紅白機和聲有超棒的 80 年代日系電玩感。",
+        v0_t: "1. 同原曲 (SAME 8-BIT)", v0_d: "自動偵測遊戲當下的脈寬波形，跟原曲融為一體，彈起來最像原本的 8-Bit 晶片！",
+        v1_t: "2. 晶片 12% (CHIP 12%)", v1_d: "經典銳利 12.5% 窄方波，像 80 年代經典動作射擊遊戲主奏吉他一樣有穿透力。",
+        v2_t: "3. FM 鐘琴 (FM BELL)", v2_d: "晶瑩剔透的 FM 電鋼琴／鐘琴，配復古晶片和聲有超棒的 80 年代日系電玩感。",
         v3_t: "4. 鋸齒波 (SAW LEAD)", v3_d: "雙振盪器微失諧鋸齒波，寬厚飽滿的復古合成器主奏。",
         v4_t: "5. 溫潤笛 (WARM TRI)", v4_d: "三角波＋正弦波混合，柔和溫暖不搶戲，適合抒情或慢歌練習。",
         v5_t: "6. 復古琴 (ORGAN)", v5_d: "三泛音拉桿風琴音色，按和弦伴奏超有爵士／街機味道！",
@@ -686,26 +686,26 @@
         led_4_t: "預設不發光：玩家自己按的琴鍵", led_4_d: "手指按下去不會蓋掉原曲引導燈！（想發光也能在 GLO 開啟）",
         glo_how_t: "⚙️ GLO 設定選單（5 項即時生效）",
         glo_how_d: "隨時按 <span class='kbd kbd-gold'>GLO</span> 開啟，用 <span class='kbd'>SELECT</span> 上下選，按 <span class='kbd kbd-mint'>PLAY</span>（或轉 K1）切換數值，再按 <span class='kbd kbd-gold'>GLO</span> 返回：",
-        glo_1: "<strong>面板配色 (THEME)：</strong>紅白機 / 瑪利歐 / 星之卡比 / 薩爾達 / 超任奶茶",
+        glo_1: "<strong>面板配色 (THEME)：</strong>經典紅白 / 水管英雄 / 粉紅星星 / 翡翠勇者 / 復古奶茶",
         glo_2: "<strong>顯示語言 (LANGUAGE)：</strong>繁體中文 / English / 日本語",
         glo_3: "<strong>效果音燈 (SFX LED)：</strong>微光 DIM / 關閉 OFF",
         glo_4: "<strong>玩家鍵燈 (KEY LED)：</strong>關閉 OFF（預設）/ 開啟 ON",
         glo_5: "<strong>主奏比例 (JAM MIX)：</strong>50% ～ 150% 主奏與遊戲 BGM 音量平衡",
-        th_fc: "紅白機", th_ma: "瑪利歐", th_kb: "星之卡比", th_zd: "薩爾達", th_sn: "超任奶茶",
-        safe_title: "🛟 同步多款遊戲、更新韌體與 100% 安全回退 V15",
-        safe_sub: "電腦 Chrome / Edge 或 Android 手機 Chrome 接上傳輸線就能操作，完全免裝驅動程式！",
+        th_fc: "經典紅白", th_ma: "水管英雄", th_kb: "粉紅星星", th_zd: "翡翠勇者", th_sn: "復古奶茶",
+        safe_title: "🛟 同步多款遊戲、一鍵更新韌體與 100% 安全回退 V15",
+        safe_sub: "電腦 Chrome / Edge 或 Android 手機 Chrome 接上傳輸線就能操作，完全免登入 GitHub、免裝驅動程式！",
         s1_t: "🎒 雙向管理多款 .nes / .zip 遊戲（291 KB 永久卡帶）",
-        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 連上 FM-1 後會<strong>自動讀出機內已裝的遊戲清單與實際已用容量</strong>！可直接按 <code>✕</code> 單獨刪除任一款舊遊戲、拖入新的 <code>.nes</code> 或免解壓 <code>.zip</code> 追加遊戲（不需重找舊檔！）、排序或點 <code>▶</code> 在網頁試玩，最後按下「套用變更到 FM-1」即可永久寫入 Flash！",
+        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 可按一鍵直接線上安裝最新韌體，連上 FM-1 後會<strong>自動讀出機內已裝的遊戲清單與實際已用容量</strong>！可直接按 <code>✕</code> 單獨刪除任一款舊遊戲、拖入新的 <code>.nes</code> 或免解壓 <code>.zip</code> 追加遊戲（不需重找舊檔！）、排序或點 <code>▶</code> 在網頁試玩，最後按下「套用變更到 FM-1」即可永久寫入 Flash！",
         s2_t: "↩️ 一鍵回退官方 V15 ＆ 不變磚救援熱鍵",
         s2_d: "本韌體絕不覆寫開機引導區（<code>m-bootloader</code>）。想換回原廠 FM-1 合成器時，只需在網頁下方載入你本機留存的原廠 <code>FM-1.fwsc</code> 一鍵刷回即可！<br/>緊急救援：關機按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
-        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · 開源專案 (MPL-2.0 / Apache-2.0) · 專為 M-VAVE FM-1 打造",
+        footer_txt: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments · MPL-2.0）基底開發 · 8-Bit 核心採用 PeakRacing/nes（Apache-2.0）· 獨立開源社群專案，與任何遊戲主機品牌無關",
         svg_common: { glo: "GLO 設定", ch: ["主旋律", "和聲", "低音", "鼓組"] },
         svg_jam: {
           sel: "調速 35-150%", alg: "選效果聲部", pre: "切換6種音色",
           k1: "濾波/起音", k2: "厚度/延音", k3: "殘響/厚度", k4: "回音/音量",
           env: "靜音主旋律", lfo: "靜音和聲", arp: "靜音低音", seq: "靜音鼓組",
           edit: "切音色頁", play: "回遊戲", rec: "重錄循環",
-          hdr: "紅白機演奏 · LOOP ON", mid: "K1濾波 K2厚度 K3殘響 K4回音", sub: "目標: 主旋律  音色: FM鐘琴", bot: "[PLAY] 回遊戲 · [REC] 錄循環",
+          hdr: "8-BIT 演奏 · LOOP ON", mid: "K1濾波 K2厚度 K3殘響 K4回音", sub: "目標: 主旋律  音色: FM鐘琴", bot: "[PLAY] 回遊戲 · [REC] 錄循環",
           piano: "🎹 JAM 工作室：27 鍵自由跟彈！（最亮＝主旋律 ｜ 中亮＝和聲/低音 ｜ 微光＝效果音）"
         },
         svg_game: {
@@ -719,8 +719,8 @@
       },
       en: {
         back_flasher: "← Back to Web Flasher",
-        hero_title: "🍄 FM-1 NES Multi-Cart & JAM Studio User Manual",
-        hero_sub: "Pack multiple classic NES games into your pocket synth, freeze-loop any game soundtrack on the fly, slow it down to practice, and jam along with light-up guide LEDs and per-voice FX!",
+        hero_title: "🍄 FM-1 8-Bit Pocket & JAM Studio User Manual",
+        hero_sub: "Pack multiple classic 8-bit cartridges into your pocket synth, freeze-loop any game soundtrack on the fly, slow it down to practice, and jam along with light-up guide LEDs and per-voice FX!",
         chip_1: "⚡ Full-Speed 360 MHz",
         chip_2: "💾 Persistent Flash Cart",
         chip_3: "🎹 6 Synth Voices + Reverb",
@@ -753,13 +753,13 @@
         fx_bass_1: "10 Waveforms", fx_bass_2: "8b / 16b / Float", fx_bass_3: "LED Cap Filter", fx_bass_4: "Sub Punch", why_bass: "⭐ Sawtooth bass hits hard and stays DRY so low-end never gets muddy!",
         fx_drum_1: "5 Drum Kits", fx_drum_2: "8b / 16b / Float", fx_drum_3: "Hit Snap", fx_drum_4: "Room Reverb", why_drum: "Pick ORIG / METAL / KICK / 8-bit CRUSH / BYTEBEAT percussion!",
         fx_jam_1: "10 Synth Waves", fx_jam_2: "8b / 16b / Float", fx_jam_3: "Vibrato", fx_jam_4: "Synth Reverb", why_jam: "🎹 Player keyboard ALWAYS has full 6-voice polyphony!",
-        tip_fx: "🎛️ <strong>1-Tap FX / RAW Original Bypass (<span class='kbd'>FX</span> button):</strong> Press <strong>FX</strong> anytime in Game Mode or JAM Studio to A/B compare <strong>FX ON</strong> vs <strong>100% Pure Raw NES Sound</strong>!",
+        tip_fx: "🎛️ <strong>1-Tap FX / RAW Original Bypass (<span class='kbd'>FX</span> button):</strong> Press <strong>FX</strong> anytime in Game Mode or JAM Studio to A/B compare <strong>FX ON</strong> vs <strong>100% Pure Raw 8-Bit Sound</strong>!",
         tip_tempo: "🐢 <strong>Pitch-Preserving Practice Tempo (SELECT):</strong> Turn <strong>SELECT</strong> while looping to adjust speed from <strong>35% to 150%</strong> with 100% original pitch!",
         tip_mute: "🔇 <strong>Instant Karaoke Mute (ENV / LFO / ARP / SEQ):</strong> Tap <strong>ENV</strong> to mute the original Lead melody and solo over the real NES backing band!",
         synth_title: "✨ 6 Polyphonic Synth Voices & EDIT Shaping Page",
         synth_sub: "Turn <span class='kbd kbd-mint'>PRESETS</span> (or tap <span class='kbd'>SAVE</span>) to switch voices; tap <span class='kbd'>EDIT</span> to turn K1–K4 into synth envelope & tone shapers!",
-        v0_t: "1. SAME NES", v0_d: "Tracks the game's live Pulse 1 duty cycle so your lead blends seamlessly with the original cartridge.",
-        v1_t: "2. CHIP 12%", v1_d: "Crisp 12.5% narrow pulse wave — cuts through the mix like classic Mega Man or Contra lead guitars.",
+        v0_t: "1. SAME 8-BIT", v0_d: "Tracks the game's live Pulse 1 duty cycle so your lead blends seamlessly with the original cartridge.",
+        v1_t: "2. CHIP 12%", v1_d: "Crisp 12.5% narrow pulse wave — cuts through the mix like classic 80s action-shooter lead guitars.",
         v2_t: "3. FM BELL", v2_d: "Glassy 2-operator FM electric bell that pairs wonderfully with chiptune arpeggios.",
         v3_t: "4. SAW LEAD", v3_d: "Dual detuned sawtooth oscillators for fat, wide retro synthesizer leads.",
         v4_t: "5. WARM TRI", v4_d: "Smooth triangle + sine blend — soft and cozy for ballads and slow practice.",
@@ -773,26 +773,26 @@
         led_4_t: "OFF by Default: Your Own Keypresses", led_4_d: "Your fingers won't obscure the original song's LED guide! (Optional ON in GLO)",
         glo_how_t: "⚙️ GLO Settings Menu (5 Live Options)",
         glo_how_d: "Press <span class='kbd kbd-gold'>GLO</span> anytime, scroll with <span class='kbd'>SELECT</span>, change with <span class='kbd kbd-mint'>PLAY</span> (or K1), and press <span class='kbd kbd-gold'>GLO</span> to close:",
-        glo_1: "<strong>THEME:</strong> Famicom / Mario / Kirby / Zelda / SNES Cream",
+        glo_1: "<strong>THEME:</strong> Classic Red / Plumber Blue / Star Pink / Emerald Hero / Retro Milk-Tea",
         glo_2: "<strong>LANGUAGE:</strong> 繁體中文 / English / 日本語",
         glo_3: "<strong>SFX LED:</strong> DIM / OFF",
         glo_4: "<strong>KEY LED:</strong> OFF (default) / ON",
-        glo_5: "<strong>JAM MIX:</strong> 50% – 150% synth balance vs NES BGM",
-        th_fc: "Famicom", th_ma: "Mario", th_kb: "Kirby", th_zd: "Zelda", th_sn: "SNES",
-        safe_title: "🛟 Multi-Game Sync, Updates & 1-Click V15 Rollback",
-        safe_sub: "Works directly in Desktop Chrome/Edge and Android Chrome over standard USB-MIDI — zero drivers needed!",
+        glo_5: "<strong>JAM MIX:</strong> 50% – 150% synth balance vs game BGM",
+        th_fc: "Classic Red", th_ma: "Plumber", th_kb: "Star Pink", th_zd: "Emerald", th_sn: "Milk-Tea",
+        safe_title: "🛟 Multi-Game Sync, 1-Click Updates & V15 Rollback",
+        safe_sub: "Works directly in Desktop Chrome/Edge and Android Chrome over standard USB-MIDI — no GitHub login or drivers needed!",
         s1_t: "🎒 Two-Way .nes / .zip Cartridge Manager (291 KB Flash)",
-        s1_d: "Connecting your FM-1 in the <a href='index.html'>Web Flasher</a> <strong>automatically loads every installed game name, size &amp; true used KB</strong>! Delete any single game with <code>✕</code>, reorder, preview with <code>▶</code>, or drop new <code>.nes</code> / <code>.zip</code> files to append without re-uploading old ROMs!",
+        s1_d: "Install the latest firmware in 1 click on the <a href='index.html'>Web Flasher</a>, then connect FM-1 to <strong>automatically load every installed game name, size &amp; true used KB</strong>! Delete any single game with <code>✕</code>, reorder, preview with <code>▶</code>, or drop new <code>.nes</code> / <code>.zip</code> files to append without re-uploading old ROMs!",
         s2_t: "↩️ 1-Click Stock V15 Rollback & Rescue Hotkeys",
         s2_d: "Never touches <code>m-bootloader</code>. Load your own local stock <code>FM-1.fwsc</code> in the Web Flasher to return to V15 anytime!<br/>Rescue hotkeys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
-        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · Open-Source (MPL-2.0 / Apache-2.0) · Built for M-VAVE FM-1",
+        footer_txt: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by PeakRacing/nes (Apache-2.0) · Independent open-source project, not affiliated with any console manufacturer.",
         svg_common: { glo: "GLO SET", ch: ["LEAD", "HARM", "BASS", "DRUM"] },
         svg_jam: {
           sel: "Tempo 35-150%", alg: "FX Target", pre: "6 Synth Voices",
           k1: "LPF / ATK", k2: "Grit / REL", k3: "Reverb / DETN", k4: "Echo / VOL",
           env: "Mute Lead", lfo: "Mute Harm", arp: "Mute Bass", seq: "Mute Drum",
           edit: "FX / SYN", play: "To Game", rec: "New Loop",
-          hdr: "FAMICOM JAM · LOOP ON", mid: "K1 LPF  K2 GRIT  K3 REVB  K4 ECHO", sub: "TGT: LEAD   VOICE: FM BELL", bot: "[PLAY] GAME · [REC] LOOP",
+          hdr: "8-BIT JAM · LOOP ON", mid: "K1 LPF  K2 GRIT  K3 REVB  K4 ECHO", sub: "TGT: LEAD   VOICE: FM BELL", bot: "[PLAY] GAME · [REC] LOOP",
           piano: "🎹 JAM STUDIO: Play all 27 keys! (FULL=Lead | MID=Harm/Bass | DIM=SFX)"
         },
         svg_game: {
@@ -806,8 +806,8 @@
       },
       ja: {
         back_flasher: "← ウェブフラッシャーへ戻る",
-        hero_title: "🍄 FM-1 ファミコンマルチ＆演奏スタジオ 操作マニュアル",
-        hero_sub: "ポケットシンセ1台に複数の名作NESゲームを保存！好きなBGMをワンボタンでフリーズループ＆スロー練習、光る鍵盤とパート別エフェクトで一緒にセッションできます。",
+        hero_title: "🍄 FM-1 8-Bit ポケット＆演奏スタジオ 操作マニュアル",
+        hero_sub: "ポケットシンセ1台に複数の名作 8-Bit カセットを保存！好きなBGMをワンボタンでフリーズループ＆スロー練習、光る鍵盤とパート別エフェクトで一緒にセッションできます。",
         chip_1: "⚡ 360 MHz フルスピード",
         chip_2: "💾 電源OFFでもゲーム保持",
         chip_3: "🎹 6種シンセ音色＋リバーブ",
@@ -840,13 +840,13 @@
         fx_bass_1: "10種波形", fx_bass_2: "8b / 16b / Float", fx_bass_3: "LED上限設定", fx_bass_4: "重低音パンチ", why_bass: "⭐ ノコギリ波ベースが迫力満点！残響無しで芯のある低音に。",
         fx_drum_1: "5種ドラム", fx_drum_2: "8b / 16b / Float", fx_drum_3: "アタック感", fx_drum_4: "ルーム残響", why_drum: "原曲 / メタル / キック / 8b砕 / バイトビートから選択可能！",
         fx_jam_1: "10種シンセ波形", fx_jam_2: "8b / 16b / Float", fx_jam_3: "ビブラート", fx_jam_4: "リード残響", why_jam: "🎹 自分の手弾き鍵盤は常にフル6ポリフォニー対応！",
-        tip_fx: "🎛️ <strong>ワンボタン原音比較（<span class='kbd'>FX</span> ボタン）：</strong>ゲーム中でもスタジオでも <strong>FX</strong> を押すだけで「<strong>FX ON</strong>」と「<strong>RAW（100%純正NES原音）</strong>」を瞬時に切り替えられます！",
+        tip_fx: "🎛️ <strong>ワンボタン原音比較（<span class='kbd'>FX</span> ボタン）：</strong>ゲーム中でもスタジオでも <strong>FX</strong> を押すだけで「<strong>FX ON</strong>」と「<strong>RAW（100%純正 8-Bit 原音）</strong>」を瞬時に切り替えられます！",
         tip_tempo: "🐢 <strong>音程そのままスロー練習（SELECT ノブ）：</strong>ループ中に <strong>SELECT</strong> を回すと <strong>35%〜150%</strong> でテンポ調整可能。ピッチは100%原曲のまま！",
         tip_mute: "🔇 <strong>カラオケ感覚で主旋律オフ（ENV / LFO / ARP / SEQ）：</strong><strong>ENV</strong> を押すと原曲の主旋律だけをミュートし、伴奏に合わせて主役を弾けます！",
         synth_title: "✨ 6種類のポリフォニック音色 ＆ EDIT シンセ調整ページ",
         synth_sub: "<span class='kbd kbd-mint'>PRESETS</span>（または <span class='kbd'>SAVE</span>）で音色切替；<span class='kbd'>EDIT</span> を押すと K1〜K4 がシンセのエンベロープ調整になります！",
-        v0_t: "1. 原曲同音 (SAME NES)", v0_d: "ゲームのPulse 1デューティ比を自動追従。原曲と完全に馴染む王道チップチューン。",
-        v1_t: "2. チップ 12% (CHIP 12%)", v1_d: "切れ味鋭い 12.5% パルス波。ロックマンや魂斗羅のような抜けるリードに最適。",
+        v0_t: "1. 原曲同音 (SAME 8-BIT)", v0_d: "ゲームのPulse 1デューティ比を自動追従。原曲と完全に馴染む王道チップチューン。",
+        v1_t: "2. チップ 12% (CHIP 12%)", v1_d: "切れ味鋭い 12.5% パルス波。80年代の名作アクションゲームのような抜けるリードに最適。",
         v2_t: "3. FMベル (FM BELL)", v2_d: "透明感あふれる2オペレータFMベル。80年代ゲーム音楽と相性抜群です。",
         v3_t: "4. ノコギリ (SAW LEAD)", v3_d: "2基のデチューン・ノコギリ波による太くて華やかなレトロシンセリード。",
         v4_t: "5. フルート (WARM TRI)", v4_d: "三角波＋サイン波の優しい音色。ゆったりした曲や練習にぴったり。",
@@ -860,26 +860,26 @@
         led_4_t: "初期設定オフ：自分の押鍵LED", led_4_d: "自分の指で原曲ガイドLEDが隠れません！（GLO からオンにも変更可能）",
         glo_how_t: "⚙️ GLO 設定メニュー（5項目・即時反映）",
         glo_how_d: "<span class='kbd kbd-gold'>GLO</span> で開き、<span class='kbd'>SELECT</span> で移動、<span class='kbd kbd-mint'>PLAY</span>（またはK1）で変更、<span class='kbd kbd-gold'>GLO</span> で閉じます：",
-        glo_1: "<strong>テーマ (THEME)：</strong>ファミコン / マリオ / カービィ / ゼルダ / スーファミ",
+        glo_1: "<strong>テーマ (THEME)：</strong>クラシック赤白 / パイプブルー / スターピンク / エメラルド / レトロミルク",
         glo_2: "<strong>言語 (LANGUAGE)：</strong>繁體中文 / English / 日本語",
         glo_3: "<strong>効果音灯 (SFX LED)：</strong>弱光 DIM / オフ OFF",
         glo_4: "<strong>鍵盤灯 (KEY LED)：</strong>オフ OFF（既定）/ オン ON",
         glo_5: "<strong>バランス (JAM MIX)：</strong>50%〜150% シンセとBGMの音量バランス",
-        th_fc: "ファミコン", th_ma: "マリオ", th_kb: "カービィ", th_zd: "ゼルダ", th_sn: "スーファミ",
-        safe_title: "🛟 ゲーム転送・ファーム更新・ワンクリック V15 復元",
-        safe_sub: "PC の Chrome/Edge や Android の Chrome から USB-MIDI で直接操作でき、ドライバ不要です！",
+        th_fc: "クラシック赤白", th_ma: "パイプブルー", th_kb: "スターピンク", th_zd: "エメラルド", th_sn: "レトロミルク",
+        safe_title: "🛟 ゲーム転送・ワンクリック更新・純正 V15 復元",
+        safe_sub: "PC の Chrome/Edge や Android の Chrome から USB-MIDI で直接操作でき、GitHub ログインやドライバは不要です！",
         s1_t: "🎒 複数 .nes / .zip 双方向管理（291 KB フラッシュ）",
-        s1_d: "<a href='index.html'>ウェブフラッシャー</a> に FM-1 を接続すると<strong>本体内のゲーム名・サイズ・実際の使用容量を自動読み込み</strong>！<code>✕</code> で1本だけ削除したり、古いROMを再アップロードせずに新しい <code>.nes</code> / <code>.zip</code> を追加してそのまま反映できます！",
+        s1_d: "<a href='index.html'>ウェブフラッシャー</a> からボタン1つで最新ファームを導入でき、FM-1 を接続すると<strong>本体内のゲーム名・サイズ・実際の使用容量を自動読み込み</strong>！<code>✕</code> で1本だけ削除したり、古いROMを再アップロードせずに新しい <code>.nes</code> / <code>.zip</code> を追加してそのまま反映できます！",
         s2_t: "↩️ 純正 V15 への復元 ＆ セーフティ起動キー",
         s2_d: "<code>m-bootloader</code> 領域は一切変更しません。お手元の純正 <code>FM-1.fwsc</code> をウェブ画面で選べばいつでも純正シンセへ戻せます！<br/>緊急キー：<span class='kbd kbd-red'>REC</span> を押しながら電源ON＝書込モード / <span class='kbd kbd-mint'>PLAY</span> を押しながら電源ON＝レスキューメニュー。",
-        footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · オープンソース (MPL-2.0 / Apache-2.0) · M-VAVE FM-1 専用",
+        footer_txt: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは PeakRacing/nes（Apache-2.0）を使用 · 独立したオープンソース作品であり、各ゲーム機メーカーとは無関係です。",
         svg_common: { glo: "GLO 設定", ch: ["主旋律", "ハモリ", "ベース", "ドラム"] },
         svg_jam: {
           sel: "テンポ 35-150%", alg: "FX対象パート", pre: "6種音色切替",
           k1: "LPF/アタック", k2: "太さ/リリース", k3: "残響/太さ", k4: "エコー/音量",
           env: "主旋律消音", lfo: "ハモリ消音", arp: "ベース消音", seq: "ドラム消音",
           edit: "FX/シンセ", play: "ゲームへ", rec: "再録音",
-          hdr: "ファミコン演奏 · ループ中", mid: "K1LPF K2太さ K3残響 K4エコー", sub: "対象: 主旋律  音色: FMベル", bot: "[PLAY] ゲームへ · [REC] 録音",
+          hdr: "8-BIT 演奏 · ループ中", mid: "K1LPF K2太さ K3残響 K4エコー", sub: "対象: 主旋律  音色: FMベル", bot: "[PLAY] ゲームへ · [REC] 録音",
           piano: "🎹 演奏スタジオ：27鍵盤でセッション！（最大光＝主旋律 ｜ 中光＝ハモリ/ベース ｜ 弱光＝効果音）"
         },
         svg_game: {
@@ -961,6 +961,8 @@
         const key = el.getAttribute("data-i18n");
         if (dict[key] !== undefined) el.innerHTML = dict[key];
       });
+      const bl = document.getElementById("backFlasherLink");
+      if (bl) bl.href = "index.html?lang=" + lang;
       updateSvgLabels();
     }
 
