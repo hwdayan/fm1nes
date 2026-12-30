@@ -25,7 +25,7 @@ import lz4blk  # noqa: E402
 APP_XIP = 0x02000120
 LOADER_LOAD = 0x01C0A800
 LOADER_NAME = b"usb_hid_ota.bin"
-DEFAULT_PRODUCT = "FM-1_7500006"
+DEFAULT_PRODUCT = "FM-1_7500007"
 
 
 def run(cmd, capture=False):
@@ -117,7 +117,7 @@ def build_app(tc: Path, bsp: Path, peak_nes: Path, out: Path) -> Path:
         *inc_flags,
     ]
     nes_flags = [
-        "-O2", "-ffunction-sections", "-fno-builtin",
+        "-O3", "-ffunction-sections", "-fno-builtin",
         "-Wall", "-Wno-unused-function", "-Wno-unused-variable",
         *inc_flags,
     ]

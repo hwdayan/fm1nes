@@ -104,6 +104,7 @@ int main(void)
         int stereo_diff = 0;
         jam_init();
         g_jam.jam_active = 1;
+        g_jam.fx_bypass = 0; /* FX ON for Stereo Reverb & Echo verification */
         g_jam.voice_mode = (uint8_t)v;
         g_jam.live_notes = (1u << 7) | (1u << 11) | (1u << 14); /* C4-E4-G4 triad */
         g_jam.fx[FX_TGT_ALL][0] = 85;
@@ -132,6 +133,23 @@ int main(void)
         }
         assert(peak > 10000);
         assert(stereo_diff == 1); /* Stereo Schroeder Reverb produces real L/R width! */
+    }
+
+    /* 2b. Test FX Bypass (RAW Original NES mode: zero reverb L/R diff, exact dry output) */
+    {
+        int32_t peak = 0;
+        jam_init();
+        assert(g_jam.fx_bypass == 1);
+        g_jam.audio_running = 1;
+        for (i = 0; i < 300u; i++)
+            jam_ring_push_pair((i & 8u) ? 8000 : -8000, 4000);
+        jam_render_audio_block(dma_out, 256u);
+        for (i = 0; i < 256u; i++) {
+            assert(dma_out[2u * i] == dma_out[2u * i + 1u]); /* pure raw mono L == R */
+            int32_t s = dma_out[2u * i] < 0 ? -dma_out[2u * i] : dma_out[2u * i];
+            if (s > peak) peak = s;
+        }
+        assert(peak > 10000);
     }
 
     /* 3. Run 25 real frames of built-in FM1_DEMO_ROM on PeakRacing/nes + nes_apu_jam */
@@ -213,7 +231,13 @@ int main(void)
         /* Pressing PLAY without REC instantly resumes previous loop! */
         assert(apu_looper_resume_last(&host_nes) == 1);
         assert(g_looper.state == APU_LOOP_PLAY);
-        apu_looper_stop_play(&host_nes);
+
+        /* Long-press REC clears the recording completely! */
+        apu_looper_clear(&host_nes);
+        assert(g_looper.state == APU_LOOP_IDLE);
+        assert(g_looper.loop_frames == 0u);
+        assert(g_looper.event_count == 0u);
+        assert(apu_looper_resume_last(&host_nes) == 0);
     }
 
     /* 5. Test 3-tier Sweep SFX detection */

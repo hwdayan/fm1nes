@@ -14,7 +14,7 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500006"
+#define FELUCCA_ID               "FM-1_7500007"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")
@@ -131,20 +131,34 @@ static void audio_resume_after_flash(void)
     }
 }
 
-/* 3-level hardware LED helper (full / mid / dim) for all 41 FM-1 keys */
-static void fm1_set_key_led_levels(uint32_t id, int full, int mid, int dim)
+/* O(1) precomputed 41-key hardware LED lookup table (eliminates 2,296 loop iterations per frame!) */
+static uint8_t g_led_col[41];
+static uint8_t g_led_bit[41];
+
+static void fm1_led_lut_init(void)
 {
-    uint32_t p, r;
+    uint32_t i, p, r;
+    for (i = 0; i < 41u; i++) { g_led_col[i] = 0xFFu; g_led_bit[i] = 0u; }
     for (p = 0; p < FM1_NCOL; p++) {
         for (r = 1u; r < 5u; r++) {
-            if (FM1_KEYMAP[r][p] == (int8_t)id) {
-                uint8_t bit = (uint8_t)(1u << r);
-                if (full) fm1_led[p] |= bit;     else fm1_led[p] &= (uint8_t)~bit;
-                if (mid)  fm1_led_mid[p] |= bit; else fm1_led_mid[p] &= (uint8_t)~bit;
-                if (dim)  fm1_led_dim[p] |= bit; else fm1_led_dim[p] &= (uint8_t)~bit;
+            int8_t id = FM1_KEYMAP[r][p];
+            if (id >= 0 && id < 41) {
+                g_led_col[(uint32_t)id] = (uint8_t)p;
+                g_led_bit[(uint32_t)id] = (uint8_t)(1u << r);
             }
         }
     }
+}
+
+static void fm1_set_key_led_levels(uint32_t id, int full, int mid, int dim)
+{
+    if (id >= 41u) return;
+    uint8_t p = g_led_col[id];
+    uint8_t bit = g_led_bit[id];
+    if (p >= FM1_NCOL) return;
+    if (full) fm1_led[p] |= bit;     else fm1_led[p] &= (uint8_t)~bit;
+    if (mid)  fm1_led_mid[p] |= bit; else fm1_led_mid[p] &= (uint8_t)~bit;
+    if (dim)  fm1_led_dim[p] |= bit; else fm1_led_dim[p] &= (uint8_t)~bit;
 }
 
 /* ---- Standard WebMIDI OTA hooks ---- */
@@ -382,6 +396,7 @@ static void app_main(void)
     uint8_t menu_glo_sel = 0u;
 
     jam_init();
+    fm1_led_lut_init();
     flash_jedec = fl_jedec();
     g_flash_ok = (flash_jedec == 0x856014u || flash_jedec == 0xB36014u);
     if (g_flash_ok)
@@ -609,9 +624,10 @@ void fm1_cstart(void)
         *d = *s;
     for (s = _rt_load, d = _rt_start; d < _rt_end; s++, d++)
         *d = *s;
-    /* Raise core rails & restore M-VAVE stock 360 MHz CPU / 60 MHz LSB (m-bootloader leaves 320/53 MHz) */
+    /* Raise core rails, enable stock DC-DC & restore M-VAVE 360 MHz CPU / 60 MHz LSB */
     fm1_vdc14_raise(7);
     fm1_sysvdd_raise(15);
+    (void)fm1_power_stock();
     (void)fm1_clock_stock();
     fm1_guard_enable(FM1_GUARD_STACK | FM1_GUARD_WRITE | FM1_GUARD_BUS | FM1_GUARD_PC);
     app_main();

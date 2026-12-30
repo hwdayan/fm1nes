@@ -211,10 +211,18 @@ static void ui_jam_draw_header(int is_loop)
     const fm1_theme_t *th = ui_th();
     uint16_t badge_bg = is_loop ? th->hi4 : th->hi2;
     uint16_t badge_fg = th->bg;
+    uint16_t fx_bg    = g_jam.fx_bypass ? th->card2 : th->hi4;
+    uint16_t fx_fg    = g_jam.fx_bypass ? th->muted : th->bg;
     fm1_lcd_fill_rect(0, 0, 240, 24, th->header);
     fm1_lcd_fill_rect(0, 24, 240, 2, th->accent);
     ui_draw_utf8(8, 6, ui_s(STR_JAM_TITLE), th->text, th->header);
 
+    /* FX ON / RAW bypass badge */
+    fm1_lcd_fill_rect(122, 4, 38, 16, fx_bg);
+    ui_draw_frame_rect(122, 4, 38, 16, th->accent_dk);
+    ui_draw_text(g_jam.fx_bypass ? 132 : 126, 9, g_jam.fx_bypass ? "RAW" : "FX ON", fx_fg, fx_bg, 1);
+
+    /* LOOP ON / PAUSED badge */
     fm1_lcd_fill_rect(164, 4, 70, 16, badge_bg);
     ui_draw_utf8_center(164, 70, 6, ui_s(is_loop ? STR_LOOP_ON : STR_PAUSED), badge_fg, badge_bg);
 }
@@ -317,7 +325,7 @@ static void ui_jam_draw_knob(uint32_t k)
     uint8_t tgt  = g_jam.fx_target % FX_TGT_COUNT;
     uint32_t col_x = 10u + (k & 3u) * 56u;
     uint8_t val = ui_jam_knob_value(k);
-    uint16_t arc = g_jam.knob_page ? th->hi1 : ui_jam_target_col(tgt);
+    uint16_t arc = g_jam.knob_page ? th->hi1 : (g_jam.fx_bypass ? th->muted : ui_jam_target_col(tgt));
     const char *lbl = g_jam.knob_page ? SYNTH_KNOB_LABELS[k & 3u][lang]
                                       : FX_KNOB_LABELS[tgt][k & 3u][lang];
 
@@ -334,7 +342,7 @@ static void ui_jam_draw_all_knobs(void)
     const fm1_theme_t *th = ui_th();
     uint32_t k;
     fm1_lcd_fill_rect(6, 96, 228, 66, th->card);
-    ui_draw_frame_rect(6, 96, 228, 66, g_jam.knob_page ? th->hi1 : th->accent);
+    ui_draw_frame_rect(6, 96, 228, 66, g_jam.knob_page ? th->hi1 : (g_jam.fx_bypass ? th->muted : th->accent));
     for (k = 0; k < 4u; k++)
         ui_jam_draw_knob(k);
 }

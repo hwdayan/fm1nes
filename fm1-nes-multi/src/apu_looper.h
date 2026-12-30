@@ -205,3 +205,20 @@ static void apu_looper_stop_play(nes_t *n)
     g_looper.state = APU_LOOP_IDLE;
     g_looper.replaying = 0;
 }
+
+/* Long-press REC: completely clear any recorded loop and restore APU if currently looping. */
+static void apu_looper_clear(nes_t *n)
+{
+    if (g_looper.state == APU_LOOP_PLAY && n) {
+        n->nes_apu = g_looper.saved_apu;
+    }
+    g_looper.state = APU_LOOP_IDLE;
+    g_looper.replaying = 0;
+    g_looper.event_count = 0;
+    g_looper.rec_frame = 0;
+    g_looper.loop_frames = 0;
+    g_looper.play_frame = 0;
+    g_looper.play_idx = 0;
+    g_looper.speed_pct = 100u;
+    g_looper.speed_acc = 0u;
+}

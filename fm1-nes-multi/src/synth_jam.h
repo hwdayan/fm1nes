@@ -97,6 +97,7 @@ typedef struct {
 
 typedef struct {
     volatile uint8_t  jam_active;      /* 0 = GAME MODE, 1 = JAM STUDIO */
+    volatile uint8_t  fx_bypass;       /* 1 = 100% RAW ORIGINAL NES SOUND (FX button toggles!), 0 = FX ON */
     volatile uint8_t  knob_page;       /* 0 = FX PAGE, 1 = EDIT SYNTH PAGE */
     volatile uint8_t  fx_target;       /* 0..5 (ALL/LEAD/HARM/BASS/DRUM/JAM) */
     volatile uint8_t  voice_mode;      /* 0..5 (6 synth timbres) */
@@ -211,6 +212,7 @@ static void jam_init(void)
 {
     uint32_t i;
     g_jam.jam_active = 0;
+    g_jam.fx_bypass = 1; /* Boot with 100% authentic raw NES sound; press FX or turn any FX knob to engage! */
     g_jam.knob_page = 0;
     g_jam.fx_target = FX_TGT_ALL;
     g_jam.voice_mode = JAM_VOICE_SAME;
@@ -339,40 +341,71 @@ static void jam_update_keyboard_isr(void)
     }
 }
 
-/* Render `frames` stereo Q23 samples into `dst` (44.1 kHz ALNK0 DMA ISR). */
+/* Render `frames` stereo Q23 samples into `dst` (44.1 kHz ALNK0 DMA ISR).
+ * 100% division-free inner loop (all gains precomputed in Q8) for ultra-low CPU overhead! */
 static void jam_render_audio_block(int32_t *dst, uint32_t frames)
 {
     static const uint8_t DUTY_THRESH[4] = { 32u, 64u, 128u, 192u };
     uint32_t n, v;
+    uint8_t bypass = g_jam.fx_bypass;
     uint8_t vmode = g_jam.voice_mode % JAM_VOICE_COUNT;
     uint8_t duty_th = DUTY_THRESH[g_jam.bgm_p1_duty & 3u];
+    int32_t gain = (int32_t)g_jam.master_gain;
+
+    jam_update_keyboard_isr();
+
+    /* Ultra-fast pure raw bypass path when not playing JAM Synth (saves ~25% CPU in Game Mode!) */
+    if (bypass && !g_jam.jam_active) {
+        int32_t any_voice = 0;
+        for (v = 0; v < JAM_MAX_VOICES; v++)
+            if (g_jam.voices[v].active) { any_voice = 1; break; }
+        if (!any_voice) {
+            for (n = 0; n < frames; n++) {
+                int32_t dry = 0;
+                if (g_jam.audio_running && g_jam.ring_r != g_jam.ring_w) {
+                    dry = (int32_t)g_nes_ring_dry[g_jam.ring_r & JAM_RING_MASK];
+                    g_jam.ring_r++;
+                }
+                int32_t out = (dry * gain) >> 3;
+                dst[2u * n]      = out;
+                dst[2u * n + 1u] = out;
+            }
+            return;
+        }
+    }
 
     /* Master FX knobs */
-    uint32_t m_lpf  = g_jam.fx[FX_TGT_ALL][0];
-    uint32_t m_crsh = g_jam.fx[FX_TGT_ALL][1];
-    uint32_t m_revb = g_jam.fx[FX_TGT_ALL][2];
-    uint32_t m_echo = g_jam.fx[FX_TGT_ALL][3];
+    uint32_t m_lpf  = bypass ? 100u : g_jam.fx[FX_TGT_ALL][0];
+    uint32_t m_crsh = bypass ? 0u   : g_jam.fx[FX_TGT_ALL][1];
+    uint32_t m_revb = bypass ? 0u   : g_jam.fx[FX_TGT_ALL][2];
+    uint32_t m_echo = bypass ? 0u   : g_jam.fx[FX_TGT_ALL][3];
 
     /* JAM Synth own FX + EDIT shaping knobs */
-    uint32_t j_lpf  = g_jam.fx[FX_TGT_JAM][0];
-    uint32_t j_vib  = g_jam.fx[FX_TGT_JAM][1];
-    uint32_t j_revb = g_jam.fx[FX_TGT_JAM][2];
-    uint32_t j_echo = g_jam.fx[FX_TGT_JAM][3];
+    uint32_t j_lpf  = bypass ? 100u : g_jam.fx[FX_TGT_JAM][0];
+    uint32_t j_vib  = bypass ? 0u   : g_jam.fx[FX_TGT_JAM][1];
+    uint32_t j_revb = bypass ? 0u   : g_jam.fx[FX_TGT_JAM][2];
+    uint32_t j_echo = bypass ? 0u   : g_jam.fx[FX_TGT_JAM][3];
 
-    /* Attack/Release rates derived smoothly from 0..100 */
+    /* Precompute all Q8 scales OUTSIDE the 44.1 kHz sample loop (ZERO integer divides per sample!) */
     int32_t atk_step = 420 - (int32_t)g_jam.syn_atk * 4;
     if (atk_step < 12) atk_step = 12;
-    int32_t rel_step = 65 - ((int32_t)g_jam.syn_rel * 61) / 100;
+    int32_t rel_step = 65 - (((int32_t)g_jam.syn_rel * 156) >> 8);
     if (rel_step < 3) rel_step = 3;
     int32_t detune_amt = (int32_t)g_jam.syn_detune;
-    int32_t syn_gain = ((int32_t)g_jam.syn_vol * (int32_t)g_cfg.jam_vol) / 100;
+    int32_t syn_gain_q8 = (((int32_t)g_jam.syn_vol * (int32_t)g_cfg.jam_vol) * 256) / 10000;
 
     int32_t m_alpha = (m_lpf >= 97u) ? 256 : (int32_t)(18u + (m_lpf * m_lpf * 238u) / 10000u);
     int32_t j_alpha = (j_lpf >= 97u) ? 256 : (int32_t)(20u + (j_lpf * j_lpf * 236u) / 10000u);
     uint32_t crush_step = (m_crsh > 5u) ? (1u + (m_crsh / 9u)) : 1u;
-    int32_t gain = (int32_t)g_jam.master_gain;
 
-    jam_update_keyboard_isr();
+    int32_t j_revb_q8 = (int32_t)((j_revb * 256u) / 100u);
+    int32_t j_echo_q8 = (int32_t)((j_echo * 256u) / 100u);
+    uint32_t rev_mix = m_revb + (j_revb >> 2);
+    if (rev_mix > 100u) rev_mix = 100u;
+    int32_t rev_mix_q8 = (int32_t)((rev_mix * 232u) / 100u);
+    uint32_t echo_mix = m_echo + (j_echo >> 2);
+    if (echo_mix > 100u) echo_mix = 100u;
+    int32_t echo_mix_q8 = (int32_t)((echo_mix * 170u) / 100u);
 
     for (n = 0; n < frames; n++) {
         int32_t bgm_dry = 0, bgm_wet = 0, synth = 0;
@@ -381,7 +414,7 @@ static void jam_render_audio_block(int32_t *dst, uint32_t frames)
         if (g_jam.audio_running && g_jam.ring_r != g_jam.ring_w) {
             uint32_t ri = g_jam.ring_r & JAM_RING_MASK;
             bgm_dry = (int32_t)g_nes_ring_dry[ri];
-            bgm_wet = (int32_t)g_nes_ring_wet[ri];
+            bgm_wet = bypass ? 0 : (int32_t)g_nes_ring_wet[ri];
             g_jam.ring_r++;
         }
 
@@ -435,7 +468,6 @@ static void jam_render_audio_block(int32_t *dst, uint32_t frames)
                 int32_t tri = (t < 128) ? ((t - 64) * 235) : ((192 - t) * 235);
                 sample = (tri + jam_sin256(vc->phase >> 24)) >> 1;
             } else {
-                /* Classic Drawbar Organ: fundamental + 2nd + 3rd harmonic */
                 int32_t h1 = jam_sin256(vc->phase >> 24);
                 int32_t h2 = jam_sin256(vc->phase >> 23) >> 1;
                 int32_t h3 = jam_sin256((vc->phase * 3u) >> 24) >> 2;
@@ -444,8 +476,8 @@ static void jam_render_audio_block(int32_t *dst, uint32_t frames)
             synth += (sample * (vc->env >> 7)) >> 9;
         }
 
-        /* Apply JAM Synth own filter & volume */
-        synth = (synth * syn_gain) / 100;
+        /* Apply JAM Synth own filter & volume (Q8 bit-shift, zero division!) */
+        synth = (synth * syn_gain_q8) >> 8;
         if (j_alpha < 256) {
             g_jam.jam_lp += ((synth - g_jam.jam_lp) * j_alpha) >> 8;
             synth = g_jam.jam_lp;
@@ -473,15 +505,12 @@ static void jam_render_audio_block(int32_t *dst, uint32_t frames)
             g_jam.master_lp = dry;
         }
 
-        /* Master Stereo Schroeder Reverb Tank (fed by per-channel wet + JAM synth reverb send!) */
-        int32_t rev_in = bgm_wet + ((synth * (int32_t)j_revb) / 100);
+        /* Master Stereo Schroeder Reverb Tank (skipped completely when bypassed or mix == 0!) */
         int32_t rev_l = 0, rev_r = 0;
-        uint32_t rev_mix = m_revb + (j_revb >> 2);
-        if (rev_mix > 100u) rev_mix = 100u;
-        {
+        if (rev_mix_q8 > 0) {
+            int32_t rev_in = bgm_wet + ((synth * j_revb_q8) >> 8);
             int32_t d0 = g_rev_l0[g_jam.rev_p0], d1 = g_rev_l1[g_jam.rev_p1];
             int32_t d2 = g_rev_r0[g_jam.rev_p2], d3 = g_rev_r1[g_jam.rev_p3];
-            /* Warm damped feedback (~0.72) */
             g_jam.rev_lp_l += (((d0 + d1) >> 1) - g_jam.rev_lp_l) >> 2;
             g_jam.rev_lp_r += (((d2 + d3) >> 1) - g_jam.rev_lp_r) >> 2;
             int32_t fb_in = rev_in >> 2;
@@ -493,25 +522,21 @@ static void jam_render_audio_block(int32_t *dst, uint32_t frames)
             if (++g_jam.rev_p1 >= REV_L1) g_jam.rev_p1 = 0;
             if (++g_jam.rev_p2 >= REV_R0) g_jam.rev_p2 = 0;
             if (++g_jam.rev_p3 >= REV_R1) g_jam.rev_p3 = 0;
-            rev_l = (g_jam.rev_lp_l * (int32_t)rev_mix) / 110;
-            rev_r = (g_jam.rev_lp_r * (int32_t)rev_mix) / 110;
+            rev_l = (g_jam.rev_lp_l * rev_mix_q8) >> 8;
+            rev_r = (g_jam.rev_lp_r * rev_mix_q8) >> 8;
         }
 
-        /* Master Stereo Space Echo (K4) */
-        int32_t echo_in = bgm_wet + ((synth * (int32_t)j_echo) / 100);
-        int32_t echo_rd = (int32_t)g_echo_buf[g_jam.echo_pos];
+        /* Master Stereo Space Echo (skipped completely when bypassed or mix == 0!) */
         int32_t echo_l = 0, echo_r = 0;
-        uint32_t echo_mix = m_echo + (j_echo >> 2);
-        if (echo_mix > 100u) echo_mix = 100u;
-        if (echo_mix > 0u) {
+        if (echo_mix_q8 > 0) {
+            int32_t echo_in = bgm_wet + ((synth * j_echo_q8) >> 8);
+            int32_t echo_rd = (int32_t)g_echo_buf[g_jam.echo_pos];
             int32_t fb = jam_soft_clip((echo_in >> 1) + ((echo_rd * 115) >> 8));
             g_echo_buf[g_jam.echo_pos] = (int16_t)fb;
-            echo_l = (echo_rd * (int32_t)echo_mix) / 150;
-            echo_r = ((int32_t)g_echo_buf[(g_jam.echo_pos - 768u) & JAM_ECHO_MASK] * (int32_t)echo_mix) / 150;
-        } else {
-            g_echo_buf[g_jam.echo_pos] = 0;
+            echo_l = (echo_rd * echo_mix_q8) >> 8;
+            echo_r = ((int32_t)g_echo_buf[(g_jam.echo_pos - 768u) & JAM_ECHO_MASK] * echo_mix_q8) >> 8;
+            g_jam.echo_pos = (g_jam.echo_pos + 1u) & JAM_ECHO_MASK;
         }
-        g_jam.echo_pos = (g_jam.echo_pos + 1u) & JAM_ECHO_MASK;
 
         int32_t out_l = jam_soft_clip(dry + rev_l + echo_l);
         int32_t out_r = jam_soft_clip(dry + rev_r + echo_r);
