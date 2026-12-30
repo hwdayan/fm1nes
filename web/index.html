@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FM-1 蘑菇小玩家 🍄 8-Bit 多卡帶＋光鍵盤工作室</title>
-  <link rel="stylesheet" href="styles.css?v=19" />
+  <link rel="stylesheet" href="styles.css?v=20" />
 </head>
 <body>
   <div class="page">
@@ -39,13 +39,27 @@
               <span class="dot dot-y"></span>
               <span class="dot dot-g"></span>
             </div>
-            <span class="bezel-title" id="screenModeLabel" data-i18n="screen_preview">FM-1 螢幕預覽</span>
-            <span class="fps-chip" id="emuFpsLabel">READY</span>
+            <span class="bezel-title" id="screenModeLabel" data-i18n="screen_3d">FM-1 3D 玩法預覽</span>
+            <div class="bezel-top-right">
+              <button class="stage-toggle-btn" id="btnStageToggle" type="button" data-i18n="btn_to_emu">🎮 試玩畫面</button>
+              <span class="fps-chip" id="emuFpsLabel">3D LIVE</span>
+            </div>
           </div>
 
-          <div class="canvas-wrap crop-240" id="canvasWrap">
-            <canvas id="nesCanvas" width="256" height="240"></canvas>
-            <div class="canvas-overlay" id="canvasOverlay">
+          <div class="canvas-wrap mode-3d" id="canvasWrap">
+            <!-- Live Interactive 3D FM-1 Showcase (default until first .nes plays!) -->
+            <div class="showcase-stage" id="showcaseStage">
+              <div class="showcase-mount" id="showcaseMount"></div>
+              <button class="sc-sound-btn" id="btnScSound" type="button" data-i18n="sc_sound_on">🔊 開聲音看示範</button>
+              <div class="sc-caption-bar" id="scCaptionBar">
+                <span class="sc-cap-tag" id="scCapTag">01 玩遊戲</span>
+                <span class="sc-cap-txt" id="scCapTxt">裝進多款 8-Bit 卡帶，左下方向鍵、右下 B/A 直接開玩！</span>
+              </div>
+            </div>
+
+            <!-- Real NES Browser Preview Canvas (auto-activates when .nes loads/plays) -->
+            <canvas id="nesCanvas" class="hidden" width="256" height="240"></canvas>
+            <div class="canvas-overlay hidden" id="canvasOverlay">
               <div class="overlay-bubble">
                 <div class="overlay-emoji">🍄</div>
                 <div class="overlay-title" data-i18n="overlay_title">拖進 .nes 或 .zip 都能直接讀！</div>
@@ -54,7 +68,22 @@
             </div>
           </div>
 
-          <div class="emu-bar">
+          <!-- 3D Showcase Controls Bar (shown in 3D mode) -->
+          <div class="emu-bar sc-bar" id="showcaseBar">
+            <div class="emu-bar-left sc-chapters">
+              <button class="btn btn-mini btn-cream sc-ch active" data-ch="game" type="button" data-i18n="sc_ch1">1 玩遊戲</button>
+              <button class="btn btn-mini btn-cream sc-ch" data-ch="rec" type="button" data-i18n="sc_ch2">2 REC</button>
+              <button class="btn btn-mini btn-cream sc-ch" data-ch="clumsy" type="button" data-i18n="sc_ch3">3 慢練</button>
+              <button class="btn btn-mini btn-cream sc-ch" data-ch="alberti" type="button" data-i18n="sc_ch4">4 八度秀</button>
+            </div>
+            <div class="emu-bar-right">
+              <button class="btn btn-mini btn-pop" id="btnRec169" type="button" data-i18n="sc_rec_169">🎬 錄 16:9</button>
+              <button class="btn btn-mini btn-sky" id="btnRec916" type="button" data-i18n="sc_rec_916">📱 9:16</button>
+            </div>
+          </div>
+
+          <!-- Emulator Controls Bar (shown when playing a .nes game) -->
+          <div class="emu-bar hidden" id="emuBar">
             <div class="emu-bar-left">
               <button class="btn btn-mini btn-sky" id="btnEmuToggle" type="button" disabled data-i18n="btn_play">▶ 開始</button>
               <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled data-i18n="btn_reset">↺ 重來</button>
@@ -222,8 +251,8 @@
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=19"></script>
-  <script src="js/emulator.js?v=19"></script>
-  <script type="module" src="js/app.js?v=19"></script>
+  <script src="js/ines.js?v=20"></script>
+  <script src="js/emulator.js?v=20"></script>
+  <script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>

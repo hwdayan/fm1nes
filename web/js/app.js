@@ -13,10 +13,11 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=19";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=19";
+} from "./cartpack.js?v=20";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=20";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=19";
+import { WEB_I18N } from "./i18n.js?v=20";
+import { FM1Showcase3D } from "./showcase3d.js?v=20";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -26,6 +27,10 @@ const ONLINE_META_URL = "./firmware/latest.json";
 /* ---- Trilingual i18n (synced with manual.html via fm1_manual_lang) ---- */
 let curLang = "zh";
 let onlineMeta = null;
+let showcase = null;
+let stageMode = "3d"; // "3d" | "emu"
+let scAudioOn = false;
+let scRecording = false;
 
 function T(key, ...args) {
   const dict = WEB_I18N[curLang] || WEB_I18N.zh;
@@ -63,14 +68,21 @@ function applyLang(lang) {
   const isJamTab = $("tabJamGuide").classList.contains("active");
   $("kbTip").textContent = isJamTab ? T("kb_tip_jam") : T("kb_tip_pad");
 
-  if (state.playingId) {
+  if (stageMode === "3d") {
+    $("screenModeLabel").textContent = T("screen_3d");
+    $("btnStageToggle").textContent = T("btn_to_emu");
+    $("btnScSound").textContent = scAudioOn ? T("sc_sound_off") : T("sc_sound_on");
+  } else if (state.playingId) {
     const g = state.games.find((x) => x.id === state.playingId);
     if (g) $("screenModeLabel").textContent = T("screen_playing", g.title);
     $("btnEmuToggle").textContent = emu.running ? T("btn_pause") : T("btn_resume");
+    $("btnStageToggle").textContent = T("btn_to_3d");
   } else {
     $("screenModeLabel").textContent = T("screen_preview");
     $("btnEmuToggle").textContent = T("btn_play");
+    $("btnStageToggle").textContent = T("btn_to_3d");
   }
+  if (showcase) showcase.setLang(lang);
 
   if (!state.hasCustomSyncMsg) setSyncMsg(T("sync_msg_default"));
   if (!state.hasCustomFwMsg) setFwMsg(T("fw_msg_legal"));
@@ -405,6 +417,7 @@ async function previewGame(gameId) {
   if (!g) return;
   try {
     const bytes = await ensureGameBytes(g);
+    setStageMode("emu");
     emu.loadRom(bytes);
     emu.setVolume(Number($("volumeSlider").value) / 100);
     emu.start();
@@ -997,10 +1010,138 @@ window.addEventListener("beforeunload", (e) => {
   return e.returnValue;
 });
 
+/* ---- 3D Showcase ↔ NES Emulator Stage Switcher ---- */
+function setStageMode(mode) {
+  stageMode = mode;
+  const wrap = $("canvasWrap");
+  const scStage = $("showcaseStage");
+  const scBar = $("showcaseBar");
+  const emuBar = $("emuBar");
+  const nesCanvas = $("nesCanvas");
+  const overlay = $("canvasOverlay");
+
+  if (mode === "3d") {
+    if (emu.running) {
+      emu.stop();
+      $("btnEmuToggle").textContent = T("btn_resume");
+    }
+    wrap.classList.add("mode-3d");
+    wrap.classList.remove("crop-240");
+    scStage.classList.remove("hidden");
+    scBar.classList.remove("hidden");
+    emuBar.classList.add("hidden");
+    nesCanvas.classList.add("hidden");
+    overlay.classList.add("hidden");
+    $("screenModeLabel").textContent = T("screen_3d");
+    $("btnStageToggle").textContent = T("btn_to_emu");
+    $("emuFpsLabel").textContent = "3D LIVE";
+    if (showcase) {
+      showcase.resize();
+      showcase.start();
+    }
+  } else {
+    if (showcase) {
+      showcase.setAudioEnabled(false);
+      scAudioOn = false;
+      $("btnScSound").classList.remove("is-on");
+      $("btnScSound").textContent = T("sc_sound_on");
+      showcase.stop();
+    }
+    wrap.classList.remove("mode-3d");
+    wrap.classList.toggle("crop-240", state.crop240);
+    scStage.classList.add("hidden");
+    scBar.classList.add("hidden");
+    emuBar.classList.remove("hidden");
+    nesCanvas.classList.remove("hidden");
+    if (!state.playingId) overlay.classList.remove("hidden");
+    $("btnStageToggle").textContent = T("btn_to_3d");
+    $("screenModeLabel").textContent = state.playingId
+      ? T("screen_playing", (state.games.find((x) => x.id === state.playingId) || {}).title || "")
+      : T("screen_preview");
+    $("emuFpsLabel").textContent = state.playingId ? "60 FPS" : "READY";
+  }
+}
+
+function initShowcase3D() {
+  const mount = $("showcaseMount");
+  if (!mount) return;
+  try {
+    showcase = new FM1Showcase3D(mount, {
+      lang: curLang,
+      onCaption: (cap) => {
+        $("scCapTag").textContent = cap.tag;
+        $("scCapTxt").textContent = cap.text;
+      },
+      onChapterChange: (chId) => {
+        const groupMap = {
+          game: "game", rec: "rec", clumsy: "clumsy", fluent: "clumsy",
+          alberti: "alberti", counter: "alberti", ornament: "alberti", montage: "alberti"
+        };
+        const activeKey = groupMap[chId] || "game";
+        document.querySelectorAll(".sc-ch").forEach((b) => {
+          b.classList.toggle("active", b.dataset.ch === activeKey);
+        });
+      }
+    });
+    showcase.start();
+    window.addEventListener("resize", () => {
+      if (stageMode === "3d" && showcase && !scRecording) showcase.resize();
+    });
+  } catch (err) {
+    // Graceful fallback to emulator view if WebGL is unavailable
+    console.warn("3D Showcase fallback:", err);
+    setStageMode("emu");
+  }
+}
+
+$("btnStageToggle").addEventListener("click", () => {
+  setStageMode(stageMode === "3d" ? "emu" : "3d");
+});
+
+$("btnScSound").addEventListener("click", () => {
+  if (!showcase) return;
+  scAudioOn = !scAudioOn;
+  showcase.setAudioEnabled(scAudioOn);
+  $("btnScSound").classList.toggle("is-on", scAudioOn);
+  $("btnScSound").textContent = scAudioOn ? T("sc_sound_off") : T("sc_sound_on");
+});
+
+document.querySelectorAll(".sc-ch").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    if (showcase) showcase.jumpToChapter(btn.dataset.ch);
+  });
+});
+
+async function startShowcaseRecording(ratio, btnEl) {
+  if (!showcase || scRecording) return;
+  scRecording = true;
+  const origText = btnEl.textContent;
+  $("btnRec169").disabled = true;
+  $("btnRec916").disabled = true;
+  scAudioOn = true;
+  $("btnScSound").classList.add("is-on");
+  $("btnScSound").textContent = T("sc_sound_off");
+  try {
+    await showcase.recordDemoVideo(ratio, (pct) => {
+      btnEl.textContent = T("sc_recording", pct);
+    });
+  } catch (err) {
+    setSyncMsg(`⚠️ ${err.message}`, "err", true);
+  } finally {
+    scRecording = false;
+    btnEl.textContent = origText;
+    $("btnRec169").disabled = false;
+    $("btnRec916").disabled = false;
+  }
+}
+$("btnRec169").addEventListener("click", () => startShowcaseRecording("16:9", $("btnRec169")));
+$("btnRec916").addEventListener("click", () => startShowcaseRecording("9:16", $("btnRec916")));
+
 // Boot init: honor ?lang= or saved preference
 buildPiano();
 const qsLang = new URLSearchParams(location.search).get("lang");
 let initLang = "zh";
 try { initLang = qsLang || localStorage.getItem("fm1_manual_lang") || "zh"; } catch (_) { initLang = qsLang || "zh"; }
 applyLang(initLang);
+initShowcase3D();
 fetchOnlineMeta();
