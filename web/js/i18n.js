@@ -33,8 +33,8 @@ export const WEB_I18N = {
     btn_reset: "↺ 重來",
     btn_touch_pad: "手把",
     demo_strip_lbl: "免找檔直接試玩（開源免費 · 手機電腦皆可）：",
-    demo_sub_btn: "▶ 黃色潛水艇（原創）",
-    demo_lan_btn: "▶ Lan Master（開源）",
+    demo_sub_btn: "▶ 黃色潛水艇（捲軸原創）",
+    demo_grunio_btn: "▶ 天竺鼠 Grunio（開源）",
     demo_loading: (n) => `⏳ 正在載入開源試玩卡匣「${n}」...`,
     demo_loaded: (n) => `🎮 已載入「${n}」！按 START 或 A 開始玩（也可同步進 FM-1！）`,
     demo_fail: (m) => `❌ 載入內建試玩卡匣失敗：${m}`,
@@ -180,7 +180,7 @@ export const WEB_I18N = {
     link_release: "⬇️ 直接下載最新 .fwsc（免登入）",
     link_mflasher: "💾 M-Flasher 救磚工具",
     link_emu: "🕹 fm1-emu 模擬器",
-    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩卡匣：Jamtendo 黃色潛水艇（原創 MPL-2.0）＆ Lan Master（Shiru · Public Domain）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>"
+    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩：Jamtendo 黃色潛水艇（原創 MPL-2.0）＆ <a href='https://github.com/arhneu/gruniozerca' target='_blank' rel='noopener'>Gruniożerca</a>（Public Domain / Music: Ozzed CC BY-SA 3.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>"
   },
 
   en: {
@@ -214,8 +214,8 @@ export const WEB_I18N = {
     btn_reset: "↺ Reset",
     btn_touch_pad: "Pad",
     demo_strip_lbl: "Play free open-source carts right now (Mobile & PC):",
-    demo_sub_btn: "▶ Yellow Sub (Original)",
-    demo_lan_btn: "▶ Lan Master (PD)",
+    demo_sub_btn: "▶ Yellow Sub (Scroll)",
+    demo_grunio_btn: "▶ Grunio Guinea Pig",
     demo_loading: (n) => `⏳ Loading open-source demo “${n}”...`,
     demo_loaded: (n) => `🎮 Loaded “${n}”! Tap START or A to play (or sync to FM-1!)`,
     demo_fail: (m) => `❌ Failed to load demo cart: ${m}`,
@@ -395,8 +395,8 @@ export const WEB_I18N = {
     btn_reset: "↺ リセット",
     btn_touch_pad: "パッド",
     demo_strip_lbl: "すぐ遊べるオープンソース試遊カセット（スマホ・PC対応）：",
-    demo_sub_btn: "▶ イエローサブ（オリジナル）",
-    demo_lan_btn: "▶ Lan Master（PD）",
+    demo_sub_btn: "▶ イエローサブ（横スクロール）",
+    demo_grunio_btn: "▶ モルモット Grunio",
     demo_loading: (n) => `⏳ 試遊カセット「${n}」を読込中...`,
     demo_loaded: (n) => `🎮 「${n}」を起動！START または A で開始（FM-1 へ保存もOK）`,
     demo_fail: (m) => `❌ 試遊カセットの読込に失敗：${m}`,

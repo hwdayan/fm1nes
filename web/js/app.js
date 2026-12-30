@@ -13,12 +13,12 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=27";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=27";
+} from "./cartpack.js?v=28";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=28";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=27";
-import { FM1Showcase3D } from "./showcase3d.js?v=27";
-import { initOceanStage } from "./ocean_stage.js?v=27";
+import { WEB_I18N } from "./i18n.js?v=28";
+import { FM1Showcase3D } from "./showcase3d.js?v=28";
+import { initOceanStage } from "./ocean_stage.js?v=28";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -1148,7 +1148,7 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=27`);
+    const resp = await fetch(`${url}?v=28`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
@@ -1166,9 +1166,9 @@ if ($("btnDemoSub")) {
     loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAMTENDO SUB.nes", "JAMTENDO SUB");
   });
 }
-if ($("btnDemoLan")) {
-  $("btnDemoLan").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/lan-master.nes", "LAN MASTER.nes", "LAN MASTER");
+if ($("btnDemoGrunio")) {
+  $("btnDemoGrunio").addEventListener("click", () => {
+    loadBuiltinDemo("./roms/grunio.nes", "GRUNIOZERCA.nes", "GRUNIOZERCA");
   });
 }
 
@@ -1180,15 +1180,30 @@ if ($("btnTouchToggle") && $("touchPad")) {
 }
 document.querySelectorAll("#touchPad [data-pad]").forEach((btn) => {
   const padName = btn.getAttribute("data-pad");
+  let downAt = 0;
+  let relTimer = null;
   const down = (e) => {
     e.preventDefault();
+    if (relTimer) { clearTimeout(relTimer); relTimer = null; }
+    downAt = performance.now();
     btn.classList.add("pressed");
     emu.setButton(padCode(padName), true);
   };
   const up = (e) => {
     e.preventDefault();
-    btn.classList.remove("pressed");
-    emu.setButton(padCode(padName), false);
+    const elapsed = performance.now() - downAt;
+    const wait = Math.max(0, 48 - elapsed);
+    const finish = () => {
+      relTimer = null;
+      btn.classList.remove("pressed");
+      emu.setButton(padCode(padName), false);
+    };
+    if (wait > 0) {
+      if (relTimer) clearTimeout(relTimer);
+      relTimer = setTimeout(finish, wait);
+    } else {
+      finish();
+    }
   };
   btn.addEventListener("pointerdown", down);
   btn.addEventListener("pointerup", up);
