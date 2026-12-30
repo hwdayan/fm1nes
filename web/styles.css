@@ -505,6 +505,138 @@ body {
   accent-color: var(--honey);
 }
 
+/* Built-In Open-Source Demo Cartridges Strip */
+.demo-cart-strip {
+  background: var(--honey-soft);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.demo-cart-lbl {
+  font-size: 0.74rem;
+  font-weight: 900;
+  color: var(--ink);
+}
+.demo-cart-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.demo-cart-btns .px-btn {
+  flex: 1;
+  min-width: 138px;
+}
+
+/* Ergonomic Multi-Touch Mobile / On-Screen Virtual Gamepad */
+.touch-pad {
+  margin-top: 12px;
+  background: var(--sand);
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.tpad-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, 40px);
+  grid-template-rows: repeat(3, 40px);
+  gap: 3px;
+}
+.tpad-dir {
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  background: #2b2f36;
+  color: var(--sand);
+  font-size: 0.9rem;
+  font-weight: 900;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 0 var(--ink);
+  touch-action: none;
+}
+.tpad-dir.pressed, .tpad-dir:active {
+  background: var(--cactus);
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+.td-up    { grid-column: 2; grid-row: 1; }
+.td-left  { grid-column: 1; grid-row: 2; }
+.tpad-center { grid-column: 2; grid-row: 2; background: #2b2f36; border-radius: 8px; border: 2px solid var(--ink); }
+.td-right { grid-column: 3; grid-row: 2; }
+.td-down  { grid-column: 2; grid-row: 3; }
+
+.tpad-mid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+}
+.tpad-sys {
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--sand-warm);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 900;
+  padding: 6px 12px;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+  touch-action: none;
+}
+.tpad-start { background: var(--honey); }
+.tpad-sys.pressed, .tpad-sys:active {
+  background: var(--cactus);
+  color: var(--sand);
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+
+.tpad-ab {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tpad-round {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 2.5px solid var(--ink);
+  background: var(--orange);
+  color: var(--sand);
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 3px 0 var(--ink);
+  touch-action: none;
+}
+.tpad-a { transform: translateY(-8px); }
+.tpad-round.pressed, .tpad-round:active {
+  background: var(--cactus);
+  transform: translateY(1.5px);
+  box-shadow: none;
+}
+.tpad-a.pressed, .tpad-a:active { transform: translateY(-6px); }
+
+@media (max-width: 440px) {
+  .touch-pad { padding: 10px; gap: 6px; }
+  .tpad-dpad { grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(3, 36px); }
+  .tpad-round { width: 46px; height: 46px; }
+}
+
 /* Interactive 27-Key Piano & JAM Guide */
 .piano-card {
   background: var(--sand-warm);

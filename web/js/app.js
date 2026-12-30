@@ -13,12 +13,12 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=25";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=25";
+} from "./cartpack.js?v=27";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=27";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=25";
-import { FM1Showcase3D } from "./showcase3d.js?v=25";
-import { initOceanStage } from "./ocean_stage.js?v=26";
+import { WEB_I18N } from "./i18n.js?v=27";
+import { FM1Showcase3D } from "./showcase3d.js?v=27";
+import { initOceanStage } from "./ocean_stage.js?v=27";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -1069,6 +1069,7 @@ function setStageMode(mode) {
     wrap.classList.remove("crop-240");
     scStage.classList.remove("hidden");
     emuBar.classList.add("hidden");
+    if ($("touchPad")) $("touchPad").classList.add("hidden");
     nesCanvas.classList.add("hidden");
     overlay.classList.add("hidden");
     $("screenModeLabel").textContent = T("screen_3d");
@@ -1091,6 +1092,9 @@ function setStageMode(mode) {
     scStage.classList.add("hidden");
     emuBar.classList.remove("hidden");
     nesCanvas.classList.remove("hidden");
+    if ($("touchPad") && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 860)) {
+      $("touchPad").classList.remove("hidden");
+    }
     if (!state.playingId) overlay.classList.remove("hidden");
     $("btnStageToggle").textContent = T("btn_to_3d");
     $("screenModeLabel").textContent = state.playingId
@@ -1131,6 +1135,66 @@ $("btnScSound").addEventListener("click", () => {
   showcase.setAudioEnabled(scAudioOn);
   $("btnScSound").classList.toggle("is-on", scAudioOn);
   $("btnScSound").textContent = scAudioOn ? T("sc_sound_off") : T("sc_sound_on");
+});
+
+/* ---- Built-In Open-Source Demo Cartridges (Mobile & Desktop 1-Click Play!) ---- */
+async function loadBuiltinDemo(url, fileName, displayTitle) {
+  try {
+    setSyncMsg(T("demo_loading", displayTitle), "", true);
+    const existing = state.games.find((g) => g.fileName === fileName && g.bytes);
+    if (existing) {
+      await previewGame(existing.id);
+      setSyncMsg(T("demo_loaded", displayTitle), "ok", true);
+      if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
+    const resp = await fetch(`${url}?v=27`);
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    const added = addRomBytes(bytes, fileName);
+    if (added) {
+      setSyncMsg(T("demo_loaded", displayTitle), "ok", true);
+      if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  } catch (err) {
+    setSyncMsg(T("demo_fail", err.message), "err", true);
+  }
+}
+
+if ($("btnDemoSub")) {
+  $("btnDemoSub").addEventListener("click", () => {
+    loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAMTENDO SUB.nes", "JAMTENDO SUB");
+  });
+}
+if ($("btnDemoLan")) {
+  $("btnDemoLan").addEventListener("click", () => {
+    loadBuiltinDemo("./roms/lan-master.nes", "LAN MASTER.nes", "LAN MASTER");
+  });
+}
+
+/* ---- Multi-Touch Mobile / On-Screen Virtual Gamepad ---- */
+if ($("btnTouchToggle") && $("touchPad")) {
+  $("btnTouchToggle").addEventListener("click", () => {
+    $("touchPad").classList.toggle("hidden");
+  });
+}
+document.querySelectorAll("#touchPad [data-pad]").forEach((btn) => {
+  const padName = btn.getAttribute("data-pad");
+  const down = (e) => {
+    e.preventDefault();
+    btn.classList.add("pressed");
+    emu.setButton(padCode(padName), true);
+  };
+  const up = (e) => {
+    e.preventDefault();
+    btn.classList.remove("pressed");
+    emu.setButton(padCode(padName), false);
+  };
+  btn.addEventListener("pointerdown", down);
+  btn.addEventListener("pointerup", up);
+  btn.addEventListener("pointercancel", up);
+  btn.addEventListener("pointerleave", up);
+  btn.addEventListener("contextmenu", (e) => e.preventDefault());
 });
 
 // Boot init: ocean stage + honor ?lang= or saved preference
