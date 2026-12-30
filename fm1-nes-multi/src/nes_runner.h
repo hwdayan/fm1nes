@@ -359,6 +359,16 @@ static void nes_service_controls(nes_t *n)
         } else if (ota_dec[2] == FM1_MIDI_CMD_CART_ENTRY && d >= 8u) {
             extern void fm1_reply_cart_entry(uint8_t idx);
             fm1_reply_cart_entry(ota_dec[6]);
+        } else if (ota_dec[2] == FM1_MIDI_CMD_CART_READ && d >= 13u) {
+            extern void fm1_reply_cart_read(uint32_t offset, uint16_t len);
+            uint32_t roff = fm1_cart_rd32(ota_dec + 6u);
+            uint16_t rlen = (uint16_t)(ota_dec[10] | ((uint16_t)ota_dec[11] << 8));
+            fm1_reply_cart_read(roff, rlen);
+        } else if (ota_dec[2] == FM1_MIDI_CMD_CART_CLEAR) {
+            nes_lcd_dma_flush();
+            g_nes_exit_reason = 3u;
+            n->nes_quit = 1;
+            return;
         } else if (ota_dec[2] == FM1_MIDI_CMD_CART_SYNC && d >= 15u) {
             nes_lcd_dma_flush();
             g_nes_exit_reason = 2u;

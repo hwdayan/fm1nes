@@ -14,7 +14,8 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500009"
+#define SXQ                      128u
+#define FELUCCA_ID               "FM-1_7500010"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")
@@ -239,7 +240,9 @@ void fm1_reply_cart_info(void)
 
 void fm1_reply_cart_entry(uint8_t idx)
 {
-    uint8_t body[26];
+    /* 32-byte reply (exact max for ota_send_msg):
+     *   [0]=idx, [1]=mapper (0xFF=invalid), [2..5]=size, [6..9]=crc32, [10..13]=offset, [14..31]=title[18] */
+    uint8_t body[32];
     uint32_t i;
     for (i = 0; i < sizeof body; i++) body[i] = 0;
     body[0] = idx;
@@ -247,12 +250,70 @@ void fm1_reply_cart_entry(uint8_t idx)
         const fm1_cart_entry_t *e = &g_cart.hdr.entries[idx];
         body[1] = e->mapper;
         fm1_cart_wr32(body + 2u, e->size);
-        for (i = 0; i < 19u && e->title[i]; i++)
-            body[6u + i] = (uint8_t)e->title[i];
+        fm1_cart_wr32(body + 6u, e->crc32);
+        fm1_cart_wr32(body + 10u, e->offset);
+        for (i = 0; i < 18u && e->title[i]; i++)
+            body[14u + i] = (uint8_t)e->title[i];
     } else {
-        body[1] = 0xFFu; /* invalid / out-of-range sentinel */
+        body[1] = 0xFFu;
     }
     ota_send_msg(FM1_MIDI_CMD_CART_ENTRY, body, sizeof body);
+}
+
+/* Stream up to 256 bytes of cartridge XIP Flash back to the web app (cmd 0x47)
+ * so users can delete a single game, reorder, append new games, or preview existing games! */
+static uint8_t g_rd_msg[7u + 6u + 256u];
+static uint8_t g_rd_wire[2u + 320u];
+
+void fm1_reply_cart_read(uint32_t offset, uint16_t req_len)
+{
+    uint32_t n = req_len, i, s = 0, body_len, w;
+    if (n > 256u) n = 256u;
+    if (!g_cart.valid || !g_cart.payload_ptr || offset >= g_cart.payload_len)
+        n = 0u;
+    else if (n > g_cart.payload_len - offset)
+        n = g_cart.payload_len - offset;
+
+    body_len = 6u + n;
+    g_rd_msg[0] = 0;
+    g_rd_msg[1] = 0x59;
+    g_rd_msg[2] = (uint8_t)FM1_MIDI_CMD_CART_READ;
+    g_rd_msg[3] = (uint8_t)(body_len & 0xFFu);
+    g_rd_msg[4] = (uint8_t)(body_len >> 8);
+    g_rd_msg[5] = 0;
+    fm1_cart_wr32(g_rd_msg + 6u, offset);
+    g_rd_msg[10] = (uint8_t)(n & 0xFFu);
+    g_rd_msg[11] = (uint8_t)(n >> 8);
+    for (i = 0; i < n; i++)
+        g_rd_msg[12u + i] = g_cart.payload_ptr[offset + i];
+    for (i = 0; i < body_len; i++)
+        s += g_rd_msg[6u + i];
+    g_rd_msg[6u + body_len] = (uint8_t)~s;
+
+    g_rd_wire[0] = 0xF0;
+    w = 1u + ota_pack7(g_rd_msg, 7u + body_len, g_rd_wire + 1u);
+    g_rd_wire[w++] = 0xF7;
+    (void)ota_wire_send(g_rd_wire, w);
+}
+
+static void cart_handle_clear(void)
+{
+    uint32_t took = 0;
+    uint8_t rc = 0;
+    if (g_flash_ok) {
+        audio_pause_for_flash();
+        ui_draw_progress("CLEAR CART", "ERASING...", 50u, COL_GOLD);
+        if (fl_erase4k(FM1_CART_FLASH_BASE, &took) == 0) {
+            g_cart.valid = 0;
+            g_cart.count = 0;
+            g_cart.payload_len = 0;
+            g_cart.payload_crc = 0;
+            g_cart.payload_ptr = 0;
+            rc = 1;
+        }
+        audio_resume_after_flash();
+    }
+    ota_send_msg(FM1_MIDI_CMD_CART_CLEAR, &rc, 1u);
 }
 
 static void cart_sync_notify(uint32_t code)
@@ -470,6 +531,16 @@ static void app_main(void)
                 fm1_reply_cart_info();
             } else if (cmd == FM1_MIDI_CMD_CART_ENTRY && d >= 8u) {
                 fm1_reply_cart_entry(ota_dec[6]);
+            } else if (cmd == FM1_MIDI_CMD_CART_READ && d >= 13u) {
+                uint32_t roff = fm1_cart_rd32(ota_dec + 6u);
+                uint16_t rlen = (uint16_t)(ota_dec[10] | ((uint16_t)ota_dec[11] << 8));
+                fm1_reply_cart_read(roff, rlen);
+            } else if (cmd == FM1_MIDI_CMD_CART_CLEAR) {
+                cart_handle_clear();
+                g_ui.selected = 0;
+                g_ui.scroll = 0;
+                menu_glo = 0;
+                dirty = 1u;
             } else if (cmd == FM1_MIDI_CMD_CART_SYNC && d >= 15u) {
                 uint32_t plen = fm1_cart_rd32(ota_dec + 6u);
                 uint32_t pcrc = fm1_cart_rd32(ota_dec + 10u);
@@ -586,6 +657,10 @@ static void app_main(void)
                 uint32_t plen = fm1_cart_rd32(ota_dec + 6u);
                 uint32_t pcrc = fm1_cart_rd32(ota_dec + 10u);
                 cart_handle_sync(plen, pcrc);
+                g_ui.selected = 0;
+                g_ui.scroll = 0;
+            } else if (rc == 3) {
+                cart_handle_clear();
                 g_ui.selected = 0;
                 g_ui.scroll = 0;
             } else if (rc < 0) {

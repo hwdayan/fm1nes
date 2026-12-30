@@ -896,3 +896,9 @@ body {
   font-size: 12px;
   color: #4f7b68;
 }
+
+.game-tag-dev {
+  background: #e3fbf0;
+  color: #126b46;
+  border-color: #9fe5c4;
+}

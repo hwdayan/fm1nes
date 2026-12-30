@@ -200,7 +200,7 @@
         <button class="lang-btn" data-lang="en" type="button">English</button>
         <button class="lang-btn" data-lang="ja" type="button">日本語</button>
       </div>
-      <span class="ver-pill">v3.0 · FM-1_7500008</span>
+      <span class="ver-pill">v3.2 · FM-1_7500010</span>
     </div>
   </header>
 
@@ -254,7 +254,7 @@
             <circle cx="88" cy="70" r="24" fill="#18151a" stroke="#eab32e" stroke-width="3"/>
             <line x1="88" y1="70" x2="103" y2="55" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
             <text x="88" y="108" fill="#ffd966" font-size="11" font-weight="800" text-anchor="middle">SELECT</text>
-            <text id="lbl-select" x="88" y="122" fill="#cde8ff" font-size="10.5" font-weight="700" text-anchor="middle">調速 40-150%</text>
+            <text id="lbl-select" x="88" y="122" fill="#cde8ff" font-size="10.5" font-weight="700" text-anchor="middle">調速 35-150%</text>
 
             <circle cx="176" cy="70" r="24" fill="#18151a" stroke="#ff7a90" stroke-width="3"/>
             <line x1="176" y1="70" x2="176" y2="49" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
@@ -613,8 +613,8 @@
       </div>
       <div class="grid-2">
         <div class="step-box">
-          <h3 data-i18n="s1_t">🎒 同步多款 .nes / .zip 遊戲（291 KB 永久卡帶空間）</h3>
-          <p data-i18n="s1_d">在 <a href="index.html">網頁傳檔器</a> 直接拖入多顆 <code>.nes</code> 或免解壓 <code>.zip</code> 壓縮檔（連 GitHub Actions 下載的韌體 <code>.zip</code> 也能直接吃！），支援 Mapper 0 / 2 / 3（瑪利歐、魂斗羅、洛克人等約 7～12 款），按下「同步這批遊戲到 FM-1」即可永久寫入 Flash！</p>
+          <h3 data-i18n="s1_t">🎒 雙向管理多款 .nes / .zip 遊戲（291 KB 永久卡帶）</h3>
+          <p data-i18n="s1_d">在 <a href="index.html">網頁傳檔器</a> 連上 FM-1 後會<strong>自動讀出機內已裝的遊戲清單與實際已用容量</strong>！可直接按 <code>✕</code> 單獨刪除任一款舊遊戲、拖入新的 <code>.nes</code> 或免解壓 <code>.zip</code> 追加遊戲（不需重找舊檔！）、排序或點 <code>▶</code> 在網頁試玩，最後按下「套用變更到 FM-1」即可永久寫入 Flash！</p>
         </div>
         <div class="step-box">
           <h3 data-i18n="s2_t">↩️ 一鍵回退官方 V15 ＆ 不變磚救援熱鍵</h3>
@@ -694,14 +694,14 @@
         th_fc: "紅白機", th_ma: "瑪利歐", th_kb: "星之卡比", th_zd: "薩爾達", th_sn: "超任奶茶",
         safe_title: "🛟 同步多款遊戲、更新韌體與 100% 安全回退 V15",
         safe_sub: "電腦 Chrome / Edge 或 Android 手機 Chrome 接上傳輸線就能操作，完全免裝驅動程式！",
-        s1_t: "🎒 同步多款 .nes / .zip 遊戲（291 KB 永久卡帶空間）",
-        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 直接拖入多顆 <code>.nes</code> 或免解壓 <code>.zip</code> 壓縮檔（連 GitHub Actions 下載的韌體 <code>.zip</code> 也能直接吃！），支援 Mapper 0 / 2 / 3（瑪利歐、魂斗羅、洛克人等約 7～12 款），按下「同步這批遊戲到 FM-1」即可永久寫入 Flash！",
+        s1_t: "🎒 雙向管理多款 .nes / .zip 遊戲（291 KB 永久卡帶）",
+        s1_d: "在 <a href='index.html'>網頁傳檔器</a> 連上 FM-1 後會<strong>自動讀出機內已裝的遊戲清單與實際已用容量</strong>！可直接按 <code>✕</code> 單獨刪除任一款舊遊戲、拖入新的 <code>.nes</code> 或免解壓 <code>.zip</code> 追加遊戲（不需重找舊檔！）、排序或點 <code>▶</code> 在網頁試玩，最後按下「套用變更到 FM-1」即可永久寫入 Flash！",
         s2_t: "↩️ 一鍵回退官方 V15 ＆ 不變磚救援熱鍵",
         s2_d: "本韌體絕不覆寫開機引導區（<code>m-bootloader</code>）。想換回原廠 FM-1 合成器時，只需在網頁下方載入你本機留存的原廠 <code>FM-1.fwsc</code> 一鍵刷回即可！<br/>緊急救援：關機按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
         footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · 開源專案 (MPL-2.0 / Apache-2.0) · 專為 M-VAVE FM-1 打造",
         svg_common: { glo: "GLO 設定", ch: ["主旋律", "和聲", "低音", "鼓組"] },
         svg_jam: {
-          sel: "調速 40-150%", alg: "選效果聲部", pre: "切換6種音色",
+          sel: "調速 35-150%", alg: "選效果聲部", pre: "切換6種音色",
           k1: "濾波/起音", k2: "厚度/延音", k3: "殘響/厚度", k4: "回音/音量",
           env: "靜音主旋律", lfo: "靜音和聲", arp: "靜音低音", seq: "靜音鼓組",
           edit: "切音色頁", play: "回遊戲", rec: "重錄循環",
@@ -781,14 +781,14 @@
         th_fc: "Famicom", th_ma: "Mario", th_kb: "Kirby", th_zd: "Zelda", th_sn: "SNES",
         safe_title: "🛟 Multi-Game Sync, Updates & 1-Click V15 Rollback",
         safe_sub: "Works directly in Desktop Chrome/Edge and Android Chrome over standard USB-MIDI — zero drivers needed!",
-        s1_t: "🎒 Sync Multiple .nes / .zip Games (291 KB Flash)",
-        s1_d: "Drag <code>.nes</code> or zipped <code>.zip</code> ROMs directly into the <a href='index.html'>Web Flasher</a> (no unzipping needed — even GitHub Actions firmware <code>.zip</code> artifacts work directly!). Supports Mapper 0 / 2 / 3 (7–12 classics), saved permanently in Flash!",
+        s1_t: "🎒 Two-Way .nes / .zip Cartridge Manager (291 KB Flash)",
+        s1_d: "Connecting your FM-1 in the <a href='index.html'>Web Flasher</a> <strong>automatically loads every installed game name, size &amp; true used KB</strong>! Delete any single game with <code>✕</code>, reorder, preview with <code>▶</code>, or drop new <code>.nes</code> / <code>.zip</code> files to append without re-uploading old ROMs!",
         s2_t: "↩️ 1-Click Stock V15 Rollback & Rescue Hotkeys",
         s2_d: "Never touches <code>m-bootloader</code>. Load your own local stock <code>FM-1.fwsc</code> in the Web Flasher to return to V15 anytime!<br/>Rescue hotkeys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
         footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · Open-Source (MPL-2.0 / Apache-2.0) · Built for M-VAVE FM-1",
         svg_common: { glo: "GLO SET", ch: ["LEAD", "HARM", "BASS", "DRUM"] },
         svg_jam: {
-          sel: "Tempo 40-150%", alg: "FX Target", pre: "6 Synth Voices",
+          sel: "Tempo 35-150%", alg: "FX Target", pre: "6 Synth Voices",
           k1: "LPF / ATK", k2: "Grit / REL", k3: "Reverb / DETN", k4: "Echo / VOL",
           env: "Mute Lead", lfo: "Mute Harm", arp: "Mute Bass", seq: "Mute Drum",
           edit: "FX / SYN", play: "To Game", rec: "New Loop",
@@ -868,14 +868,14 @@
         th_fc: "ファミコン", th_ma: "マリオ", th_kb: "カービィ", th_zd: "ゼルダ", th_sn: "スーファミ",
         safe_title: "🛟 ゲーム転送・ファーム更新・ワンクリック V15 復元",
         safe_sub: "PC の Chrome/Edge や Android の Chrome から USB-MIDI で直接操作でき、ドライバ不要です！",
-        s1_t: "🎒 複数 .nes / .zip ゲームを保存（291 KB フラッシュ）",
-        s1_d: "<a href='index.html'>ウェブフラッシャー</a> に <code>.nes</code> や解凍不要の <code>.zip</code>（GitHub Actions のファームウェア <code>.zip</code> もそのまま対応！）をドラッグ＆ドロップするだけ。Mapper 0 / 2 / 3 対応ゲームを電源OFFでも保持します！",
+        s1_t: "🎒 複数 .nes / .zip 双方向管理（291 KB フラッシュ）",
+        s1_d: "<a href='index.html'>ウェブフラッシャー</a> に FM-1 を接続すると<strong>本体内のゲーム名・サイズ・実際の使用容量を自動読み込み</strong>！<code>✕</code> で1本だけ削除したり、古いROMを再アップロードせずに新しい <code>.nes</code> / <code>.zip</code> を追加してそのまま反映できます！",
         s2_t: "↩️ 純正 V15 への復元 ＆ セーフティ起動キー",
         s2_d: "<code>m-bootloader</code> 領域は一切変更しません。お手元の純正 <code>FM-1.fwsc</code> をウェブ画面で選べばいつでも純正シンセへ戻せます！<br/>緊急キー：<span class='kbd kbd-red'>REC</span> を押しながら電源ON＝書込モード / <span class='kbd kbd-mint'>PLAY</span> を押しながら電源ON＝レスキューメニュー。",
         footer_txt: "FM-1 NES Multi & FAMICOM JAM STUDIO · オープンソース (MPL-2.0 / Apache-2.0) · M-VAVE FM-1 専用",
         svg_common: { glo: "GLO 設定", ch: ["主旋律", "ハモリ", "ベース", "ドラム"] },
         svg_jam: {
-          sel: "テンポ 40-150%", alg: "FX対象パート", pre: "6種音色切替",
+          sel: "テンポ 35-150%", alg: "FX対象パート", pre: "6種音色切替",
           k1: "LPF/アタック", k2: "太さ/リリース", k3: "残響/太さ", k4: "エコー/音量",
           env: "主旋律消音", lfo: "ハモリ消音", arp: "ベース消音", seq: "ドラム消音",
           edit: "FX/シンセ", play: "ゲームへ", rec: "再録音",

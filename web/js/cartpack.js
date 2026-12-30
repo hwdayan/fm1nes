@@ -33,7 +33,7 @@ export function calcCartBytes(games) {
   let off = CART_HEADER_SIZE;
   for (const g of games) {
     off = (off + 3) & ~3;
-    off += g.bytes.length;
+    off += g.bytes ? g.bytes.length : (g.size || 0);
   }
   return off;
 }
@@ -104,6 +104,8 @@ export async function requestMidiAccess() {
 
 const CMD_CART_INFO = 0x45;
 const CMD_CART_ENTRY = 0x46;
+const CMD_CART_READ = 0x47;
+const CMD_CART_CLEAR = 0x48;
 
 function buildSysEx(cmd, payload = []) {
   let s = 0;
@@ -135,20 +137,85 @@ async function readDeviceCart(link) {
 
   const entries = [];
   let titlesSupported = count === 0;
+  let readSupported = false;
   for (let i = 0; i < count; i++) {
-    const eb = await queryCmd(link, CMD_CART_ENTRY, [i], 280);
+    const eb = await queryCmd(link, CMD_CART_ENTRY, [i], 300);
     if (!eb || eb.length < 26 || eb[1] === 0xFF) {
       break;
     }
     titlesSupported = true;
     const mapper = eb[1];
     const size = (eb[2] | (eb[3] << 8) | (eb[4] << 16) | (eb[5] << 24)) >>> 0;
-    const rawTitle = eb.slice(6, 26);
-    const z = rawTitle.indexOf(0);
-    const title = String.fromCharCode(...rawTitle.slice(0, z < 0 ? 20 : z)).trim() || `GAME ${i + 1}`;
-    entries.push({ idx: i, title, size, mapper });
+    let romCrc = 0, offset = 0, titleSlice;
+    if (eb.length >= 32) {
+      // v3.2+ 32-byte format includes crc32 & payload offset for direct Flash read-back!
+      romCrc = (eb[6] | (eb[7] << 8) | (eb[8] << 16) | (eb[9] << 24)) >>> 0;
+      offset = (eb[10] | (eb[11] << 8) | (eb[12] << 16) | (eb[13] << 24)) >>> 0;
+      titleSlice = eb.slice(14, 32);
+      readSupported = offset >= CART_HEADER_SIZE;
+    } else {
+      titleSlice = eb.slice(6, 26);
+    }
+    const z = titleSlice.indexOf(0);
+    const title = String.fromCharCode(...titleSlice.slice(0, z < 0 ? titleSlice.length : z)).trim() || `GAME ${i + 1}`;
+    entries.push({ idx: i, title, size, mapper, crc32: romCrc, offset });
   }
-  return { version, count, maxKb: maxKb || 291, usedBytes, crc, entries, titlesSupported };
+  return { version, count, maxKb: maxKb || 291, usedBytes, crc, entries, titlesSupported, readSupported };
+}
+
+export async function readRomFromFm1(access, offset, size, onProgress) {
+  const up = new Updater(access);
+  allowAllUsbPorts(up);
+  const dev = await up.findAny((id) => /^FM-1_750/.test(id.text));
+  if (!dev) throw new Error("找不到已連線的 FM-1，請確認傳輸線已插好。");
+  try {
+    const out = new Uint8Array(size);
+    let pos = 0;
+    while (pos < size) {
+      const want = Math.min(256, size - pos);
+      const curOff = (offset + pos) >>> 0;
+      const req = [
+        curOff & 0xFF, (curOff >>> 8) & 0xFF, (curOff >>> 16) & 0xFF, (curOff >>> 24) & 0xFF,
+        want & 0xFF, (want >>> 8) & 0xFF
+      ];
+      let body = null;
+      for (let retry = 0; retry < 3 && !body; retry++) {
+        const res = await queryCmd(dev.link, CMD_CART_READ, req, 700);
+        if (res && res.length >= 6) {
+          const rOff = (res[0] | (res[1] << 8) | (res[2] << 16) | (res[3] << 24)) >>> 0;
+          const rLen = res[4] | (res[5] << 8);
+          if (rOff === curOff && rLen === want && res.length >= 6 + rLen) {
+            body = res;
+          }
+        }
+      }
+      if (!body) {
+        throw new Error("從 FM-1 讀取舊遊戲資料失敗（請確認已升級至 v3.2 韌體）");
+      }
+      out.set(body.slice(6, 6 + want), pos);
+      pos += want;
+      if (onProgress) onProgress(Math.round((pos / size) * 100));
+    }
+    return out;
+  } finally {
+    dev.link.close();
+  }
+}
+
+export async function clearCartridgeOnFm1(access) {
+  const up = new Updater(access);
+  allowAllUsbPorts(up);
+  const dev = await up.findAny((id) => /^FM-1_750/.test(id.text));
+  if (!dev) throw new Error("找不到已連線的 FM-1，請確認傳輸線已插好。");
+  try {
+    const res = await queryCmd(dev.link, CMD_CART_CLEAR, [], 2500);
+    if (!res || res.length < 1 || res[0] !== 1) {
+      throw new Error("清空 FM-1 卡帶失敗（請確認已升級至 v3.2 韌體）");
+    }
+    return true;
+  } finally {
+    dev.link.close();
+  }
 }
 
 export async function detectFm1Device(access) {
