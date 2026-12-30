@@ -14,7 +14,7 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500004"
+#define FELUCCA_ID               "FM-1_7500005"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")
@@ -42,6 +42,7 @@ static uint32_t flash_jedec;
 #include "ota.c"
 
 #include "cart_pack.h"
+_Static_assert(FM1_CART_XIP_BASE == FM1_XIP(FM1_CART_FLASH_BASE), "Cart XIP base must match FM1_XIP(0x97000)");
 #include "ui_menu.h"
 #include "demo_rom.h"
 #include "synth_jam.h"
@@ -326,7 +327,7 @@ static void cart_handle_sync(uint32_t payload_len, uint32_t payload_crc)
     (void)fl_plain_window_init();
     if (fm1_cart_parse((const uint8_t *)(uintptr_t)FM1_CART_XIP_BASE, FM1_CART_FLASH_SIZE, &g_cart) != 0) {
         (void)fl_erase4k(FM1_CART_FLASH_BASE, &took);
-        cart_sync_notify(FM1_CART_SYNC_FAIL | 22u);
+        cart_sync_notify(FM1_CART_SYNC_FAIL | 23u);
         audio_resume_after_flash();
         return;
     }

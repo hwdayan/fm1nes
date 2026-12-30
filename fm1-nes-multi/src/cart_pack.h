@@ -19,7 +19,8 @@
 #define FM1_CART_FLASH_BASE   0x00097000u
 #define FM1_CART_FLASH_END    0x000E0000u
 #define FM1_CART_FLASH_SIZE   (FM1_CART_FLASH_END - FM1_CART_FLASH_BASE) /* 292 KiB */
-#define FM1_CART_XIP_BASE     (0x02000000u + FM1_CART_FLASH_BASE)
+/* FM-1 XIP window maps physical flash 0x4000 at CPU 0x02000000 (felucca-bsp fm1_xip.h: FM1_XIP) */
+#define FM1_CART_XIP_BASE     (0x02000000u + FM1_CART_FLASH_BASE - 0x4000u)
 
 #define FM1_RES_MAGIC         0x31534552u /* "RES1" */
 #define FM1_RES_HEAD_SIZE     32u
