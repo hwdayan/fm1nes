@@ -14,7 +14,7 @@
 
 #define FELUCCA_CDC              0
 #define FELUCCA_OTA              1
-#define FELUCCA_ID               "FM-1_7500008"
+#define FELUCCA_ID               "FM-1_7500009"
 #define FELUCCA_USB_MANUFACTURER "FM-1 NES"
 #define FELUCCA_USB_PRODUCT      "FM-1 NES Multi"
 #define RING_PUBLISH()           __asm__ volatile("" ::: "memory")
@@ -237,6 +237,24 @@ void fm1_reply_cart_info(void)
     ota_send_msg(FM1_MIDI_CMD_CART_INFO, body, sizeof body);
 }
 
+void fm1_reply_cart_entry(uint8_t idx)
+{
+    uint8_t body[26];
+    uint32_t i;
+    for (i = 0; i < sizeof body; i++) body[i] = 0;
+    body[0] = idx;
+    if (g_cart.valid && idx < g_cart.count) {
+        const fm1_cart_entry_t *e = &g_cart.hdr.entries[idx];
+        body[1] = e->mapper;
+        fm1_cart_wr32(body + 2u, e->size);
+        for (i = 0; i < 19u && e->title[i]; i++)
+            body[6u + i] = (uint8_t)e->title[i];
+    } else {
+        body[1] = 0xFFu; /* invalid / out-of-range sentinel */
+    }
+    ota_send_msg(FM1_MIDI_CMD_CART_ENTRY, body, sizeof body);
+}
+
 static void cart_sync_notify(uint32_t code)
 {
     uint8_t dummy[8];
@@ -398,7 +416,8 @@ static void app_main(void)
     jam_init();
     fm1_led_lut_init();
     flash_jedec = fl_jedec();
-    g_flash_ok = (flash_jedec == 0x856014u || flash_jedec == 0xB36014u);
+    g_flash_ok = (flash_jedec == 0x856014u || flash_jedec == 0xB36014u ||
+                  (((flash_jedec & 0xFFu) == 0x14u) && (flash_jedec >> 16) != 0u && (flash_jedec >> 16) != 0xFFu));
     if (g_flash_ok)
         ota_boot_cleanup();
     refresh_cart_from_flash();
@@ -449,6 +468,8 @@ static void app_main(void)
             uint8_t cmd = ota_dec[2];
             if (cmd == FM1_MIDI_CMD_CART_INFO) {
                 fm1_reply_cart_info();
+            } else if (cmd == FM1_MIDI_CMD_CART_ENTRY && d >= 8u) {
+                fm1_reply_cart_entry(ota_dec[6]);
             } else if (cmd == FM1_MIDI_CMD_CART_SYNC && d >= 15u) {
                 uint32_t plen = fm1_cart_rd32(ota_dec + 6u);
                 uint32_t pcrc = fm1_cart_rd32(ota_dec + 10u);

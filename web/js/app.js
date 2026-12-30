@@ -10,8 +10,8 @@ import {
   detectFm1Device,
   syncCartridgeToFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=13";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=13";
+} from "./cartpack.js?v=14";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=14";
 
 const $ = (id) => document.getElementById(id);
 
@@ -357,10 +357,46 @@ async function handleFiles(fileList) {
   }
 }
 
+function renderDeviceCart() {
+  const box = $("deviceCartBox");
+  const capEl = $("deviceCartCap");
+  const fillEl = $("deviceCapFill");
+  const chipsEl = $("deviceCartChips");
+  const cart = state.device && state.device.isNesMulti ? state.device.cart : null;
+
+  if (!cart) {
+    box.classList.add("hidden");
+    return;
+  }
+  box.classList.remove("hidden");
+  const usedKb = (cart.usedBytes / 1024).toFixed(1);
+  const pct = Math.min(100, (cart.usedBytes / (cart.maxKb * 1024)) * 100);
+  capEl.textContent = `${cart.count} 款遊戲・已用 ${usedKb} / ${cart.maxKb} KB`;
+  fillEl.style.width = `${pct.toFixed(1)}%`;
+
+  chipsEl.innerHTML = "";
+  if (cart.count === 0) {
+    chipsEl.innerHTML = `<span class="dev-chip-empty">目前卡帶是空的（僅內建示範曲），拖進 .nes / .zip 同步吧！</span>`;
+    return;
+  }
+  if (cart.entries && cart.entries.length > 0) {
+    cart.entries.forEach((e, idx) => {
+      const chip = document.createElement("span");
+      chip.className = "dev-chip";
+      const num = String(idx + 1).padStart(2, "0");
+      chip.innerHTML = `<span>${num}. ${e.title}</span><span class="dev-chip-size">${Math.ceil(e.size / 1024)}K</span>`;
+      chipsEl.appendChild(chip);
+    });
+  } else {
+    chipsEl.innerHTML = `<span class="dev-chip-empty">已偵測到 ${cart.count} 款遊戲（共 ${usedKb} KB）。升級至 v3.1 韌體即可直接列出每款遊戲名稱！</span>`;
+  }
+}
+
 /* ---- WebMIDI Connection, Cartridge Sync, and Firmware / V15 Rollback ---- */
 function updateDeviceUi() {
   const btn = $("btnMidiConnect");
   const line = $("deviceStatusLine");
+  renderDeviceCart();
 
   if (!navigator.requestMIDIAccess) {
     btn.textContent = "⚠️ 需用 Chrome / Edge";
@@ -434,6 +470,12 @@ async function onSyncCart() {
     });
     $("syncProgressBar").style.width = "100%";
     setSyncMsg(`🎉 同步成功！已永久寫入 ${res.count} 款遊戲（${(res.payloadLen / 1024).toFixed(1)} KB），現在就能拔線開玩！`, "ok");
+    // Refresh live device cart summary right after sync!
+    const refreshed = await detectFm1Device(access);
+    if (refreshed.device) {
+      state.device = refreshed.device;
+      updateDeviceUi();
+    }
   } catch (err) {
     setSyncMsg(`❌ ${err.message}`, "err");
   } finally {

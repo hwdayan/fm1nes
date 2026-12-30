@@ -2,7 +2,7 @@
 // Multi-Game Flash Cartridge packer & WebMIDI sync + Firmware/V15 OTA installer for FM-1 NES Multi.
 // Binary layout matches fm1-nes-multi/src/cart_pack.h byte-for-byte.
 
-import { Updater, crc32, IS_MVAVE_LOADER } from "./fm1ota.js";
+import { Updater, crc32, IS_MVAVE_LOADER, pack7, parseFrame } from "./fm1ota.js";
 import { productOf, logicalImage, checkUfw, sha256hex } from "./fm1pkg.js";
 
 export const CART_FLASH_SIZE = 0x49000;          // 292 KiB (0x97000..0xE0000)
@@ -102,6 +102,55 @@ export async function requestMidiAccess() {
   return await navigator.requestMIDIAccess({ sysex: true });
 }
 
+const CMD_CART_INFO = 0x45;
+const CMD_CART_ENTRY = 0x46;
+
+function buildSysEx(cmd, payload = []) {
+  let s = 0;
+  for (const b of payload) s += b;
+  return [0xF0, ...pack7([0x00, 0x59, cmd, payload.length & 0xFF, payload.length >> 8, 0, ...payload, ~s & 0xFF]), 0xF7];
+}
+
+async function queryCmd(link, cmd, payload = [], timeoutMs = 450) {
+  link.drain();
+  if (!link.send(buildSysEx(cmd, payload))) return null;
+  const end = Date.now() + timeoutMs;
+  while (Date.now() < end) {
+    const p = await link.read(Math.max(10, end - Date.now()));
+    if (!p) break;
+    const f = parseFrame(p);
+    if (f && f.cmd === cmd) return f.body;
+  }
+  return null;
+}
+
+async function readDeviceCart(link) {
+  const infoBody = await queryCmd(link, CMD_CART_INFO, [], 600);
+  if (!infoBody || infoBody.length < 12) return null;
+  const version = infoBody[0];
+  const count = infoBody[1];
+  const maxKb = infoBody[2] | (infoBody[3] << 8);
+  const usedBytes = (infoBody[4] | (infoBody[5] << 8) | (infoBody[6] << 16) | (infoBody[7] << 24)) >>> 0;
+  const crc = (infoBody[8] | (infoBody[9] << 8) | (infoBody[10] << 16) | (infoBody[11] << 24)) >>> 0;
+
+  const entries = [];
+  let titlesSupported = count === 0;
+  for (let i = 0; i < count; i++) {
+    const eb = await queryCmd(link, CMD_CART_ENTRY, [i], 280);
+    if (!eb || eb.length < 26 || eb[1] === 0xFF) {
+      break;
+    }
+    titlesSupported = true;
+    const mapper = eb[1];
+    const size = (eb[2] | (eb[3] << 8) | (eb[4] << 16) | (eb[5] << 24)) >>> 0;
+    const rawTitle = eb.slice(6, 26);
+    const z = rawTitle.indexOf(0);
+    const title = String.fromCharCode(...rawTitle.slice(0, z < 0 ? 20 : z)).trim() || `GAME ${i + 1}`;
+    entries.push({ idx: i, title, size, mapper });
+  }
+  return { version, count, maxKb: maxKb || 291, usedBytes, crc, entries, titlesSupported };
+}
+
 export async function detectFm1Device(access) {
   const up = new Updater(access);
   const allPorts = up.ports();
@@ -118,14 +167,20 @@ export async function detectFm1Device(access) {
     }
   }
   if (!dev) return { device: null, ports: allPorts };
+  const isNesMulti = /^FM-1_750/.test(dev.id.text);
+  let cart = null;
+  if (isNesMulti) {
+    try { cart = await readDeviceCart(dev.link); } catch (_) { cart = null; }
+  }
   const info = {
     name: dev.name,
     id: dev.id.text,
     model: dev.id.model,
     version: dev.id.version,
     isLoader: /^ota-/i.test(dev.id.model),
-    isNesMulti: /^FM-1_750/.test(dev.id.text),
-    isStock: /^FM-1_0\d\d$/.test(dev.id.text)
+    isNesMulti,
+    isStock: /^FM-1_0\d\d$/.test(dev.id.text),
+    cart
   };
   dev.link.close();
   return { device: info, ports: allPorts };

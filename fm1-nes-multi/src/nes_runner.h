@@ -356,6 +356,9 @@ static void nes_service_controls(nes_t *n)
         if (ota_dec[2] == FM1_MIDI_CMD_CART_INFO) {
             extern void fm1_reply_cart_info(void);
             fm1_reply_cart_info();
+        } else if (ota_dec[2] == FM1_MIDI_CMD_CART_ENTRY && d >= 8u) {
+            extern void fm1_reply_cart_entry(uint8_t idx);
+            fm1_reply_cart_entry(ota_dec[6]);
         } else if (ota_dec[2] == FM1_MIDI_CMD_CART_SYNC && d >= 15u) {
             nes_lcd_dma_flush();
             g_nes_exit_reason = 2u;

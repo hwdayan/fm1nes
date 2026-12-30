@@ -38,6 +38,7 @@
  */
 #define FM1_MIDI_CMD_CART_SYNC   0x44u
 #define FM1_MIDI_CMD_CART_INFO   0x45u
+#define FM1_MIDI_CMD_CART_ENTRY  0x46u
 #define FM1_CART_SYNC_OK         0xC0000000u
 #define FM1_CART_SYNC_FAIL       0xCF000000u
 
