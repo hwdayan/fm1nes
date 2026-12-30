@@ -13,12 +13,12 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=28";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=28";
+} from "./cartpack.js?v=29";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=29";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=28";
-import { FM1Showcase3D } from "./showcase3d.js?v=28";
-import { initOceanStage } from "./ocean_stage.js?v=28";
+import { WEB_I18N } from "./i18n.js?v=29";
+import { FM1Showcase3D } from "./showcase3d.js?v=29";
+import { initOceanStage } from "./ocean_stage.js?v=29";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -1148,7 +1148,7 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=28`);
+    const resp = await fetch(`${url}?v=29`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
@@ -1161,9 +1161,9 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
   }
 }
 
-if ($("btnDemoSub")) {
-  $("btnDemoSub").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAMTENDO SUB.nes", "JAMTENDO SUB");
+if ($("btnDemoPinball")) {
+  $("btnDemoPinball").addEventListener("click", () => {
+    loadBuiltinDemo("./roms/jamtendo-pinball.nes", "JAM PINBALL.nes", "JAM PINBALL");
   });
 }
 if ($("btnDemoGrunio")) {
