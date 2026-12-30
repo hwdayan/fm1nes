@@ -10,6 +10,7 @@
 #pragma once
 #include "nes.h"
 #include "synth_jam.h"
+#include "apu_looper.h"
 
 static const uint8_t fm1_apu_len_table[32] = {
     10, 254, 20,  2, 40,  4, 80,  6, 160,  8, 60, 10, 14, 12, 26, 14,
@@ -259,6 +260,7 @@ uint8_t nes_read_apu_register(nes_t *nes, uint16_t address)
 void nes_write_apu_register(nes_t *nes, uint16_t address, uint8_t data)
 {
     nes_apu_t *apu = &nes->nes_apu;
+    apu_looper_on_write(address, data);
     switch (address) {
     case 0x4000u: apu->pulse1.control0 = data; break;
     case 0x4001u: apu->pulse1.control1 = data; apu->pulse1.sweep_reload = 1; break;

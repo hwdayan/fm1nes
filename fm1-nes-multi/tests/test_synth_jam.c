@@ -130,7 +130,53 @@ int main(void)
     assert(host_melody_leds_seen != 0u);
     assert(host_harm_leds_seen != 0u);
 
-    printf("test_synth_jam: ALL PASSED (frames=%u, video_blocks=%u, melody_leds=0x%07X, harm_leds=0x%07X)\n",
+    /* 4. Test REC -> Freeze-Loop -> Seamless Replay -> PLAY Unfreeze */
+    {
+        uint32_t loop_mel = 0, loop_harm = 0;
+        int32_t loop_peak = 0;
+        apu_looper_reset();
+        apu_looper_start_rec();
+        /* Run 26 live frames while recording APU register writes */
+        host_frame_count = 0;
+        host_nes.nes_quit = 0;
+        while (host_frame_count < 26u) {
+            /* Step 1 frame via nes_apu_frame + demo writes */
+            apu_looper_on_write(0x4015, 0x0F);
+            apu_looper_on_write(0x4000, 0xBA);
+            apu_looper_on_write(0x4002, (host_frame_count < 13u) ? 0x52 : 0xAB); /* E4 -> C4 */
+            apu_looper_on_write(0x4003, (host_frame_count < 13u) ? 0x29 : 0x29);
+            g_looper.rec_frame++;
+            host_frame_count++;
+        }
+        assert(g_looper.event_count > 50u);
+        assert(apu_looper_finish_rec_and_play(&host_nes) == 1);
+        assert(g_looper.state == APU_LOOP_PLAY);
+
+        /* Replay 52 frames (= 2 full seamless loops!) WITHOUT stepping 6502 CPU */
+        g_jam.ring_r = g_jam.ring_w = 0;
+        for (i = 0; i < 52u; i++) {
+            apu_looper_step_play_frame(&host_nes);
+            loop_mel |= g_jam.bgm_led_melody;
+            loop_harm |= g_jam.bgm_led_harm;
+            while (jam_ring_level() >= 256u) {
+                uint32_t k;
+                jam_render_audio_block(dma_out, 256u);
+                for (k = 0; k < 512u; k++) {
+                    int32_t s = dma_out[k] < 0 ? -dma_out[k] : dma_out[k];
+                    if (s > loop_peak) loop_peak = s;
+                }
+            }
+        }
+        assert(loop_mel != 0u);
+        assert(loop_peak > 10000);
+        (void)loop_harm;
+
+        /* 1-button return back to gameplay */
+        apu_looper_stop_play(&host_nes);
+        assert(g_looper.state == APU_LOOP_IDLE);
+    }
+
+    printf("test_synth_jam: ALL PASSED (frames=%u, video_blocks=%u, melody_leds=0x%07X, harm_leds=0x%07X, rec_loop=OK)\n",
            host_frame_count, host_video_calls, host_melody_leds_seen, host_harm_leds_seen);
     return 0;
 }

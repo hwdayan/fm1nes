@@ -74,15 +74,17 @@ jobs:
           cd fm1-nes-multi/build/emu-verify
           /tmp/fm1-emu/target/release/fm1-emu \
             --fwsc ../fm1-nes-multi.fwsc \
-            --ms 1600 \
-            --keys '0:pot:800,300-420:PLAY,900-1020:PLAY,1100-1350:n7' \
-            --snap 250,800,1400 \
+            --ms 2000 \
+            --keys '0:pot:800,250-350:PLAY,650-750:REC,1150-1250:REC,1350-1550:n7,1700-1800:PLAY' \
+            --snap 200,550,900,1450,1950 \
             --wav emu-audio.wav \
             | tee emu.log
           grep -q "display_on=true" emu.log
-          test -s work/lcd_250.bmp
-          test -s work/lcd_800.bmp
-          test -s work/lcd_1400.bmp
+          test -s work/lcd_200.bmp
+          test -s work/lcd_550.bmp
+          test -s work/lcd_900.bmp
+          test -s work/lcd_1450.bmp
+          test -s work/lcd_1950.bmp
           test -s emu-audio.wav
           python3 - <<'PY'
           import struct, wave

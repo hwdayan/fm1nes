@@ -68,46 +68,70 @@ static void fm1_mapper_uxrom_write(nes_t *n, uint16_t addr, uint8_t val)
     n->nes_cpu.prg_banks[1] = n->nes_rom.prg_rom + bank * 16384u + 8192u;
 }
 
-/* ---- Compact 28px JAM MODE HUD strip at bottom of screen (y = 212..239) ---- */
+/* ---- Compact 28px JAM / REC-LOOP HUD strip at bottom of screen (y = 212..239) ---- */
 static void nes_draw_jam_hud(void)
 {
     uint8_t m = g_jam.mute_mask;
     char oct_s[6];
-    fm1_lcd_fill_rect(0, 212, 240, 2, COL_GOLD);
+    fm1_lcd_fill_rect(0, 212, 240, 2, (g_looper.state == APU_LOOP_REC) ? COL_RED : COL_GOLD);
     fm1_lcd_fill_rect(0, 214, 240, 26, COL_BG);
 
-    /* Left: JAM badge + voice name + octave */
-    fm1_lcd_fill_rect(4, 217, 26, 11, COL_SEL_BG);
-    ui_draw_text(6, 219, "JAM", COL_SEL_TXT, COL_SEL_BG, 1);
-    ui_draw_text(34, 219, JAM_VOICE_NAMES[g_jam.voice_mode % JAM_VOICE_COUNT], COL_MINT, COL_BG, 1);
+    /* Left: Mode badge (REC / LOOP / JAM) + voice name + octave */
+    if (g_looper.state == APU_LOOP_REC) {
+        fm1_lcd_fill_rect(4, 217, 28, 11, COL_RED);
+        ui_draw_text(6, 219, "REC", COL_CREAM, COL_RED, 1);
+        ui_draw_text(36, 219, "BGM ", COL_GOLD, COL_BG, 1);
+        ui_draw_u32(60, 219, g_looper.rec_frame / 60u, COL_CREAM, COL_BG, 1);
+        ui_draw_text(74, 219, "S  REC:LOCK", COL_MUTED, COL_BG, 1);
+    } else if (g_looper.state == APU_LOOP_PLAY) {
+        fm1_lcd_fill_rect(4, 217, 28, 11, COL_MINT);
+        ui_draw_text(6, 219, "LOOP", COL_SEL_TXT, COL_MINT, 1);
+        ui_draw_text(36, 219, JAM_VOICE_NAMES[g_jam.voice_mode % JAM_VOICE_COUNT], COL_MINT, COL_BG, 1);
+    } else {
+        fm1_lcd_fill_rect(4, 217, 26, 11, COL_SEL_BG);
+        ui_draw_text(6, 219, "JAM", COL_SEL_TXT, COL_SEL_BG, 1);
+        ui_draw_text(34, 219, JAM_VOICE_NAMES[g_jam.voice_mode % JAM_VOICE_COUNT], COL_MINT, COL_BG, 1);
+    }
 
-    oct_s[0] = 'O'; oct_s[1] = 'C'; oct_s[2] = 'T';
-    oct_s[3] = (g_jam.octave >= 0) ? '+' : '-';
-    oct_s[4] = (char)('0' + (g_jam.octave >= 0 ? g_jam.octave : -g_jam.octave));
-    oct_s[5] = '\0';
-    ui_draw_text(88, 219, oct_s, COL_SKY, COL_BG, 1);
+    if (g_looper.state != APU_LOOP_REC) {
+        oct_s[0] = 'O'; oct_s[1] = 'C'; oct_s[2] = 'T';
+        oct_s[3] = (g_jam.octave >= 0) ? '+' : '-';
+        oct_s[4] = (char)('0' + (g_jam.octave >= 0 ? g_jam.octave : -g_jam.octave));
+        oct_s[5] = '\0';
+        ui_draw_text(90, 219, oct_s, COL_SKY, COL_BG, 1);
 
-    /* Right: 4 channel mute pills (P1 P2 TR NS) */
-    ui_draw_text(132, 219, "P1", (m & 1u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
-    ui_draw_text(152, 219, "P2", (m & 2u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
-    ui_draw_text(172, 219, "TR", (m & 4u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
-    ui_draw_text(192, 219, "NS", (m & 8u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
+        /* Right: 4 channel mute pills (P1 P2 TR NS) */
+        ui_draw_text(134, 219, "P1", (m & 1u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
+        ui_draw_text(154, 219, "P2", (m & 2u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
+        ui_draw_text(174, 219, "TR", (m & 4u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
+        ui_draw_text(194, 219, "NS", (m & 8u) ? COL_MUTED : COL_GOLD, COL_BG, 1);
+    }
 
-    /* Bottom mini FX bar: LP / CR / VB / EC */
-    ui_draw_text(6, 230, "LP:", COL_MUTED, COL_BG, 1);
-    ui_draw_u32(24, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
-    ui_draw_text(62, 230, "CR:", COL_MUTED, COL_BG, 1);
-    ui_draw_u32(80, 230, g_jam.fx_crush, COL_CREAM, COL_BG, 1);
-    ui_draw_text(118, 230, "VB:", COL_MUTED, COL_BG, 1);
-    ui_draw_u32(136, 230, g_jam.fx_vib, COL_CREAM, COL_BG, 1);
-    ui_draw_text(174, 230, "EC:", COL_MUTED, COL_BG, 1);
-    ui_draw_u32(192, 230, g_jam.fx_echo, COL_CREAM, COL_BG, 1);
+    /* Bottom mini FX bar: LP / CR / VB / EC (or PLAY:GAME hint when frozen!) */
+    if (g_looper.state == APU_LOOP_PLAY) {
+        ui_draw_text(6, 230, "PLAY:GAME", COL_GOLD, COL_BG, 1);
+        ui_draw_text(68, 230, "LP:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(86, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
+        ui_draw_text(118, 230, "EC:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(136, 230, g_jam.fx_echo, COL_CREAM, COL_BG, 1);
+        ui_draw_text(168, 230, "FX:VOICE", COL_SKY, COL_BG, 1);
+    } else {
+        ui_draw_text(6, 230, "LP:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(24, 230, g_jam.fx_cutoff, COL_CREAM, COL_BG, 1);
+        ui_draw_text(62, 230, "CR:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(80, 230, g_jam.fx_crush, COL_CREAM, COL_BG, 1);
+        ui_draw_text(118, 230, "VB:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(136, 230, g_jam.fx_vib, COL_CREAM, COL_BG, 1);
+        ui_draw_text(174, 230, "EC:", COL_MUTED, COL_BG, 1);
+        ui_draw_u32(192, 230, g_jam.fx_echo, COL_CREAM, COL_BG, 1);
+    }
 }
 
 /* ---- Direct ST7789 RGB565 scanline streamer (NES_COLOR_SWAP=1 -> zero byte swap!) ---- */
 int nes_draw(int x1, int y1, int x2, int y2, nes_color_t *pixels)
 {
-    uint32_t max_y = g_jam.jam_active ? 212u : 240u;
+    uint32_t hud_on = g_jam.jam_active || (g_looper.state != APU_LOOP_IDLE);
+    uint32_t max_y = hud_on ? 212u : 240u;
     uint32_t y_end, rows, r;
     (void)x1; (void)x2;
     if (y1 < 0 || y2 < y1 || (uint32_t)y1 >= max_y)
@@ -156,6 +180,10 @@ static void nes_update_leds(void)
             full = !(m & 8u);
         } else if (i == 8u) { /* HOME */
             dim = 1;
+        } else if (i == 13u) { /* REC: BGM Freeze-Looper LED (blink=REC, solid=LOOP, dim=ready) */
+            if (g_looper.state == APU_LOOP_REC) full = (int)((g_nes_frames >> 3) & 1u);
+            else if (g_looper.state == APU_LOOP_PLAY) full = 1;
+            else dim = 1;
         }
         fm1_set_key_led_levels(i, full, 0, dim);
     }
@@ -238,12 +266,33 @@ static void nes_service_controls(nes_t *n)
     /* Front-panel button edges */
     pressed = fm1_input_edges(&released);
     if (pressed & (1u << 8u)) { /* HOME: return to game menu */
+        apu_looper_stop_play(n);
         g_nes_exit_reason = 0u;
         n->nes_quit = 1;
         return;
     }
-    if (pressed & (1u << 12u)) { /* PLAY: 1-button toggle JAM MODE! */
-        g_jam.jam_active ^= 1u;
+    if (pressed & (1u << 13u)) { /* REC: 1st press = record BGM, 2nd press = freeze game & loop + JAM, 3rd = back to game! */
+        if (g_looper.state == APU_LOOP_IDLE) {
+            apu_looper_start_rec();
+            g_nes_hud_dirty = 1u;
+        } else if (g_looper.state == APU_LOOP_REC) {
+            if (apu_looper_finish_rec_and_play(n)) {
+                g_jam.jam_active = 1u;
+            }
+            g_nes_hud_dirty = 1u;
+        } else {
+            apu_looper_stop_play(n);
+            g_jam.jam_active = 0u;
+            g_nes_hud_dirty = 1u;
+        }
+    }
+    if (pressed & (1u << 12u)) { /* PLAY: 1-button return to game if looping, else toggle JAM MODE! */
+        if (g_looper.state == APU_LOOP_PLAY) {
+            apu_looper_stop_play(n);
+            g_jam.jam_active = 0u;
+        } else {
+            g_jam.jam_active ^= 1u;
+        }
         g_nes_hud_dirty = 1u;
     }
     if (pressed & (1u << 2u)) { /* FX: cycle JAM timbre (SAME / FM / SAW / TRI) */
@@ -291,24 +340,46 @@ static void nes_service_controls(nes_t *n)
         n->nes_cpu.joypad.A1 = (notes >> PAD_KEY_A) & 1u;
     }
 
-    if (g_jam.jam_active && g_nes_hud_dirty) {
+    if ((g_jam.jam_active || g_looper.state != APU_LOOP_IDLE) && g_nes_hud_dirty) {
         nes_draw_jam_hud();
         g_nes_hud_dirty = 0;
     }
     nes_update_leds();
 }
 
-void nes_frame(nes_t *n)
+static void nes_pace_audio_frame(nes_t *n)
 {
-    g_nes_frames++;
-    nes_service_controls(n);
-    /* Pace cleanly at 60 FPS locked to the 44.1 kHz audio DAC ring! */
     if (!n->nes_quit && g_jam.audio_running) {
         uint32_t guard_t0 = g_ms;
         while (jam_ring_level() > 2205u && !n->nes_quit && (g_ms - guard_t0) < 40u) {
             fm1_wdt_feed();
             g_jam.live_notes = fm1_in.notes;
         }
+    }
+}
+
+void nes_frame(nes_t *n)
+{
+    g_nes_frames++;
+    if (g_looper.state == APU_LOOP_REC) {
+        g_looper.rec_frame++;
+        if ((g_looper.rec_frame % 60u) == 0u)
+            g_nes_hud_dirty = 1u; /* update elapsed seconds counter */
+        if (g_looper.event_count >= APU_LOOP_MAX_EVENTS - 32u) {
+            if (apu_looper_finish_rec_and_play(n))
+                g_jam.jam_active = 1u;
+            g_nes_hud_dirty = 1u;
+        }
+    }
+    nes_service_controls(n);
+    nes_pace_audio_frame(n);
+
+    /* Freeze-Loop sub-loop: 6502 CPU & PPU stay frozen while APU loops BGM + JAM Synth runs live! */
+    while (g_looper.state == APU_LOOP_PLAY && !n->nes_quit) {
+        g_nes_frames++;
+        apu_looper_step_play_frame(n);
+        nes_service_controls(n);
+        nes_pace_audio_frame(n);
     }
 }
 
@@ -368,6 +439,7 @@ static int nes_run_rom_xip(const uint8_t *rom, uint32_t size)
     nes_cpu_init(&g_nes);
     nes_ppu_init(&g_nes);
     nes_apu_init(&g_nes);
+    apu_looper_reset();
 
     /* Reset audio ring & start audio playback */
     g_jam.ring_r = g_jam.ring_w = 0;
@@ -381,6 +453,7 @@ static int nes_run_rom_xip(const uint8_t *rom, uint32_t size)
     fm1_lcd_fill_rect(0, 0, 240, 240, COL_BG);
     nes_run(&g_nes);
 
+    apu_looper_reset();
     g_jam.audio_running = 0;
     g_jam.jam_active = 0;
     g_jam.bgm_led_melody = 0;
