@@ -141,7 +141,7 @@ jobs:
           - **Firmware ID**: \`$FW_ID\`
           - **Commit**: \`${GITHUB_SHA::7}\`
           - **SHA-256**: \`$FW_SHA\`
-          - **1-Click Web Flasher (No Login Required)**: https://hwdayan.github.io/fm1nes/"
+          - **1-Click Web Flasher (No Login Required)**: https://hwdayan.github.io/jamtendo/"
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest "$FW_PATH" fm1-nes-multi/build/latest.json --clobber
             gh release edit latest --title "FM-1 8-Bit Multi-Cart & JAM Studio ($FW_ID)" --notes "$NOTES" --latest
