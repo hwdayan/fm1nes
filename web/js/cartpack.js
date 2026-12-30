@@ -2,8 +2,8 @@
 // Multi-Game Flash Cartridge packer & WebMIDI sync + Firmware/V15 OTA installer for FM-1 NES Multi.
 // Binary layout matches fm1-nes-multi/src/cart_pack.h byte-for-byte.
 
-import { Updater, crc32, IS_MVAVE_LOADER, pack7, parseFrame } from "./fm1ota.js";
-import { productOf, logicalImage, checkUfw, sha256hex } from "./fm1pkg.js";
+import { Updater, crc32, IS_MVAVE_LOADER, hasLoader, pack7, parseFrame } from "./fm1ota.js";
+import { productOf, logicalImage, checkUfw, ufwEntries, sha256hex, stockChecksum } from "./fm1pkg.js";
 
 export const CART_FLASH_SIZE = 0x49000;          // 292 KiB (0x97000..0xE0000)
 export const RES_HEAD_SIZE = 32;
@@ -235,6 +235,11 @@ export async function detectFm1Device(access) {
   }
   if (!dev) return { device: null, ports: allPorts };
   const isNesMulti = /^FM-1_750/.test(dev.id.text);
+  const isStock = /^FM-1_0\d\d$/.test(dev.id.text) && dev.id.text !== "FM-1_099";
+  const isOpen = Boolean(dev.id.open);
+  const isLoader = /^ota-/i.test(dev.id.model);
+  const isMvaveLoader = IS_MVAVE_LOADER(dev.id);
+  const isFeluccaBase = !isOpen && !isStock && !isLoader && (isNesMulti || /^FM-1_\d{7,}$/.test(dev.id.text));
   let cart = null;
   if (isNesMulti) {
     try { cart = await readDeviceCart(dev.link); } catch (_) { cart = null; }
@@ -244,9 +249,12 @@ export async function detectFm1Device(access) {
     id: dev.id.text,
     model: dev.id.model,
     version: dev.id.version,
-    isLoader: /^ota-/i.test(dev.id.model),
+    isLoader,
+    isMvaveLoader,
     isNesMulti,
-    isStock: /^FM-1_0\d\d$/.test(dev.id.text),
+    isStock,
+    isOpen,
+    isFeluccaBase,
     cart
   };
   dev.link.close();
@@ -283,7 +291,82 @@ export async function syncCartridgeToFm1(access, games, onProgress) {
   return { count: games.length, payloadLen };
 }
 
-const STEP_LABELS = {
+function pkgErr(code, msg, detail = "") {
+  const e = new Error(msg);
+  e.code = code;
+  e.detail = detail;
+  return e;
+}
+
+/**
+ * Full pre-flight safety verification of an FM-1 .fwsc package BEFORE any byte is sent to hardware:
+ *   1. Extracts & validates product ID (must be FM-1_*)
+ *   2. Unwraps logical UFW image and verifies header, part table, and part CRC-16 checksums
+ *   3. Verifies both flash.bin (type 0) and ota.bin (type 100) are present and sized safely
+ *   4. Verifies pinned official M-VAVE V15 / V16 SHA-256 checksums via stockChecksum()
+ *   5. Optionally verifies expected online release SHA-256 checksum
+ *   6. Detects whether the package carries a safe FELUCCA-LOADER-1 boot-preserving updater
+ */
+export async function inspectFwscPackage(fwscBytes, opts = {}) {
+  if (!fwscBytes || fwscBytes.length < 4096) {
+    throw pkgErr("corrupt_ufw", "檔案太小，不是有效的 FM-1 .fwsc 韌體檔");
+  }
+  let product;
+  try {
+    product = productOf(fwscBytes);
+  } catch (err) {
+    throw pkgErr("corrupt_ufw", err.message);
+  }
+  if (!/^FM-1_[A-Za-z0-9]+$/.test(product)) {
+    throw pkgErr("not_fm1", `此檔案識別碼為「${product || "未知"}」，並非 FM-1 專用韌體！`, product);
+  }
+
+  const image = logicalImage(fwscBytes);
+  try {
+    checkUfw(image);
+  } catch (err) {
+    throw pkgErr("corrupt_ufw", err.message);
+  }
+
+  const parts = ufwEntries(image);
+  const flashPart = parts[0];
+  const otaPart = parts[100];
+  if (!flashPart || !otaPart || flashPart.len < 16384 || flashPart.len > 0x100000 || otaPart.len < 4096) {
+    throw pkgErr("missing_parts", "韌體缺少必要的 flash.bin 或 ota.bin 分區，已中止刷寫以保護 FM-1。");
+  }
+
+  const sha256 = await sha256hex(fwscBytes);
+  if (opts.expectedSha256 && sha256 !== String(opts.expectedSha256).toLowerCase()) {
+    throw pkgErr("sha_mismatch", "下載的韌體 SHA-256 雜湊值不符（可能傳輸損毀），已中止刷寫！", product);
+  }
+
+  let stockVerified = false;
+  try {
+    stockVerified = stockChecksum(product, fwscBytes.length, sha256);
+  } catch (err) {
+    throw pkgErr("modified_stock", err.message, product);
+  }
+
+  const isStockId = /^FM-1_0\d\d$/.test(product) && product !== "FM-1_099";
+  const isOurMulti = /^FM-1_750/.test(product);
+  const hasFeluccaLoader = hasLoader(image);
+
+  return {
+    product,
+    image,
+    sha256,
+    size: fwscBytes.length,
+    isFm1: true,
+    isOurMulti,
+    isStockId,
+    stockVerified,
+    hasFeluccaLoader,
+    flashLen: flashPart.len,
+    otaLen: otaPart.len
+  };
+}
+
+const DEFAULT_STEP_LABELS = {
   start: "1/4 通知 FM-1 準備更新...",
   verify: "1/4 驗證韌體檔案中...",
   loader: "2/4 FM-1 正在重開進入更新模式（約 3 秒）...",
@@ -293,16 +376,15 @@ const STEP_LABELS = {
   done: "🎉 刷入完成！"
 };
 
-export async function flashFwscOverMidi(access, fwscBytes, onStatus, onProgress) {
-  const product = productOf(fwscBytes);
-  const image = logicalImage(fwscBytes);
-  checkUfw(image);
-  const sha = await sha256hex(fwscBytes);
+export async function flashFwscOverMidi(access, fwscBytes, onStatus, onProgress, opts = {}) {
+  const pkg = opts.pkg || await inspectFwscPackage(fwscBytes, opts);
+  const { product, image, sha256 } = pkg;
+  const labels = opts.stepLabels || DEFAULT_STEP_LABELS;
   const up = new Updater(access);
   allowAllUsbPorts(up);
 
   const onStep = (stage, a, b, pct) => {
-    if (onStatus) onStatus(STEP_LABELS[stage] || stage);
+    if (onStatus) onStatus(labels[stage] || DEFAULT_STEP_LABELS[stage] || stage);
     if (stage === "verify" && onProgress) {
       onProgress(Math.min(20, 5 + Math.round((a || 0) * 0.4)));
     } else if (stage === "loader" && onProgress) {
@@ -320,19 +402,22 @@ export async function flashFwscOverMidi(access, fwscBytes, onStatus, onProgress)
     }
   };
 
-  // Check if already waiting in OTA loader mode (resume support!)
+  // Check if already waiting in OTA loader mode (safe resume support!)
   const existingOta = await up.find((id) => /^ota-/i.test(id.model));
   if (existingOta) {
-    const isStockPkg = /^FM-1_0\d\d$/.test(product) && product !== "FM-1_099";
-    if (!isStockPkg && IS_MVAVE_LOADER(existingOta.id)) {
+    if (!pkg.isStockId && IS_MVAVE_LOADER(existingOta.id)) {
+      const loaderId = existingOta.id.text;
       existingOta.link.close();
-      throw new Error("FM-1 目前停在原廠更新模式，請先選原廠 V15 檔完成還原。");
+      throw pkgErr("foreign", `FM-1 目前停在原廠更新模式 (${loaderId})，請先選原廠 V15/V16 完成還原。`, loaderId);
     }
     existingOta.link.close();
-    if (onStatus) onStatus("偵測到 FM-1 已在更新模式，接續寫入中...");
-    await up.resume(image, onStep, product);
+    if (onStatus) onStatus(labels.resume || "偵測到 FM-1 已在更新模式，自動接續寫入中...");
+    const ok = await up.resume(image, onStep, product);
+    if (!ok) {
+      throw pkgErr("lost", "更新模式續傳中斷，請重新插拔 USB 再按一次安裝。");
+    }
     return product;
   }
 
-  return await up.install(image, product, onStep, sha);
+  return await up.install(image, product, onStep, sha256);
 }

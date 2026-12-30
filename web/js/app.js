@@ -8,14 +8,15 @@ import {
   calcCartBytes,
   requestMidiAccess,
   detectFm1Device,
+  inspectFwscPackage,
   syncCartridgeToFm1,
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=17";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=17";
+} from "./cartpack.js?v=18";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=18";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=17";
+import { WEB_I18N } from "./i18n.js?v=18";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -525,7 +526,7 @@ async function handleFiles(fileList) {
     const fromTxt = pendingFw.sourceZip ? T("fw_from_zip", pendingFw.sourceZip) : "";
     setFwMsg(T("fw_detected", pendingFw.name, fromTxt), "ok", true);
     if (window.confirm(T("fw_confirm_drop", pendingFw.name, fromTxt))) {
-      await runFirmwareBytes(pendingFw.bytes, pendingFw.name, T("fw_lbl_drop"));
+      await runFirmwareBytes(pendingFw.bytes, pendingFw.name, T("fw_lbl_drop"), { mode: "drop" });
     }
   }
 }
@@ -585,6 +586,14 @@ function updateDeviceUi() {
     btn.textContent = T("badge_online", d.id);
     btn.className = "badge badge-mint badge-btn";
     line.textContent = T("dev_connected_multi", d.id);
+  } else if (d.isOpen) {
+    btn.textContent = T("badge_open", d.id);
+    btn.className = "badge badge-sun badge-btn";
+    line.textContent = T("dev_connected_open", d.id);
+  } else if (d.isMvaveLoader) {
+    btn.textContent = T("badge_loader", d.id);
+    btn.className = "badge badge-sun badge-btn";
+    line.textContent = T("dev_connected_mvave_loader", d.id);
   } else if (d.isStock) {
     btn.textContent = T("badge_stock", d.id);
     btn.className = "badge badge-sun badge-btn";
@@ -593,10 +602,14 @@ function updateDeviceUi() {
     btn.textContent = T("badge_loader", d.id);
     btn.className = "badge badge-sun badge-btn";
     line.textContent = T("dev_connected_loader", d.id);
-  } else {
+  } else if (d.isFeluccaBase) {
     btn.textContent = T("badge_online", d.id);
     btn.className = "badge badge-mint badge-btn";
-    line.textContent = T("dev_connected_other", d.id, d.name);
+    line.textContent = T("dev_connected_felucca", d.id);
+  } else {
+    btn.textContent = T("badge_warn", d.id);
+    btn.className = "badge badge-sun badge-btn";
+    line.textContent = T("dev_connected_unknown", d.id);
   }
 }
 
@@ -690,24 +703,116 @@ function setFwButtonsDisabled(disabled) {
   $("btnFlashV15").disabled = disabled;
 }
 
-async function runFirmwareBytes(bytes, displayName, label) {
+function formatFlashError(err) {
+  switch (err && err.code) {
+    case "not_fm1": return T("guard_block_not_fm1", err.detail);
+    case "corrupt_ufw":
+    case "missing_parts": return T("guard_block_corrupt", err.message);
+    case "modified_stock": return T("guard_block_modified_stock", err.detail);
+    case "sha_mismatch": return T("guard_block_sha");
+    case "open": return T("guard_block_open", err.detail);
+    case "foreign": return T("guard_block_mvave_loader", err.detail);
+    case "lost": return T("err_ota_lost");
+    case "stopped": return T("err_ota_stopped");
+    case "noloader": return T("err_ota_noloader");
+    case "noreturn": return T("err_ota_noreturn");
+    case "mismatch": return T("err_ota_mismatch", err.detail);
+    default: return T("fw_interrupted", err ? err.message : String(err));
+  }
+}
+
+async function runFirmwareBytes(bytes, displayName, label, opts = {}) {
   if (!bytes || state.busy) return;
+  const mode = opts.mode || "any"; // "online" | "multi" | "v15" | "drop"
+
+  // ---- STAGE 0: Strict Pre-Flight Package Verification (0 bytes sent to FM-1!) ----
+  let pkg;
+  try {
+    pkg = await inspectFwscPackage(bytes, { expectedSha256: opts.expectedSha256 });
+  } catch (err) {
+    setFwMsg(formatFlashError(err), "err", true);
+    return;
+  }
+
+  // Package-side safety locks per button
+  if (mode === "online") {
+    if (!pkg.isOurMulti || !pkg.hasFeluccaLoader) {
+      setFwMsg(T("guard_block_online_invalid"), "err", true);
+      return;
+    }
+  } else if (mode === "multi") {
+    if (pkg.isStockId) {
+      setFwMsg(T("guard_block_wrong_multi", pkg.product), "err", true);
+      return;
+    }
+    if (!pkg.hasFeluccaLoader) {
+      setFwMsg(T("guard_block_no_felucca_multi", pkg.product), "err", true);
+      return;
+    }
+    if (!pkg.isOurMulti && !window.confirm(T("guard_confirm_non_multi_local", pkg.product))) {
+      return;
+    }
+  } else if (mode === "v15") {
+    if (pkg.stockVerified) {
+      if (!window.confirm(T("guard_confirm_v15_verified", pkg.product))) return;
+    } else if (pkg.hasFeluccaLoader) {
+      if (!window.confirm(T("guard_confirm_v15_other_felucca", pkg.product))) return;
+    } else {
+      if (!window.confirm(T("guard_confirm_v15_unverified", pkg.product))) return;
+    }
+  } else if (mode === "drop") {
+    if (!pkg.stockVerified && !pkg.hasFeluccaLoader) {
+      if (!window.confirm(T("guard_confirm_v15_unverified", pkg.product))) return;
+    }
+  }
+
+  // ---- STAGE 1: Device-side Pre-Flight Check (Non-Felucca / M-VAVE Open / Foreign Loader) ----
   const access = await ensureMidi(false);
   if (!access) return;
+
+  const dev = state.device;
+  if (dev) {
+    if (dev.isOpen && !pkg.isStockId) {
+      setFwMsg(T("guard_block_open", dev.id), "err", true);
+      return;
+    }
+    if (dev.isMvaveLoader && !pkg.isStockId) {
+      setFwMsg(T("guard_block_mvave_loader", dev.id), "err", true);
+      return;
+    }
+    const isRecognizedSafeHost = dev.isNesMulti || dev.isStock || dev.isFeluccaBase || dev.isLoader || (dev.isOpen && pkg.isStockId);
+    if (!isRecognizedSafeHost) {
+      if (!window.confirm(T("guard_confirm_unknown_dev", dev.id, pkg.product))) {
+        return;
+      }
+    }
+  }
 
   state.busy = true;
   renderCartList();
   setFwButtonsDisabled(true);
   $("fwProgressWrap").classList.remove("hidden");
   $("fwProgressBar").style.width = "3%";
-  setFwMsg(T("fw_preparing", label, displayName), "", true);
+  setFwMsg(T("fw_preparing", label, `${displayName} · ${pkg.product}`), "", true);
+
+  const stepLabels = {
+    start: T("step_start"),
+    verify: T("step_verify"),
+    loader: T("step_loader"),
+    mode: T("step_mode"),
+    write: T("step_write"),
+    reboot: T("step_reboot"),
+    resume: T("step_resume"),
+    done: T("step_done")
+  };
 
   try {
     const installedId = await flashFwscOverMidi(
       access,
       bytes,
       (msg) => setFwMsg(msg, "", true),
-      (pct) => { $("fwProgressBar").style.width = `${pct}%`; }
+      (pct) => { $("fwProgressBar").style.width = `${pct}%`; },
+      { pkg, stepLabels }
     );
     $("fwProgressBar").style.width = "100%";
     setFwMsg(T("fw_done", installedId), "ok", true);
@@ -718,7 +823,7 @@ async function runFirmwareBytes(bytes, displayName, label) {
     }
     updateDeviceUi();
   } catch (err) {
-    setFwMsg(T("fw_interrupted", err.message), "err", true);
+    setFwMsg(formatFlashError(err), "err", true);
   } finally {
     state.busy = false;
     setFwButtonsDisabled(false);
@@ -731,20 +836,33 @@ async function runOnlineFirmwareFlash() {
   setFwButtonsDisabled(true);
   setFwMsg(T("fw_fetching"), "", true);
   try {
+    // Always fetch latest.json metadata first so we can verify exact SHA-256 of the downloaded .fwsc!
+    let expectedSha = onlineMeta && onlineMeta.sha256 ? onlineMeta.sha256 : null;
+    try {
+      const mr = await fetch(`${ONLINE_META_URL}?t=${Date.now()}`, { cache: "no-store" });
+      if (mr.ok) {
+        const meta = await mr.json();
+        if (meta && meta.productId) {
+          onlineMeta = meta;
+          if (meta.sha256) expectedSha = meta.sha256;
+        }
+      }
+    } catch (_) {}
+
     const resp = await fetch(`${ONLINE_FW_URL}?t=${Date.now()}`, { cache: "no-store" });
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     if (bytes.length < 16384) throw new Error("Invalid firmware package");
     setFwButtonsDisabled(false);
     const verName = onlineMeta && onlineMeta.productId ? `fm1-nes-multi.fwsc (${onlineMeta.productId})` : "fm1-nes-multi.fwsc";
-    await runFirmwareBytes(bytes, verName, T("fw_lbl_online"));
+    await runFirmwareBytes(bytes, verName, T("fw_lbl_online"), { mode: "online", expectedSha256: expectedSha });
   } catch (_) {
     setFwButtonsDisabled(false);
     setFwMsg(T("fw_fetch_fail"), "err", true);
   }
 }
 
-async function runFirmwareFlash(file, label) {
+async function runFirmwareFlash(file, label, mode = "any") {
   if (!file || state.busy) return;
   let bytes = new Uint8Array(await file.arrayBuffer());
   let displayName = file.name;
@@ -764,7 +882,7 @@ async function runFirmwareFlash(file, label) {
       return;
     }
   }
-  await runFirmwareBytes(bytes, displayName, label);
+  await runFirmwareBytes(bytes, displayName, label, { mode });
 }
 
 async function fetchOnlineMeta() {
@@ -861,14 +979,22 @@ $("btnFlashMulti").addEventListener("click", () => $("fwMultiInput").click());
 $("fwMultiInput").addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = "";
-  if (f) runFirmwareFlash(f, T("fw_lbl_local"));
+  if (f) runFirmwareFlash(f, T("fw_lbl_local"), "multi");
 });
 
 $("btnFlashV15").addEventListener("click", () => $("fwV15Input").click());
 $("fwV15Input").addEventListener("change", (e) => {
   const f = e.target.files && e.target.files[0];
   e.target.value = "";
-  if (f) runFirmwareFlash(f, T("fw_lbl_v15"));
+  if (f) runFirmwareFlash(f, T("fw_lbl_v15"), "v15");
+});
+
+// Prevent accidental tab close / page reload while writing to FM-1 Flash!
+window.addEventListener("beforeunload", (e) => {
+  if (!state.busy) return;
+  e.preventDefault();
+  e.returnValue = T("beforeunload_warn");
+  return e.returnValue;
 });
 
 // Boot init: honor ?lang= or saved preference

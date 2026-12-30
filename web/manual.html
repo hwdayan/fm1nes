@@ -659,8 +659,8 @@
         safe_sub: "電腦或 Android 手機開 Chrome 接線就能用，免登入、免裝驅動。",
         s1_t: "雙向管理多款卡帶（291 KB）",
         s1_d: "在 <a href='index.html'>網頁傳檔器</a> 可一鍵線上安裝最新韌體；連上 FM-1 後會自動列出機內遊戲與容量，直接按 <code>✕</code> 單獨刪除、或拖入新的 <code>.nes</code> / <code>.zip</code> 追加，關機都不會遺失。",
-        s2_t: "不變磚保護與刷回 V15",
-        s2_d: "絕不改動開機引導區（<code>m-bootloader</code>）。隨時可載入本機的原廠 <code>FM-1.fwsc</code> 一鍵刷回。<br />救援熱鍵：按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
+        s2_t: "防變磚防護與刷回 V15",
+        s2_d: "網頁會在刷前自動核對 <code>FM-1</code> 型號、UFW 校驗碼、官方 V15/V16 SHA-256 與 <code>felucca-bsp</code> 載入器，並攔截非相容（如 M-VAVE Open）或損毀檔案；且絕不改動開機引導區（<code>m-bootloader</code>）。<br />救援熱鍵：按住 <span class='kbd kbd-red'>REC</span> 開機＝下載模式；按住 <span class='kbd kbd-mint'>PLAY</span> 開機＝救援選單。",
         footer_txt: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments · MPL-2.0）基底開發 · 8-Bit 核心採用 PeakRacing/nes（Apache-2.0）· 獨立開源社群作品，與任何遊戲主機品牌無關",
         svg_game: {
           master: "總音量", select: "未啟用", alg: "選聲部", oct: "未啟用",
@@ -722,8 +722,8 @@
         safe_sub: "Works right in Desktop or Android Chrome — no login, no drivers.",
         s1_t: "Two-Way Multi-Cart (291 KB)",
         s1_d: "Click once on the <a href='index.html'>Web Flasher</a> to install the latest firmware. Connecting FM-1 loads all installed games so you can delete with <code>✕</code> or append new <code>.nes</code> / <code>.zip</code> files.",
-        s2_t: "Brick-Proof & V15 Rollback",
-        s2_d: "Never touches <code>m-bootloader</code>. Load your local stock <code>FM-1.fwsc</code> anytime to restore V15.<br />Rescue keys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
+        s2_t: "Brick-Proof Guards & V15 Rollback",
+        s2_d: "Before flashing a single byte, the page verifies <code>FM-1</code> model ID, UFW CRCs, official V15/V16 SHA-256 &amp; <code>felucca-bsp</code> safe loader, blocking wrong/corrupt packages or incompatible M-VAVE Open firmware. Never touches <code>m-bootloader</code>.<br />Rescue keys: Hold <span class='kbd kbd-red'>REC</span> + Power = Download Mode; Hold <span class='kbd kbd-mint'>PLAY</span> + Power = Rescue Menu.",
         footer_txt: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by PeakRacing/nes (Apache-2.0) · Independent open-source project, not affiliated with any console manufacturer.",
         svg_game: {
           master: "Volume", select: "Unused", alg: "Target", oct: "Unused",
@@ -785,8 +785,8 @@
         safe_sub: "PC や Android の Chrome からケーブル1本で使えます。ログイン・ドライバ不要！",
         s1_t: "双方向マルチカセット管理（291 KB）",
         s1_d: "<a href='index.html'>ウェブフラッシャー</a> からボタン1つで最新ファームを導入。接続すると本体内のゲーム一覧を読み込み、<code>✕</code> で個別削除や <code>.nes</code> / <code>.zip</code> の追加ができます。",
-        s2_t: "文鎮化防止 ＆ V15 復元",
-        s2_d: "<code>m-bootloader</code> 領域は保護されます。お手元の純正 <code>FM-1.fwsc</code> でいつでも元に戻せます。<br />レスキューキー：<span class='kbd kbd-red'>REC</span>＋電源＝書込モード / <span class='kbd kbd-mint'>PLAY</span>＋電源＝レスキューメニュー。",
+        s2_t: "文鎮化防止ガード ＆ V15 復元",
+        s2_d: "書込前に <code>FM-1</code> 型番・UFW CRC・純正 V15/V16 SHA-256・<code>felucca-bsp</code> ローダーを自動検証し、破損ファイルや非互換ファーム（M-VAVE Open等）を安全ブロック。<code>m-bootloader</code> も保護されます。<br />レスキューキー：<span class='kbd kbd-red'>REC</span>＋電源＝書込モード / <span class='kbd kbd-mint'>PLAY</span>＋電源＝レスキューメニュー。",
         footer_txt: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは PeakRacing/nes（Apache-2.0）を使用 · 独立したオープンソース作品であり、各ゲーム機メーカーとは無関係です。",
         svg_game: {
           master: "音量", select: "未使用", alg: "対象選択", oct: "未使用",
