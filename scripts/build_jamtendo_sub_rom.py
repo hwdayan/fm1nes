@@ -205,61 +205,288 @@ def slice_meta(grid, arr, start_tile):
     return idx
 
 
-# --- GIANT SUNKEN AIRPLANE WRECK (64x24 = 8x3 = 24 BG tiles, $20..$37, Pal 0 silver-sky / Pal 1 rusty!) ---
-ART_PLANE_WRECK = [
-    ".....................................................333........",
-    "....................................................32113.......",
-    "...................................................321113.......",
-    ".......................3333.......................3211113.......",
-    ".....................3322213.....................32111113.......",
-    "...................332111113....................321111113.......",
-    ".................3321111113....................3211111113.......",
-    ".........33333333211111113....................32111111113.......",
-    "......333222222222111111133333333333333333333321111111113.......",
-    "....33222233333222211111111111111111111111111111111111113.......",
-    "..332222322222232221111111111111111111111111111111111113........",
-    ".322222322222222311133311133311133311133311111111111113.........",
-    "322222233333333331132223132223132223132223111111111113..........",
-    "32211111111111111113222313222313222313222311111111113...........",
-    "3111111111111111111133311133311133311133311111111113............",
-    "331111111111111111111111111111111111111111111111133.............",
-    ".333111111111111111111111111111111111111111111133...............",
-    "...33333331111111111111111111111111111111113333.................",
-    ".........3333333333333333333333333333333333.....................",
-    ".....33.........................................................",
-    "....323..333....................................................",
-    "...3213.3213....................................................",
-    "....33...33.....................................................",
-    "................................................................",
-]
+# ==============================================================================
+# 2A. MONUMENTAL HALF-BURIED WEATHERED WRECK GENERATORS (1/3 ~ 1/2 SCREEN TALL!)
+# ==============================================================================
+def make_canvas(w, h):
+    return [[0] * w for _ in range(h)]
 
-# --- GIANT SUNKEN PIRATE SHIPWRECK (64x24 = 8x3 = 24 BG tiles, $40..$57, Pal 1 timber-gold!) ---
-ART_SHIP_WRECK = [
-    "...........................3333333..............................",
-    "...........................32222223.............................",
-    "...........................32211223.............................",
-    "...........................33333333.............................",
-    "...........................3123.................................",
-    ".........................333123333..............................",
-    "........................32221222223.............................",
-    ".......................3222112222223............................",
-    "........................33331233333.............................",
-    "...........................3123.............3333................",
-    "..3333.....................3123............322223...............",
-    ".3222233...................3123..........332111133..............",
-    "..3111113333333333333333333312333333333332211111133.............",
-    "...311111111111111111111111111111111111111111111113.............",
-    "....3222222222222222222222222222222222222222222223..............",
-    "....3111333111133311113331111333111133311113331113..............",
-    ".....31322231132223113222311322231132223113222313...............",
-    ".....31133311113331111333111133311113331111333113...............",
-    "......311111111111111111111111111111111111111113................",
-    ".......3111111111111111111111111111111111111113.................",
-    "........32222222222222222222222222222222222223..................",
-    ".........331111111111111111111111111111111133...................",
-    "...........33333333333333333333333333333333.....................",
-    "................................................................",
-]
+
+def draw_px(c, x, y, v):
+    x, y = int(round(x)), int(round(y))
+    if 0 <= y < len(c) and 0 <= x < len(c[0]):
+        c[y][x] = v
+
+
+def draw_thick_line(c, x0, y0, x1, y1, r, v):
+    steps = max(1, int(max(abs(x1 - x0), abs(y1 - y0)) * 2))
+    for i in range(steps + 1):
+        t = i / steps
+        cx = x0 + (x1 - x0) * t
+        cy = y0 + (y1 - y0) * t
+        for dy in range(-r, r + 1):
+            for dx in range(-r, r + 1):
+                if dx * dx + dy * dy <= r * r + 1:
+                    draw_px(c, cx + dx, cy + dy, v)
+
+
+def draw_poly_fill(c, pts, v):
+    h = len(c)
+    w = len(c[0])
+    min_y = max(0, int(min(p[1] for p in pts)))
+    max_y = min(h - 1, int(max(p[1] for p in pts)))
+    n = len(pts)
+    for y in range(min_y, max_y + 1):
+        xs = []
+        for i in range(n):
+            x1, y1 = pts[i]
+            x2, y2 = pts[(i + 1) % n]
+            if (y1 <= y < y2) or (y2 <= y < y1):
+                xs.append(x1 + (y - y1) * (x2 - x1) / (y2 - y1))
+        xs.sort()
+        for k in range(0, len(xs) - 1, 2):
+            for x in range(max(0, int(xs[k])), min(w, int(xs[k + 1]) + 1)):
+                c[y][x] = v
+
+
+def draw_coral_cluster(c, cx, cy, scale=1):
+    """Draw rough branching underwater coral / barnacles directly onto a wreck!"""
+    branches = [
+        (0, 0, -4 * scale, -7 * scale),
+        (0, 0, 0, -9 * scale),
+        (0, 0, 5 * scale, -6 * scale),
+        (-2 * scale, -4 * scale, -6 * scale, -5 * scale),
+        (2 * scale, -3 * scale, 6 * scale, -9 * scale),
+    ]
+    for x0, y0, x1, y1 in branches:
+        draw_thick_line(c, cx + x0, cy + y0, cx + x1, cy + y1, 2, 3)
+    for x0, y0, x1, y1 in branches:
+        draw_thick_line(c, cx + x0, cy + y0, cx + x1, cy + y1, 1, 2)
+    draw_px(c, cx, cy - 8 * scale, 2)
+
+
+def add_outline_and_grime(c, seed=17):
+    """Add crisp NES ink outline + gritty rust/barnacle/weathering speckles!"""
+    h, w = len(c), len(c[0])
+    # 1. Dark ink border around any filled pixel touching sky (0)
+    border = []
+    for y in range(h):
+        for x in range(w):
+            if c[y][x] != 0:
+                for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                    nx, ny = x + dx, y + dy
+                    if nx < 0 or nx >= w or ny < 0 or ny >= h or c[ny][nx] == 0:
+                        border.append((x, y))
+                        break
+    for x, y in border:
+        c[y][x] = 3
+
+    # 2. Deterministic gritty weathering speckles (barnacles, rust pits, moss spots)
+    s = seed
+    for y in range(2, h - 2):
+        for x in range(2, w - 2):
+            s = (s * 1103515245 + 12345) & 0x7FFFFFFF
+            if c[y][x] == 1:
+                r = (s >> 16) & 31
+                if r == 0:
+                    c[y][x] = 3  # rust pit / grime fleck
+                elif r == 1:
+                    c[y][x] = 2  # barnacle / mineral speck
+
+
+def generate_monumental_plane_canvas():
+    """
+    96x88 px (12x11 tiles = ~37% of screen height!) crashed vintage airliner/bomber!
+    Tilted sharply nose-down into seabed mud, broken jagged wing jutting skyward,
+    soaring damaged tail fin, gaping hull breach, bent prop, encrusted corals & kelp!
+    """
+    W, H = 96, 88
+    c = make_canvas(W, H)
+
+    # 1. Towering damaged vertical tail fin soaring up-right (y=4..42!)
+    tail = [(72, 34), (82, 4), (92, 6), (91, 14), (88, 17), (92, 23), (89, 44), (74, 46)]
+    draw_poly_fill(c, tail, 1)
+    # Tail highlight stripe & dark rudder seam
+    draw_thick_line(c, 83, 8, 86, 38, 1, 2)
+    draw_thick_line(c, 88, 10, 87, 36, 0, 3)
+
+    # 2. Massive broken upper wing jutting diagonally up-left from mid-fuselage!
+    wing_up = [(38, 48), (18, 16), (29, 13), (34, 21), (39, 19), (56, 44)]
+    draw_poly_fill(c, wing_up, 1)
+    draw_thick_line(c, 22, 18, 46, 44, 1, 2)  # sunlit wing edge
+    # Broken engine nacelle dangling under wing
+    draw_poly_fill(c, [(25, 29), (34, 26), (37, 35), (27, 38)], 1)
+    draw_thick_line(c, 24, 28, 22, 40, 1, 3)  # bent prop blade
+
+    # 3. Massive tilted fuselage nose-dived into seabed mud! (x=6..90, y=38..84)
+    fuse = [(6, 76), (12, 62), (34, 50), (68, 38), (89, 36), (91, 47), (76, 59), (44, 74), (16, 84)]
+    draw_poly_fill(c, fuse, 1)
+    # Upper metallic glint along fuselage spine
+    draw_thick_line(c, 16, 62, 82, 39, 1, 2)
+    # Horizontal rivet seam along side
+    draw_thick_line(c, 22, 70, 82, 46, 0, 3)
+
+    # 4. Shattered cockpit glass windows (near nose) & dark porthole windows!
+    draw_poly_fill(c, [(13, 64), (24, 58), (27, 63), (16, 69)], 2)
+    draw_thick_line(c, 18, 61, 21, 66, 0, 3)  # cracked glass strut
+    for i in range(6):
+        wx = 35 + i * 7
+        wy = 58 - int(i * 2.5)
+        draw_poly_fill(c, [(wx, wy), (wx + 4, wy - 1), (wx + 4, wy + 4), (wx, wy + 5)], 3)
+        draw_px(c, wx + 1, wy + 1, 2)
+
+    # 5. Huge gaping rusted hull breach / crack in lower fuselage!
+    draw_poly_fill(c, [(46, 63), (56, 58), (60, 65), (50, 71)], 3)
+    draw_thick_line(c, 49, 62, 57, 66, 0, 0)  # dark hole right through to deep sea!
+    draw_thick_line(c, 53, 59, 55, 68, 0, 3)  # exposed metal rib
+
+    # 6. Bent nose propeller blades sticking out of the seabed mud!
+    draw_thick_line(c, 8, 74, 2, 60, 1, 2)
+    draw_thick_line(c, 8, 76, 4, 86, 1, 2)
+
+    # 7. Seabed dirt/sand mound & rubble burying the crashed nose & lower belly (y=72..87)!
+    mound = [(0, 87), (0, 79), (14, 73), (32, 75), (52, 70), (74, 76), (95, 81), (95, 87)]
+    draw_poly_fill(c, mound, 1)
+    for rx, ry in [(10, 81), (26, 82), (48, 78), (64, 82), (82, 83)]:
+        draw_thick_line(c, rx, ry, rx + 5, ry + 1, 1, 2)  # rubble highlights
+
+    # 8. Corals, anemones & tangled kelp encrusted right ON the crashed plane!
+    draw_coral_cluster(c, 42, 48, 1)   # coral growing on broken wing root!
+    draw_coral_cluster(c, 68, 39, 1)   # coral crowning tail root!
+    draw_coral_cluster(c, 22, 78, 1)   # coral blooming on buried nose!
+    draw_coral_cluster(c, 78, 76, 1)   # seabed reef coral right!
+    # Hanging kelp strands dripping off wing & tail
+    for kx, ky0, kh in [(20, 22, 16), (30, 35, 14), (86, 45, 22)]:
+        for dy in range(kh):
+            draw_px(c, kx + int(math.sin(dy * 0.45) * 1.5), ky0 + dy, 2)
+
+    add_outline_and_grime(c, seed=42)
+    return c
+
+
+def generate_monumental_ship_canvas():
+    """
+    104x96 px (13x12 tiles = 40%+ of screen height!) sunken weathered pirate galleon!
+    Towering snapped mainmast with crow's nest & ragged torn sails, massive tilted
+    cracked hull with gaping rib breach, half-buried bow sunk deep in seabed mud & corals!
+    """
+    W, H = 104, 96
+    c = make_canvas(W, H)
+
+    # 1. Towering snapped Mainmast & Foremast (y=4..68 — nearly HALF the screen tall!)
+    draw_thick_line(c, 52, 6, 54, 66, 2, 1)    # mainmast trunk
+    draw_thick_line(c, 51, 8, 53, 64, 0, 2)    # timber edge glint
+    draw_thick_line(c, 28, 28, 33, 72, 1, 1)   # tilted broken foremast
+
+    # Crooked Crow's Nest near top of mainmast!
+    draw_poly_fill(c, [(44, 16), (62, 16), (60, 23), (46, 23)], 1)
+    draw_thick_line(c, 45, 17, 61, 17, 0, 2)
+
+    # Tilted yardarms (crossbeams)
+    draw_thick_line(c, 32, 29, 74, 23, 1, 1)   # upper main yardarm
+    draw_thick_line(c, 36, 46, 72, 41, 1, 1)   # lower main yardarm
+    draw_thick_line(c, 14, 42, 40, 38, 1, 1)   # broken fore yardarm
+
+    # Tattered ghostly sails full of jagged rips & holes!
+    sail1 = [(35, 30), (71, 25), (68, 40), (60, 37), (56, 43), (45, 39), (38, 44)]
+    draw_poly_fill(c, sail1, 2)
+    draw_poly_fill(c, [(46, 31), (51, 31), (50, 35), (46, 35)], 0)  # torn hole in sail!
+    draw_poly_fill(c, [(61, 29), (65, 29), (64, 33), (60, 32)], 0)  # second tear!
+    sail2 = [(16, 43), (38, 40), (35, 53), (26, 49), (20, 56)]
+    draw_poly_fill(c, sail2, 2)
+    # Tattered pirate pennant at very top!
+    draw_poly_fill(c, [(53, 5), (68, 7), (64, 10), (69, 13), (53, 13)], 2)
+
+    # 2. Broken Bowsprit jutting forward-down left into the deep!
+    draw_thick_line(c, 4, 60, 24, 68, 2, 1)
+
+    # 3. Massive Weathered Tilted Galleon Hull + Towering Stern Castle! (x=12..98, y=48..92)
+    hull = [
+        (12, 66), (22, 62), (46, 61), (68, 57), (76, 47), (98, 44),
+        (96, 66), (86, 84), (62, 92), (24, 92), (14, 82),
+    ]
+    draw_poly_fill(c, hull, 1)
+
+    # Ornate stern castle railing & glowing broken captain cabin windows!
+    draw_thick_line(c, 77, 47, 97, 45, 1, 2)
+    for wx in (80, 86, 92):
+        draw_poly_fill(c, [(wx, 52), (wx + 4, 52), (wx + 4, 58), (wx, 58)], 2)
+        draw_px(c, wx + 2, 55, 3)
+
+    # Horizontal deck rail & wood plank lines across the giant hull
+    draw_thick_line(c, 16, 66, 74, 61, 1, 2)
+    for py in (71, 77, 83):
+        draw_thick_line(c, 18, py, 86, py - 4, 0, 3)
+
+    # Row of dark cannon portholes
+    for cx in (26, 38, 66, 78):
+        cy = 72 - int((cx - 26) * 0.08)
+        draw_poly_fill(c, [(cx, cy), (cx + 5, cy), (cx + 5, cy + 5), (cx, cy + 5)], 3)
+        draw_px(c, cx + 2, cy + 2, 0)
+
+    # 4. HUGE GAPING CRACKED BREACH IN HULL WITH EXPOSED WOODEN RIBS!
+    draw_poly_fill(c, [(46, 68), (62, 65), (60, 82), (44, 83)], 3)
+    draw_poly_fill(c, [(48, 70), (59, 68), (58, 80), (47, 80)], 0)
+    # Jagged snapped wooden ribs sticking across the dark hole!
+    for rx in (50, 54, 58):
+        draw_thick_line(c, rx, 69, rx, 80, 0, 1)
+
+    # 5. Deep seabed sand/dirt mound burying the tilted bow & keel (y=80..95)!
+    mound = [(0, 95), (0, 85), (18, 78), (36, 84), (66, 86), (88, 80), (103, 86), (103, 95)]
+    draw_poly_fill(c, mound, 1)
+    for rx, ry in [(10, 88), (28, 89), (54, 90), (78, 87), (94, 90)]:
+        draw_thick_line(c, rx, ry, rx + 6, ry + 1, 1, 2)
+
+    # 6. Lush corals, barnacles & dripping kelp overtaking the shipwreck!
+    draw_coral_cluster(c, 16, 79, 1)   # coral on buried bow!
+    draw_coral_cluster(c, 72, 58, 1)   # coral crowning mid-deck!
+    draw_coral_cluster(c, 91, 81, 1)   # giant reef coral at stern base!
+    # Dripping kelp hanging off broken yardarm & bowsprit
+    for kx, ky0, kh in [(10, 62, 16), (70, 26, 18), (34, 48, 14)]:
+        for dy in range(kh):
+            draw_px(c, kx + int(math.sin(dy * 0.45) * 1.5), ky0 + dy, 2)
+
+    add_outline_and_grime(c, seed=99)
+    return c
+
+
+def pack_canvas_dedup(canvas, bg_tiles, next_idx, max_tiles=256):
+    """
+    Slice an (8*H) x (8*W) pixel canvas into 8x8 tiles with AUTOMATIC DEDUPLICATION!
+    Empty tiles map to 0x00; identical tiles share one CHR index so massive 1/2-screen
+    art fits comfortably inside standard 8KB CHR-ROM!
+    """
+    h_px, w_px = len(canvas), len(canvas[0])
+    assert h_px % 8 == 0 and w_px % 8 == 0
+    tw, th = w_px // 8, h_px // 8
+
+    # Index existing non-empty tiles + empty 0x00
+    seen = {bytes(16): 0x00}
+    for i in range(1, next_idx):
+        if bg_tiles[i] not in seen:
+            seen[bg_tiles[i]] = i
+
+    tile_map = [[0] * tw for _ in range(th)]
+    for ty in range(th):
+        for tx in range(tw):
+            rows = ["".join("." if canvas[ty * 8 + y][tx * 8 + x] == 0 else str(canvas[ty * 8 + y][tx * 8 + x]) for x in range(8)) for y in range(8)]
+            enc = encode_tile(rows)
+            if enc in seen:
+                tile_map[ty][tx] = seen[enc]
+            elif next_idx < max_tiles:
+                bg_tiles[next_idx] = enc
+                seen[enc] = next_idx
+                tile_map[ty][tx] = next_idx
+                next_idx += 1
+            else:
+                # Fallback: pick closest visual tile by bit popcount distance (rarely needed!)
+                best_i, best_d = 0, 999
+                for idx_c in range(0x1B, max_tiles):
+                    d = sum(bin(enc[k] ^ bg_tiles[idx_c][k]).count("1") for k in range(16))
+                    if d < best_d:
+                        best_d, best_i = d, idx_c
+                tile_map[ty][tx] = best_i
+    return tile_map, next_idx
 
 # --- 32x32 GIANT KRAKEN KING BOSS (4x4 = 16 Sprite tiles, $A0..$AF, Pal 2 Coral-Crimson Crown!) ---
 ART_BOSS_KRAKEN = [
@@ -464,8 +691,6 @@ def make_font_tile(ch):
     return encode_tile(rows)
 
 
-TILE_BG_PLANE = 0x20  # 8x3 = 24 tiles ($20..$37)
-TILE_BG_SHIP  = 0x40  # 8x3 = 24 tiles ($40..$57)
 TILE_SP_BOSS  = 0xA0  # 4x4 = 16 tiles ($A0..$AF)
 
 
@@ -527,9 +752,11 @@ def build_chr_rom():
         ".333333.","32222223","31122113","33322333","31133113","31111113","31111113","33333333",
     ])
 
-    # Slice Giant Sunken Airplane Wreck (8x3 = 24 tiles at $20..$37) & Shipwreck (8x3 = 24 tiles at $40..$57)
-    slice_meta(ART_PLANE_WRECK, bg, TILE_BG_PLANE)
-    slice_meta(ART_SHIP_WRECK, bg, TILE_BG_SHIP)
+    # Pack Monumental 1/3~1/2-Screen Half-Buried Airplane Wreck (12x11) & Shipwreck (13x12) with auto-dedup!
+    next_bg = 0x1B
+    plane_map, next_bg = pack_canvas_dedup(generate_monumental_plane_canvas(), bg, next_bg, 256)
+    ship_map, next_bg = pack_canvas_dedup(generate_monumental_ship_canvas(), bg, next_bg, 256)
+    print(f"  BG CHR-ROM used: {next_bg}/256 unique tiles (Monumental Plane 96x88 + Shipwreck 104x96!)")
 
     # --- SPRITE TILES ---
     sp[0x00] = encode_tile(["......33",".....311",".....313","....3313","...31111",".2311111","22311300","22311300"])
@@ -567,13 +794,13 @@ def build_chr_rom():
         "........","33333333","32222223","31111113","31111113","33333333","........","........",
     ])
 
-    return b"".join(bg) + b"".join(sp), base_tiles
+    return b"".join(bg) + b"".join(sp), base_tiles, plane_map, ship_map
 
 
 # ==============================================================================
 # 3. 6 RICH VARIED 16-TILE-WIDE UNDERWATER SCENERY CHUNKS (DYNAMIC STREAMING!)
 # ==============================================================================
-def build_biome_chunks():
+def build_biome_chunks(plane_map, ship_map):
     """
     Build 6 distinct 16-tile-wide (128px) biome chunks!
     Stored column-major for ultra-fast VBlank vertical streaming:
@@ -597,13 +824,11 @@ def build_biome_chunks():
                     if 0 <= x < 16 and 0 <= y < 30:
                         quad[y >> 1][x >> 1] = p
 
-        def put_meta(x0, y0, w, h, base, p):
-            idx = base
-            for dy in range(h):
-                for dx in range(w):
-                    put(x0 + dx, y0 + dy, idx)
-                    idx += 1
-            pal_rect(x0, y0, w, h, p)
+        def put_tilemap(x0, y0, tmap):
+            for dy, row in enumerate(tmap):
+                for dx, tid in enumerate(row):
+                    if tid != 0:
+                        put(x0 + dx, y0 + dy, tid)
 
         # Shared ocean shimmer & seabed bricks (rows 26..29)
         for x in range(0, 16, 2):
@@ -639,62 +864,69 @@ def build_biome_chunks():
             pal_rect(14, 20, 2, 6, 2)
 
         elif cid == 1:
-            # BIOME 1: GIANT SUNKEN AIRPLANE WRECK! (8x3 = 64x24 resting on seabed!)
-            put_meta(4, 23, 8, 3, TILE_BG_PLANE, 0)  # Gleaming silver-blue aircraft hull!
-            # Coral & kelp growing around the wreck!
-            put(1, 25, 0x17); put(2, 24, 0x13); put(3, 24, 0x14); put(2, 25, 0x16)
-            pal_rect(0, 24, 4, 2, 1)
-            for s in range(4): put(13, 25 - s, 0x04)
-            for s in range(3): put(14, 25 - s, 0x04)
-            pal_rect(12, 22, 4, 4, 2)
-            # Floating ?-block high above wreck
-            put(7, 13, 0x02); put(8, 13, 0x03); put(9, 13, 0x02)
-            pal_rect(6, 12, 4, 2, 3)
+            # BIOME 1: MONUMENTAL HALF-BURIED CRASHED AIRPLANE WRECK (12x11 = 96x88 px, rows 16..26!)
+            # Breaks right INTO row 26 seabed dirt with coral & kelp overtaking the rusty hull!
+            put_tilemap(2, 16, plane_map)
+            # Multi-palette weathered patina: silver-steel tail/body, rusty coral-red buried nose & reef, mossy kelp wing!
+            pal_rect(2, 16, 12, 10, 0)   # Weathered silver-blue fuselage & soaring tail
+            pal_rect(4, 16, 4, 4, 2)     # Mossy seaweed-draped broken upper wing!
+            pal_rect(2, 24, 12, 3, 1)    # Half-buried rusty nose & seabed mud mound + coral base!
+            pal_rect(10, 20, 4, 4, 3)    # Pink-gold reef coral colony growing on hull!
+            # Extra swaying kelp framing left & right edges
+            for s in range(6): put(0, 25 - s, 0x04)
+            for s in range(5): put(15, 25 - s, 0x04)
+            pal_rect(0, 20, 2, 6, 2)
+            pal_rect(14, 20, 2, 6, 2)
 
         elif cid == 2:
-            # BIOME 2: Vibrant Coral Garden + Climbing Sky Vine!
-            # Multi-tiered coral reef garden
-            put(1, 25, 0x16); put(2, 24, 0x15); put(2, 25, 0x16); put(3, 25, 0x17)
-            pal_rect(0, 24, 4, 2, 1)
-            put(4, 24, 0x13); put(5, 24, 0x14); put(4, 25, 0x10); put(5, 25, 0x10)
-            put(6, 23, 0x15); put(6, 24, 0x10); put(6, 25, 0x10); put(7, 25, 0x17)
-            pal_rect(4, 22, 4, 4, 3)
+            # BIOME 2: Towering Coral Mountain Reef + Climbing Sky Vine!
+            # Layered grand coral reef mound rising 6 tiles high!
+            for y in range(21, 26):
+                for x in range(2, 7):
+                    if y == 21 and x in (2, 6): continue
+                    put(x, y, 0x10)
+            put(3, 20, 0x13); put(4, 20, 0x14); put(5, 20, 0x15)
+            put(1, 25, 0x16); put(2, 24, 0x17); put(6, 24, 0x16); put(7, 25, 0x17)
+            pal_rect(0, 20, 4, 6, 1)
+            pal_rect(4, 20, 4, 6, 3)
             # Floating [Brick][?][Brick] + Climbing Sky Vine!
             put(9, 16, 0x02); put(10, 16, 0x03); put(11, 16, 0x02)
             pal_rect(8, 16, 4, 2, 3)
-            for vy in range(6, 16): put(10, vy, 0x05)
-            pal_rect(10, 6, 2, 10, 2)
-            # More corals right
-            put(12, 25, 0x17); put(13, 24, 0x13); put(14, 24, 0x14); put(14, 25, 0x16)
-            pal_rect(12, 24, 4, 2, 1)
+            for vy in range(5, 16): put(10, vy, 0x05)
+            pal_rect(10, 4, 2, 12, 2)
+            # Lush coral ridge right
+            put(12, 24, 0x15); put(12, 25, 0x10); put(13, 23, 0x13); put(14, 23, 0x14)
+            put(13, 24, 0x10); put(14, 24, 0x10); put(13, 25, 0x16); put(14, 25, 0x17)
+            pal_rect(12, 22, 4, 4, 1)
 
         elif cid == 3:
-            # BIOME 3: GIANT SUNKEN PIRATE SHIPWRECK! (8x3 = 64x24 galleon + treasure chest!)
-            put_meta(4, 23, 8, 3, TILE_BG_SHIP, 1)  # Warm weathered timber shipwreck!
-            put(13, 25, 0x1A)  # Glowing golden treasure chest right beside shipwreck!
-            pal_rect(12, 24, 2, 2, 3)
-            # Sea anemones & tall kelp left
-            for s in range(6): put(1, 25 - s, 0x04)
-            for s in range(4): put(2, 25 - s, 0x04)
-            pal_rect(0, 20, 4, 6, 2)
-            put(14, 25, 0x15); put(15, 25, 0x16)
-            pal_rect(14, 24, 2, 2, 1)
+            # BIOME 3: MONUMENTAL HALF-BURIED PIRATE GALLEON SHIPWRECK (13x12 = 104x96 px, rows 15..26!)
+            # Towering snapped mast & ragged ghostly sails reaching ~45% of screen height + gaping hull breach!
+            put_tilemap(1, 15, ship_map)
+            # Multi-palette weathered look: ghostly tattered sails on top, dark timber hull & red corals below!
+            pal_rect(2, 15, 10, 6, 0)    # Ghostly pale ragged sails & towering crow's nest!
+            pal_rect(2, 19, 4, 4, 2)     # Mossy kelp draped on broken foremast & bowsprit!
+            pal_rect(0, 21, 14, 6, 1)    # Massive cracked dark timber hull sunk deep into seabed mud!
+            pal_rect(10, 19, 4, 4, 3)    # Glowing golden cabin windows & coral crown on stern castle!
+            put(14, 25, 0x1A)            # Spilled golden treasure chest on seabed right!
+            put(15, 25, 0x15)
+            pal_rect(14, 24, 2, 2, 3)
 
         elif cid == 4:
-            # BIOME 4: Sunken Atlantis Temple Ruins + Emerald Warp Pipe!
-            # Cracked marble columns
-            put(2, 19, 0x18)
-            for y in range(20, 26): put(2, y, 0x19)
-            put(5, 21, 0x18)
-            for y in range(22, 26): put(5, y, 0x19)
-            pal_rect(2, 18, 4, 8, 0)  # Pale marble ruins!
-            put(3, 25, 0x1A); put(4, 25, 0x17)
+            # BIOME 4: Towering Sunken Atlantis Temple Ruins + Emerald Warp Pipe!
+            # Tall cracked marble colonnade (rising 9 tiles high!)
+            put(2, 17, 0x18)
+            for y in range(18, 26): put(2, y, 0x19)
+            put(6, 18, 0x18)
+            for y in range(19, 26): put(6, y, 0x19)
+            put(3, 17, 0x02); put(4, 17, 0x03); put(5, 17, 0x02)  # broken temple arch lintel!
+            pal_rect(2, 16, 6, 10, 0)    # Pale sunken marble ruins!
+            put(3, 25, 0x1A); put(4, 24, 0x13); put(5, 24, 0x14); put(4, 25, 0x16); put(5, 25, 0x17)
             pal_rect(2, 24, 4, 2, 3)
-            # Emerald Warp Pipe
-            put(10, 22, 0x06); put(11, 22, 0x07)
-            for y in range(23, 26): put(10, y, 0x08); put(11, y, 0x09)
-            pal_rect(10, 22, 2, 4, 2)
-            # Coral cluster right
+            # Emerald Warp Pipe + tall kelp
+            put(10, 21, 0x06); put(11, 21, 0x07)
+            for y in range(22, 26): put(10, y, 0x08); put(11, y, 0x09)
+            pal_rect(10, 20, 2, 6, 2)
             put(13, 24, 0x13); put(14, 24, 0x14); put(13, 25, 0x16); put(14, 25, 0x17)
             pal_rect(12, 24, 4, 2, 1)
 
@@ -2256,8 +2488,8 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
 
 
 def main():
-    chr_rom, base_tiles = build_chr_rom()
-    chunks_t, chunks_a = build_biome_chunks()
+    chr_rom, base_tiles, plane_map, ship_map = build_chr_rom()
+    chunks_t, chunks_a = build_biome_chunks(plane_map, ship_map)
     prg, used = build_prg_rom(base_tiles, chunks_t, chunks_a)
     assert len(prg) == 32768
     assert len(chr_rom) == 8192

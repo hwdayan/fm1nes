@@ -1177,7 +1177,7 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=36`);
+    const resp = await fetch(`${url}?v=37`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
