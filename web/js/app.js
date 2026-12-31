@@ -16,7 +16,7 @@ import {
 } from "./cartpack.js?v=30";
 import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=35";
+import { WEB_I18N } from "./i18n.js?v=39";
 import { FM1Showcase3D } from "./showcase3d.js?v=30";
 import { initOceanStage } from "./ocean_stage.js?v=30";
 
@@ -1167,22 +1167,22 @@ $("btnScSound").addEventListener("click", () => {
 });
 
 /* ---- Built-In Open-Source Demo Cartridges (Mobile & Desktop 1-Click Play!) ---- */
-async function loadBuiltinDemo(url, fileName, displayTitle) {
+async function loadBuiltinDemo(url, fileName, displayTitle, msgKey = "demo_loaded") {
   try {
     setSyncMsg(T("demo_loading", displayTitle), "", true);
     const existing = state.games.find((g) => g.fileName === fileName && g.bytes);
     if (existing) {
       await previewGame(existing.id);
-      setSyncMsg(T("demo_loaded", displayTitle), "ok", true);
+      setSyncMsg(T(msgKey, displayTitle), "ok", true);
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=38`);
+    const resp = await fetch(`${url}?v=39`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
     if (added) {
-      setSyncMsg(T("demo_loaded", displayTitle), "ok", true);
+      setSyncMsg(T(msgKey, displayTitle), "ok", true);
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   } catch (err) {
@@ -1192,12 +1192,12 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
 
 if ($("btnDemoPinball")) {
   $("btnDemoPinball").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/jamtendo-pinball.nes", "JAM PINBALL.nes", "JAM PINBALL v2");
+    loadBuiltinDemo("./roms/jamtendo-pinball.nes", "JAM PINBALL.nes", "JAM PINBALL", "demo_loaded");
   });
 }
 if ($("btnDemoSub")) {
   $("btnDemoSub").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAM SUBMARINE.nes", "JAM SUBMARINE v2");
+    loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAM SUBMARINE.nes", "JAM SUBMARINE", "demo_loaded_sub");
   });
 }
 
