@@ -58,7 +58,7 @@ OPCODES = {
     ("INC", "abs"): 0xEE, ("DEC", "abs"): 0xCE, ("BIT", "abs"): 0x2C,
     ("JMP", "abs"): 0x4C, ("JSR", "abs"): 0x20,
     ("LDA", "abx"): 0xBD, ("LDY", "abx"): 0xBC, ("STA", "abx"): 0x9D,
-    ("ADC", "abx"): 0x7D, ("SBC", "abx"): 0xFD, ("CMP", "abx"): 0xDD,
+    ("ADC", "abx"): 0x7D, ("SBC", "abx"): 0xFD, ("CMP", "abx"): 0xDD, ("ORA", "abx"): 0x1D,
     ("LDA", "aby"): 0xB9, ("LDX", "aby"): 0xBE, ("STA", "aby"): 0x99,
     ("ADC", "aby"): 0x79, ("SBC", "aby"): 0xF9, ("CMP", "aby"): 0xD9,
     ("LDA", "iny"): 0xB1, ("STA", "iny"): 0x91,
@@ -697,82 +697,123 @@ def midi_to_tri_timer(midi_note):
     return max(1, min(2047, int(round(1789773.0 / (32.0 * freq) - 1.0))))
 
 
-# 3 Brand-New 128-Step Chill Submarine Adventure Tracks (88–96 BPM!)
+# 3 Totally Contrasting 128-Step Submarine Adventure Tracks (Distinct Keys, Modes, Timbres & Grooves!)
+#   Track 0: D Dorian Deep-Sea Mystery     (94 BPM, 25% hollow pulse, syncopated Aquatic-Ambience vibe)
+#   Track 1: A Mixolydian Island Reggae    (90 BPM, 12.5% plucky steel-pan pulse, offbeat tropical skank)
+#   Track 2: E Minor Lo-Fi Midnight Jazz   (86 BPM, 50% mellow flute pulse, walking jazz bassline)
 # 16-bit tempo accumulator per 60Hz frame (carry at 65536 = 1 eighth-note chill step)
 SUB_TRACKS = [
     {
-        # Track 0: Deep Reef Waltz (92 BPM -> inc = 3350 = 0x0D16, C Major dreamy cruise)
-        "inc": 3350,
+        # Track 0: Deep-Sea Mystery (D Dorian · 94 BPM -> inc = 3422, 25% duty = 0x70)
+        "inc": 3422,
+        "duty": 0x70,
         "mel": [
-            72,0,76,0, 79,0,84,0, 83,0,79,0, 76,0,0,0,
-            74,0,77,0, 81,0,79,0, 77,0,74,0, 72,0,0,0,
-            76,0,79,0, 84,0,86,0, 84,0,81,0, 79,0,76,0,
-            74,0,76,0, 79,0,74,0, 72,0,0,0,  0,0,79,0,
-            # B section (deep ocean sunlight shimmer!)
-            81,0,84,0, 88,0,86,0, 84,0,81,0, 79,0,0,0,
-            77,0,81,0, 84,0,83,0, 81,0,79,0, 76,0,0,0,
-            74,0,77,0, 81,0,84,0, 83,0,79,0, 76,0,74,0,
-            72,0,76,0, 79,0,76,0, 72,0,0,0,  72,0,0,0,
+            # A1: Floating Dorian motif (D5 - F5 - A5 - G5 - E5 - C5 - D5)
+            74,0,0,77, 81,0,79,0, 76,0,0,72, 74,0,0,0,
+            74,0,77,0, 81,0,83,0, 81,0,79,0, 76,0,0,0,
+            77,0,0,81, 86,0,84,0, 81,0,79,0, 77,0,76,0,
+            74,0,72,0, 69,0,72,0, 74,0,0,0,  0,0,69,0,
+            # B1: Bioluminescent coral cavern (high soaring Dorian swell!)
+            86,0,0,84, 81,0,79,0, 77,0,0,76, 74,0,0,0,
+            84,0,0,81, 79,0,76,0, 77,0,79,0, 81,0,0,0,
+            86,0,84,0, 83,0,81,0, 79,0,77,0, 76,0,72,0,
+            74,0,76,0, 77,0,76,0, 74,0,0,0,  74,0,0,0,
+        ],
+        "harm": [
+            69,0,0,72, 74,0,72,0, 69,0,0,67, 69,0,0,0,
+            69,0,72,0, 74,0,76,0, 74,0,72,0, 69,0,0,0,
+            72,0,0,74, 77,0,76,0, 74,0,72,0, 72,0,69,0,
+            69,0,67,0, 65,0,67,0, 69,0,0,0,  0,0,65,0,
+            77,0,0,76, 74,0,72,0, 69,0,0,69, 69,0,0,0,
+            76,0,0,74, 72,0,69,0, 72,0,74,0, 74,0,0,0,
+            77,0,76,0, 74,0,74,0, 72,0,69,0, 69,0,67,0,
+            69,0,69,0, 72,0,69,0, 69,0,0,0,  69,0,0,0,
         ],
         "bass": [
-            48,0,55,0, 60,0,55,0, 52,0,55,0, 60,0,55,0,
-            53,0,57,0, 60,0,57,0, 55,0,59,0, 55,0,50,0,
-            48,0,55,0, 60,0,55,0, 57,0,60,0, 55,0,52,0,
-            53,0,57,0, 55,0,59,0, 48,0,55,0, 48,0,55,0,
-            53,0,57,0, 60,0,57,0, 52,0,55,0, 60,0,55,0,
-            50,0,53,0, 57,0,53,0, 48,0,52,0, 55,0,52,0,
-            53,0,57,0, 60,0,57,0, 55,0,59,0, 62,0,59,0,
-            48,0,55,0, 52,0,55,0, 48,0,55,0, 48,0,0,0,
+            50,0,0,50, 57,0,55,0, 48,0,0,55, 50,0,57,0,
+            50,0,0,57, 55,0,52,0, 48,0,55,0, 52,0,55,0,
+            53,0,0,57, 55,0,50,0, 53,0,50,0, 48,0,52,0,
+            50,0,48,0, 57,0,55,0, 50,0,57,0, 50,0,55,0,
+            58,0,0,53, 57,0,50,0, 55,0,0,50, 50,0,57,0,
+            48,0,0,55, 52,0,55,0, 53,0,57,0, 57,0,52,0,
+            58,0,53,0, 55,0,50,0, 53,0,57,0, 48,0,55,0,
+            50,0,55,0, 57,0,55,0, 50,0,57,0, 50,0,0,0,
         ],
     },
     {
-        # Track 1: Coral Lagoon Cruise (96 BPM -> inc = 3495 = 0x0DA7, G Major buoyant adventure)
-        "inc": 3495,
+        # Track 1: Tropical Island Reggae (A Mixolydian · 90 BPM -> inc = 3277, 12.5% plucky steel-pan = 0x30)
+        "inc": 3277,
+        "duty": 0x30,
         "mel": [
-            74,0,79,0, 83,0,79,0, 81,0,0,78, 79,0,0,0,
-            76,0,79,0, 84,0,83,0, 81,0,79,0, 78,0,0,0,
-            79,0,83,0, 86,0,83,0, 84,0,81,0, 79,0,76,0,
-            78,0,81,0, 79,0,74,0, 79,0,0,0,  0,0,74,0,
-            # B section (sunny dolphin dance!)
-            86,0,83,0, 79,0,83,0, 84,0,81,0, 78,0,0,0,
-            83,0,79,0, 76,0,79,0, 81,0,78,0, 74,0,0,0,
-            76,0,79,0, 83,0,86,0, 88,0,86,0, 83,0,81,0,
-            79,0,83,0, 81,0,78,0, 79,0,0,0,  79,0,0,0,
+            # A2: Syncopated island marimba/steel-pan offbeat bounce!
+            0,81,0,85, 88,0,85,0, 0,83,0,81, 79,0,0,0,
+            0,78,0,81, 85,0,81,0, 0,79,0,76, 81,0,0,0,
+            0,81,0,85, 88,0,90,0, 88,0,85,0, 83,0,81,0,
+            0,79,0,83, 81,0,76,0, 81,0,0,0,  0,0,76,0,
+            # B2: Sunny lagoon dub bridge!
+            0,86,0,88, 86,0,81,0, 0,85,0,83, 81,0,0,0,
+            0,79,0,83, 86,0,83,0, 0,81,0,79, 76,0,0,0,
+            0,81,0,85, 88,0,85,0, 0,86,0,83, 81,0,79,0,
+            0,81,0,85, 83,0,79,0, 81,0,0,0,  81,0,0,0,
+        ],
+        "harm": [
+            # Crisp reggae offbeat skank chords!
+            0,0,76,0, 0,0,76,0, 0,0,74,0, 0,0,74,0,
+            0,0,73,0, 0,0,73,0, 0,0,71,0, 0,0,73,0,
+            0,0,76,0, 0,0,78,0, 0,0,76,0, 0,0,74,0,
+            0,0,74,0, 0,0,71,0, 0,0,73,0, 0,0,71,0,
+            0,0,78,0, 0,0,74,0, 0,0,76,0, 0,0,73,0,
+            0,0,74,0, 0,0,74,0, 0,0,71,0, 0,0,71,0,
+            0,0,76,0, 0,0,76,0, 0,0,74,0, 0,0,74,0,
+            0,0,73,0, 0,0,74,0, 0,0,73,0, 0,0,0,0,
         ],
         "bass": [
-            55,0,59,0, 62,0,59,0, 50,0,54,0, 57,0,54,0,
-            48,0,52,0, 55,0,52,0, 50,0,54,0, 57,0,50,0,
-            55,0,59,0, 62,0,59,0, 48,0,52,0, 55,0,52,0,
-            50,0,54,0, 57,0,54,0, 55,0,59,0, 55,0,50,0,
-            55,0,59,0, 62,0,59,0, 50,0,54,0, 57,0,54,0,
-            52,0,55,0, 59,0,55,0, 50,0,54,0, 57,0,50,0,
-            48,0,52,0, 55,0,59,0, 48,0,55,0, 50,0,54,0,
-            55,0,59,0, 50,0,54,0, 55,0,59,0, 55,0,0,0,
+            57,0,0,52, 57,0,61,0, 55,0,0,50, 55,0,59,0,
+            54,0,0,49, 54,0,57,0, 52,0,0,59, 57,0,52,0,
+            57,0,0,52, 57,0,61,0, 54,0,0,57, 55,0,50,0,
+            55,0,0,50, 52,0,59,0, 57,0,52,0, 57,0,55,0,
+            50,0,0,57, 50,0,54,0, 57,0,0,52, 57,0,61,0,
+            55,0,0,50, 55,0,59,0, 52,0,0,59, 52,0,55,0,
+            57,0,0,52, 57,0,61,0, 50,0,0,57, 55,0,50,0,
+            57,0,52,0, 55,0,50,0, 57,0,52,0, 57,0,0,0,
         ],
     },
     {
-        # Track 2: Whale Song Lullaby (88 BPM -> inc = 3204 = 0x0C84, F Major serene deep sea)
-        "inc": 3204,
+        # Track 2: Midnight Deep-Sea Lo-Fi Jazz (E Minor · 86 BPM -> inc = 3131, 50% warm flute = 0xB0)
+        "inc": 3131,
+        "duty": 0xB0,
         "mel": [
-            77,0,0,81, 84,0,81,0, 79,0,0,77, 74,0,0,0,
-            77,0,81,0, 86,0,84,0, 81,0,79,0, 79,0,0,0,
-            81,0,84,0, 89,0,86,0, 84,0,81,0, 79,0,77,0,
-            79,0,81,0, 77,0,74,0, 77,0,0,0,  0,0,72,0,
-            # B section (glowing kelp forest!)
-            86,0,0,84, 81,0,77,0, 82,0,0,81, 79,0,0,0,
-            84,0,0,81, 77,0,74,0, 79,0,77,0, 76,0,0,0,
-            77,0,81,0, 84,0,86,0, 84,0,81,0, 79,0,81,0,
-            77,0,74,0, 76,0,79,0, 77,0,0,0,  77,0,0,0,
+            # A3: Soulful Em9 walking jazz cruise!
+            76,0,0,79, 83,0,0,81, 79,0,78,0, 74,0,0,0,
+            72,0,0,76, 79,0,78,0, 76,0,74,0, 71,0,0,0,
+            76,0,79,0, 83,0,86,0, 84,0,83,0, 81,0,79,0,
+            78,0,0,81, 79,0,74,0, 76,0,0,0,  0,0,71,0,
+            # B3: Dreamy midnight bioluminescence!
+            84,0,0,83, 79,0,76,0, 81,0,0,79, 76,0,0,0,
+            83,0,0,81, 78,0,74,0, 79,0,78,0, 74,0,0,0,
+            76,0,79,0, 83,0,81,0, 79,0,76,0, 74,0,78,0,
+            79,0,78,0, 76,0,74,0, 76,0,0,0,  76,0,0,0,
+        ],
+        "harm": [
+            71,0,0,74, 76,0,0,74, 71,0,71,0, 69,0,0,0,
+            67,0,0,71, 72,0,71,0, 71,0,69,0, 66,0,0,0,
+            71,0,74,0, 76,0,79,0, 76,0,76,0, 74,0,72,0,
+            71,0,0,74, 71,0,69,0, 71,0,0,0,  0,0,66,0,
+            76,0,0,76, 72,0,71,0, 74,0,0,72, 69,0,0,0,
+            74,0,0,74, 71,0,69,0, 71,0,71,0, 69,0,0,0,
+            71,0,74,0, 76,0,74,0, 72,0,71,0, 69,0,71,0,
+            71,0,71,0, 71,0,69,0, 71,0,0,0,  71,0,0,0,
         ],
         "bass": [
-            53,0,57,0, 60,0,57,0, 50,0,53,0, 57,0,53,0,
-            58,0,62,0, 58,0,53,0, 55,0,58,0, 60,0,55,0,
-            53,0,57,0, 60,0,57,0, 58,0,62,0, 57,0,53,0,
-            55,0,58,0, 52,0,55,0, 53,0,57,0, 53,0,55,0,
-            58,0,62,0, 58,0,53,0, 55,0,58,0, 60,0,55,0,
-            53,0,57,0, 60,0,57,0, 52,0,55,0, 60,0,55,0,
-            53,0,57,0, 58,0,62,0, 57,0,53,0, 55,0,52,0,
-            53,0,57,0, 55,0,52,0, 53,0,57,0, 53,0,0,0,
+            # Smooth walking jazz bass (quarter-note walk!)
+            52,0,55,0, 59,0,62,0, 60,0,59,0, 57,0,55,0,
+            48,0,52,0, 55,0,59,0, 57,0,55,0, 54,0,50,0,
+            52,0,55,0, 59,0,62,0, 60,0,57,0, 55,0,52,0,
+            54,0,57,0, 59,0,54,0, 52,0,59,0, 52,0,50,0,
+            48,0,52,0, 55,0,59,0, 57,0,52,0, 57,0,55,0,
+            54,0,57,0, 59,0,54,0, 55,0,52,0, 50,0,54,0,
+            52,0,55,0, 59,0,57,0, 55,0,52,0, 50,0,54,0,
+            52,0,55,0, 54,0,50,0, 52,0,59,0, 52,0,0,0,
         ],
     },
 ]
@@ -1875,12 +1916,13 @@ def build_prg_rom(base_tiles):
     a.emit("LDA", "zp", ZP_SFX_PHI); a.emit("AND", "imm", 0x07); a.emit("STA", "abs", 0x4007)
     a.emit("RTS")
 
-    # ==================== 3-SONG 128-STEP CHILL UNDERWATER MUSIC ENGINE ====================
+    # ==================== 3-SONG 128-STEP CONTRASTING UNDERWATER MUSIC ENGINE ====================
     a.label("update_music")
     a.emit("LDA", "zp", ZP_FRAME); a.emit("AND", "imm", 0x03); a.emit("BNE", "rel", "um_acc")
     a.emit("LDA", "zp", ZP_MUS_ENV); a.emit("BEQ", "rel", "um_hd")
     a.emit("DEC", "zp", ZP_MUS_ENV)
-    a.emit("LDA", "zp", ZP_MUS_ENV); a.emit("ORA", "imm", 0xB0); a.emit("STA", "abs", 0x4000)
+    a.emit("LDX", "zp", ZP_MUS_TRK)
+    a.emit("LDA", "zp", ZP_MUS_ENV); a.emit("ORA", "abx", "trk_duty"); a.emit("STA", "abs", 0x4000)
     a.label("um_hd")
     a.emit("LDA", "zp", ZP_SFX_KIND); a.emit("BNE", "rel", "um_acc")
     a.emit("LDA", "zp", ZP_MUS_HENV); a.emit("BEQ", "rel", "um_acc")
@@ -1896,29 +1938,38 @@ def build_prg_rom(base_tiles):
     a.emit("RTS")
 
     a.label("um_step")
+    # 1. MELODY (Pulse 1 with track-specific duty timbre: 25% Dorian / 12.5% Reggae / 50% Jazz!)
     a.emit("LDX", "zp", ZP_MUS_TRK)
     a.emit("LDY", "zp", ZP_MUS_STEP)
     a.emit("LDA", "abx", "trk_mel_lo"); a.emit("STA", "zp", ZP_MPTR_LO)
     a.emit("LDA", "abx", "trk_mel_hi"); a.emit("STA", "zp", ZP_MPTR_HI)
     a.emit("LDA", "iny", ZP_MPTR_LO)
-    a.emit("BEQ", "rel", "um_bass")
-    a.emit("TAX")
+    a.emit("BEQ", "rel", "um_harm")
+    a.emit("STA", "zp", ZP_TMP0)
     a.emit("LDA", "imm", 0x06); a.emit("STA", "zp", ZP_MUS_ENV)
-    a.emit("LDA", "imm", 0xB6); a.emit("STA", "abs", 0x4000)
+    a.emit("LDA", "abx", "trk_duty"); a.emit("ORA", "imm", 0x06); a.emit("STA", "abs", 0x4000)
     a.emit("LDA", "imm", 0x08); a.emit("STA", "abs", 0x4001)
+    a.emit("LDX", "zp", ZP_TMP0)
     a.emit("LDA", "abx", "pulse_lo"); a.emit("STA", "abs", 0x4002)
     a.emit("LDA", "abx", "pulse_hi"); a.emit("STA", "abs", 0x4003)
 
+    # 2. EXPLICIT CHORD/SKANK HARMONY (Pulse 2, skipped cleanly while SFX plays!)
+    a.label("um_harm")
     a.emit("LDA", "zp", ZP_SFX_KIND); a.emit("BNE", "rel", "um_bass")
-    a.emit("TXA"); a.emit("SEC"); a.emit("SBC", "imm", 5)
-    a.emit("BCC", "rel", "um_bass"); a.emit("BEQ", "rel", "um_bass")
+    a.emit("LDX", "zp", ZP_MUS_TRK)
+    a.emit("LDY", "zp", ZP_MUS_STEP)
+    a.emit("LDA", "abx", "trk_hrm_lo"); a.emit("STA", "zp", ZP_MPTR_LO)
+    a.emit("LDA", "abx", "trk_hrm_hi"); a.emit("STA", "zp", ZP_MPTR_HI)
+    a.emit("LDA", "iny", ZP_MPTR_LO)
+    a.emit("BEQ", "rel", "um_bass")
     a.emit("TAX")
-    a.emit("LDA", "imm", 0x03); a.emit("STA", "zp", ZP_MUS_HENV)
-    a.emit("LDA", "imm", 0x73); a.emit("STA", "abs", 0x4004)
+    a.emit("LDA", "imm", 0x04); a.emit("STA", "zp", ZP_MUS_HENV)
+    a.emit("LDA", "imm", 0x74); a.emit("STA", "abs", 0x4004)
     a.emit("LDA", "imm", 0x08); a.emit("STA", "abs", 0x4005)
     a.emit("LDA", "abx", "pulse_lo"); a.emit("STA", "abs", 0x4006)
     a.emit("LDA", "abx", "pulse_hi"); a.emit("STA", "abs", 0x4007)
 
+    # 3. DEEP TRIANGLE BASS (Dub / Reggae / Walking Jazz!)
     a.label("um_bass")
     a.emit("LDX", "zp", ZP_MUS_TRK)
     a.emit("LDY", "zp", ZP_MUS_STEP)
@@ -1989,19 +2040,25 @@ def build_prg_rom(base_tiles):
 
     a.label("trk_inc_lo"); a.bytes([t["inc"] & 0xFF for t in SUB_TRACKS])
     a.label("trk_inc_hi"); a.bytes([(t["inc"] >> 8) & 0xFF for t in SUB_TRACKS])
+    a.label("trk_duty");   a.bytes([t["duty"] for t in SUB_TRACKS])
 
     a.label("trk_mel_lo")
     for i in range(3): a.byte_lo(f"sub_mel_{i}")
     a.label("trk_mel_hi")
     for i in range(3): a.byte_hi(f"sub_mel_{i}")
+    a.label("trk_hrm_lo")
+    for i in range(3): a.byte_lo(f"sub_hrm_{i}")
+    a.label("trk_hrm_hi")
+    for i in range(3): a.byte_hi(f"sub_hrm_{i}")
     a.label("trk_bas_lo")
     for i in range(3): a.byte_lo(f"sub_bas_{i}")
     a.label("trk_bas_hi")
     for i in range(3): a.byte_hi(f"sub_bas_{i}")
 
     for i, tr in enumerate(SUB_TRACKS):
-        assert len(tr["mel"]) == 128 and len(tr["bass"]) == 128
+        assert len(tr["mel"]) == 128 and len(tr["harm"]) == 128 and len(tr["bass"]) == 128
         a.label(f"sub_mel_{i}"); a.bytes([enc_note(m) for m in tr["mel"]])
+        a.label(f"sub_hrm_{i}"); a.bytes([enc_note(m) for m in tr["harm"]])
         a.label(f"sub_bas_{i}"); a.bytes([enc_note(m) for m in tr["bass"]])
 
     nt0, nt1 = build_nametable_pair()
