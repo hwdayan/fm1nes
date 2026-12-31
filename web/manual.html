@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jamtendo · 操作指南 Quick Guide</title>
-  <link rel="stylesheet" href="styles.css?v=26" />
+  <link rel="stylesheet" href="styles.css?v=30" />
   <style>
     /* Manual-specific editorial layout refinements */
     .manual-wrap {
@@ -267,12 +267,6 @@
 
         <div class="hud-right">
           <a class="px-btn b-white" id="backFlasherLink" href="index.html" data-i18n="back_flasher">← 回到傳檔首頁</a>
-
-          <!-- Synced Ocean / Warm Sand Theme Switcher -->
-          <div class="pill-bar" role="group" aria-label="Theme switcher">
-            <button class="pill-btn active" data-bg="ocean" type="button" data-i18n="bg_ocean">復古海藍</button>
-            <button class="pill-btn" data-bg="sand" type="button" data-i18n="bg_sand">暖白沙灘</button>
-          </div>
 
           <div class="pill-bar" role="group" aria-label="Language switcher">
             <button class="pill-btn lang-btn active" data-lang="zh" type="button">繁中</button>
@@ -659,13 +653,12 @@
   </div>
 
   <script type="module">
-    import { initOceanStage } from "./js/ocean_stage.js?v=26";
+    import { initOceanStage } from "./js/ocean_stage.js?v=30";
 
     initOceanStage({
       stageEl: document.getElementById("worldStage"),
       bgCanvas: document.getElementById("bgAmbientCanvas"),
-      bannerCanvas: null,
-      themeButtons: document.querySelectorAll("[data-bg]")
+      bannerCanvas: null
     });
 
     const I18N = {

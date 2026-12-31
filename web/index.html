@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Jamtendo · 8-Bit 多卡匣＋光鍵盤演奏工作室</title>
-  <link rel="stylesheet" href="styles.css?v=29" />
+  <link rel="stylesheet" href="styles.css?v=31" />
 </head>
 <body>
   <div class="world-stage" id="worldStage">
@@ -35,12 +35,6 @@
         </div>
 
         <div class="hud-right">
-          <!-- Ocean / Warm Sand Background Theme Switcher (kept for designer preview!) -->
-          <div class="pill-bar" role="group" aria-label="Theme switcher">
-            <button class="pill-btn active" data-bg="ocean" type="button" data-i18n="bg_ocean">復古海藍</button>
-            <button class="pill-btn" data-bg="sand" type="button" data-i18n="bg_sand">暖白沙灘</button>
-          </div>
-
           <!-- Trilingual Switcher -->
           <div class="pill-bar" role="group" aria-label="Language switcher">
             <button class="pill-btn lang-btn active" data-lang="zh" type="button">繁中</button>
@@ -144,7 +138,6 @@
                   <button class="btn btn-mini btn-sun" id="btnEmuToggle" type="button" disabled data-i18n="btn_play">▶ 開始</button>
                   <button class="btn btn-mini btn-cream" id="btnEmuReset" type="button" disabled data-i18n="btn_reset">↺ 重來</button>
                   <button class="btn btn-mini btn-cream" id="btnCropToggle" type="button">240×240</button>
-                  <button class="btn btn-mini btn-cream" id="btnTouchToggle" type="button" data-i18n="btn_touch_pad">手把</button>
                 </div>
                 <div class="emu-bar-right">
                   <button class="btn btn-mini btn-cream" id="btnMute" type="button">🔊</button>
@@ -152,14 +145,14 @@
                 </div>
               </div>
 
-              <!-- Multi-Touch Mobile / On-Screen Virtual Gamepad -->
+              <!-- Always-Visible Multi-Touch & Keyboard-Synced Virtual Gamepad (Unified Slide D-Pad!) -->
               <div class="touch-pad hidden" id="touchPad" aria-label="On-screen NES Gamepad">
-                <div class="tpad-dpad">
-                  <button class="tpad-dir td-up" data-pad="UP" type="button" aria-label="Up">▲</button>
-                  <button class="tpad-dir td-left" data-pad="LEFT" type="button" aria-label="Left">◀</button>
-                  <span class="tpad-center" aria-hidden="true"></span>
-                  <button class="tpad-dir td-right" data-pad="RIGHT" type="button" aria-label="Right">▶</button>
-                  <button class="tpad-dir td-down" data-pad="DOWN" type="button" aria-label="Down">▼</button>
+                <div class="tpad-dpad" id="tpadDpad" role="application" aria-label="Slide D-Pad">
+                  <span class="tpad-dir td-up" data-pad="UP" aria-hidden="true">▲</span>
+                  <span class="tpad-dir td-left" data-pad="LEFT" aria-hidden="true">◀</span>
+                  <span class="tpad-center" aria-hidden="true"><span class="tpad-thumb" id="tpadThumb"></span></span>
+                  <span class="tpad-dir td-right" data-pad="RIGHT" aria-hidden="true">▶</span>
+                  <span class="tpad-dir td-down" data-pad="DOWN" aria-hidden="true">▼</span>
                 </div>
                 <div class="tpad-mid">
                   <button class="tpad-sys" data-pad="SELECT" type="button">SEL</button>
@@ -246,8 +239,8 @@
           <div class="demo-cart-strip">
             <span class="demo-cart-lbl" data-i18n="demo_strip_lbl">免找檔直接試玩（開源免費）：</span>
             <div class="demo-cart-btns">
-              <button class="px-btn btn-mini b-yellow" id="btnDemoPinball" type="button" data-i18n="demo_pinball_btn">▶ 水果彈珠台（原創）</button>
-              <button class="px-btn btn-mini b-white" id="btnDemoGrunio" type="button" data-i18n="demo_grunio_btn">▶ 天竺鼠 Grunio（開源）</button>
+              <button class="px-btn btn-mini b-yellow" id="btnDemoPinball" type="button" data-i18n="demo_pinball_btn">▶ 水果彈珠台 v2（3 台）</button>
+              <button class="px-btn btn-mini b-white" id="btnDemoSub" type="button" data-i18n="demo_sub_btn">▶ 黃色潛水艇（原創）</button>
             </div>
           </div>
 
@@ -425,8 +418,8 @@
   </div>
 
   <script src="vendor/jsnes.min.js"></script>
-  <script src="js/ines.js?v=29"></script>
-  <script src="js/emulator.js?v=29"></script>
-  <script type="module" src="js/app.js?v=29"></script>
+  <script src="js/ines.js?v=30"></script>
+  <script src="js/emulator.js?v=30"></script>
+  <script type="module" src="js/app.js?v=31"></script>
 </body>
 </html>

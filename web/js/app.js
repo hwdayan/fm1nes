@@ -13,12 +13,12 @@ import {
   readRomFromFm1,
   clearCartridgeOnFm1,
   flashFwscOverMidi
-} from "./cartpack.js?v=29";
-import { isZipBytes, extractZipEntries } from "./zip.js?v=29";
+} from "./cartpack.js?v=30";
+import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=29";
-import { FM1Showcase3D } from "./showcase3d.js?v=29";
-import { initOceanStage } from "./ocean_stage.js?v=29";
+import { WEB_I18N } from "./i18n.js?v=30";
+import { FM1Showcase3D } from "./showcase3d.js?v=30";
+import { initOceanStage } from "./ocean_stage.js?v=30";
 
 const $ = (id) => document.getElementById(id);
 const MAPPER_NAMES = { 0: "NROM", 2: "UxROM", 3: "CNROM" };
@@ -222,6 +222,30 @@ function buildPiano() {
   wrap.appendChild(blackRow);
 }
 
+/* ---- Unified Pad Input State (Syncs Keyboard, Slide D-Pad, Touch Buttons & Visual LEDs!) ---- */
+const PAD_NAMES = ["UP", "DOWN", "LEFT", "RIGHT", "A", "B", "START", "SELECT"];
+const padSources = Object.fromEntries(PAD_NAMES.map((p) => [p, new Set()]));
+const PAD_TO_PIANO_IDX = { LEFT: 0, DOWN: 2, UP: 3, RIGHT: 4, SELECT: 5, START: 8, B: 24, A: 26 };
+
+function setPadSource(padName, sourceId, isDown) {
+  const set = padSources[padName];
+  if (!set) return;
+  const prev = set.size > 0;
+  if (isDown) set.add(sourceId);
+  else set.delete(sourceId);
+  const next = set.size > 0;
+  if (prev !== next) {
+    emu.setButton(padCode(padName), next);
+  }
+  const el = document.querySelector(`#touchPad [data-pad="${padName}"]`);
+  if (el) el.classList.toggle("pressed", next);
+  const pIdx = PAD_TO_PIANO_IDX[padName];
+  if (pIdx !== undefined) {
+    const pKey = document.querySelector(`#fm1Piano [data-key-idx="${pIdx}"]`);
+    if (pKey) pKey.classList.toggle("active", next);
+  }
+}
+
 /* ---- Keyboard Play Bindings (Ergonomic two-hand layouts: WASD + J/K, or Arrows + Z/X) ---- */
 const KB_MAP = {
   ArrowLeft: "LEFT", KeyA: "LEFT",
@@ -237,15 +261,22 @@ const KB_MAP = {
 window.addEventListener("keydown", (e) => {
   if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) return;
   const pad = KB_MAP[e.code];
-  if (!pad || !state.playingId) return;
+  if (!pad || stageMode !== "emu") return;
   e.preventDefault();
-  emu.setButton(padCode(pad), true);
+  setPadSource(pad, `kb:${e.code}`, true);
 });
 
 window.addEventListener("keyup", (e) => {
   const pad = KB_MAP[e.code];
   if (!pad) return;
-  emu.setButton(padCode(pad), false);
+  setPadSource(pad, `kb:${e.code}`, false);
+});
+
+window.addEventListener("blur", () => {
+  PAD_NAMES.forEach((p) => {
+    const toClear = Array.from(padSources[p]).filter((s) => s.startsWith("kb:"));
+    toClear.forEach((s) => setPadSource(p, s, false));
+  });
 });
 
 /* ---- Cartridge Playlist Management ---- */
@@ -1092,9 +1123,7 @@ function setStageMode(mode) {
     scStage.classList.add("hidden");
     emuBar.classList.remove("hidden");
     nesCanvas.classList.remove("hidden");
-    if ($("touchPad") && (window.matchMedia("(pointer: coarse)").matches || window.innerWidth <= 860)) {
-      $("touchPad").classList.remove("hidden");
-    }
+    if ($("touchPad")) $("touchPad").classList.remove("hidden");
     if (!state.playingId) overlay.classList.remove("hidden");
     $("btnStageToggle").textContent = T("btn_to_3d");
     $("screenModeLabel").textContent = state.playingId
@@ -1148,7 +1177,7 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=29`);
+    const resp = await fetch(`${url}?v=31`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
@@ -1163,22 +1192,83 @@ async function loadBuiltinDemo(url, fileName, displayTitle) {
 
 if ($("btnDemoPinball")) {
   $("btnDemoPinball").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/jamtendo-pinball.nes", "JAM PINBALL.nes", "JAM PINBALL");
+    loadBuiltinDemo("./roms/jamtendo-pinball.nes", "JAM PINBALL.nes", "JAM PINBALL v2");
   });
 }
-if ($("btnDemoGrunio")) {
-  $("btnDemoGrunio").addEventListener("click", () => {
-    loadBuiltinDemo("./roms/grunio.nes", "GRUNIOZERCA.nes", "GRUNIOZERCA");
+if ($("btnDemoSub")) {
+  $("btnDemoSub").addEventListener("click", () => {
+    loadBuiltinDemo("./roms/jamtendo-sub.nes", "JAM SUBMARINE.nes", "JAM SUBMARINE");
   });
 }
 
-/* ---- Multi-Touch Mobile / On-Screen Virtual Gamepad ---- */
-if ($("btnTouchToggle") && $("touchPad")) {
-  $("btnTouchToggle").addEventListener("click", () => {
-    $("touchPad").classList.toggle("hidden");
+/* ---- Continuous Slide/Drag Mobile D-Pad + Multi-Touch Buttons ---- */
+const dpadEl = $("tpadDpad");
+const thumbEl = $("tpadThumb");
+if (dpadEl) {
+  let activeDpadPtr = null;
+  const DIRS = ["UP", "DOWN", "LEFT", "RIGHT"];
+
+  const updateDpadFromPoint = (clientX, clientY) => {
+    const r = dpadEl.getBoundingClientRect();
+    const cx = r.left + r.width / 2;
+    const cy = r.top + r.height / 2;
+    const dx = clientX - cx;
+    const dy = clientY - cy;
+    const dist = Math.hypot(dx, dy);
+    const maxR = r.width * 0.44;
+    const dead = r.width * 0.13;
+
+    // Move visual thumb indicator smoothly
+    if (thumbEl) {
+      const cl = Math.min(18, dist * 0.35);
+      const ang = Math.atan2(dy, dx);
+      thumbEl.style.transform = dist > 2 ? `translate(${(Math.cos(ang) * cl).toFixed(1)}px, ${(Math.sin(ang) * cl).toFixed(1)}px)` : "";
+    }
+
+    const wanted = new Set();
+    if (dist >= dead) {
+      // Generous 8-way sector mapping: sliding finger across cardinal & diagonal feels natural!
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI; // -180..+180 (0=right, 90=down, -90=up)
+      if (deg >= -67.5 && deg <= 67.5) wanted.add("RIGHT");
+      if (deg >= 112.5 || deg <= -112.5) wanted.add("LEFT");
+      if (deg >= 22.5 && deg <= 157.5) wanted.add("DOWN");
+      if (deg <= -22.5 && deg >= -157.5) wanted.add("UP");
+    }
+    DIRS.forEach((d) => setPadSource(d, "dpad", wanted.has(d)));
+  };
+
+  const clearDpad = () => {
+    activeDpadPtr = null;
+    dpadEl.classList.remove("is-sliding");
+    if (thumbEl) thumbEl.style.transform = "";
+    DIRS.forEach((d) => setPadSource(d, "dpad", false));
+  };
+
+  dpadEl.addEventListener("pointerdown", (e) => {
+    e.preventDefault();
+    activeDpadPtr = e.pointerId;
+    try { dpadEl.setPointerCapture(e.pointerId); } catch (_) {}
+    dpadEl.classList.add("is-sliding");
+    updateDpadFromPoint(e.clientX, e.clientY);
   });
+  dpadEl.addEventListener("pointermove", (e) => {
+    if (activeDpadPtr !== e.pointerId) return;
+    e.preventDefault();
+    updateDpadFromPoint(e.clientX, e.clientY);
+  });
+  dpadEl.addEventListener("pointerup", (e) => {
+    if (activeDpadPtr !== e.pointerId) return;
+    e.preventDefault();
+    clearDpad();
+  });
+  dpadEl.addEventListener("pointercancel", (e) => {
+    if (activeDpadPtr !== e.pointerId) return;
+    clearDpad();
+  });
+  dpadEl.addEventListener("contextmenu", (e) => e.preventDefault());
 }
-document.querySelectorAll("#touchPad [data-pad]").forEach((btn) => {
+
+document.querySelectorAll("#touchPad button[data-pad]").forEach((btn) => {
   const padName = btn.getAttribute("data-pad");
   let downAt = 0;
   let relTimer = null;
@@ -1186,8 +1276,7 @@ document.querySelectorAll("#touchPad [data-pad]").forEach((btn) => {
     e.preventDefault();
     if (relTimer) { clearTimeout(relTimer); relTimer = null; }
     downAt = performance.now();
-    btn.classList.add("pressed");
-    emu.setButton(padCode(padName), true);
+    setPadSource(padName, "touch", true);
   };
   const up = (e) => {
     e.preventDefault();
@@ -1195,8 +1284,7 @@ document.querySelectorAll("#touchPad [data-pad]").forEach((btn) => {
     const wait = Math.max(0, 48 - elapsed);
     const finish = () => {
       relTimer = null;
-      btn.classList.remove("pressed");
-      emu.setButton(padCode(padName), false);
+      setPadSource(padName, "touch", false);
     };
     if (wait > 0) {
       if (relTimer) clearTimeout(relTimer);
@@ -1218,8 +1306,7 @@ initOceanStage({
   bgCanvas: $("bgAmbientCanvas"),
   bannerCanvas: $("oceanCanvas"),
   coinsEl: $("hudCoins"),
-  clockEl: $("hudClock"),
-  themeButtons: document.querySelectorAll("[data-bg]")
+  clockEl: $("hudClock")
 });
 buildPiano();
 const qsLang = new URLSearchParams(location.search).get("lang");

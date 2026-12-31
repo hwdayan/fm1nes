@@ -32,11 +32,11 @@ export const WEB_I18N = {
     btn_resume: "▶ 繼續",
     btn_reset: "↺ 重來",
     btn_touch_pad: "手把",
-    demo_strip_lbl: "免找檔直接試玩（開源免費 · 手機電腦皆可）：",
-    demo_pinball_btn: "▶ 水果彈珠台（原創）",
-    demo_grunio_btn: "▶ 天竺鼠 Grunio（開源）",
+    demo_strip_lbl: "免找檔直接試玩（原創開源免費 · 手機滑動／電腦皆可）：",
+    demo_pinball_btn: "▶ 水果彈珠台 v2（3 台）",
+    demo_sub_btn: "▶ 黃色潛水艇（橫向）",
     demo_loading: (n) => `⏳ 正在載入開源試玩卡匣「${n}」...`,
-    demo_loaded: (n) => `🎮 已載入「${n}」！彈珠台：◀＝左板・A＝右板・B＝拉彈簧（也可同步進 FM-1！）`,
+    demo_loaded: (n) => `🎮 已載入「${n}」！彈珠台：◀＝左板・A＝右板・B＝拉彈簧・SEL＝手動換台（每 500 分自動換台！）`,
     demo_fail: (m) => `❌ 載入內建試玩卡匣失敗：${m}`,
     link_issues: "GitHub 意見回饋 ↗",
     tab_pad: "遊戲按鍵",
@@ -180,7 +180,7 @@ export const WEB_I18N = {
     link_release: "⬇️ 直接下載最新 .fwsc（免登入）",
     link_mflasher: "💾 M-Flasher 救磚工具",
     link_emu: "🕹 fm1-emu 模擬器",
-    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩：Jamtendo 水果彈珠台（原創 MPL-2.0）＆ <a href='https://github.com/arhneu/gruniozerca' target='_blank' rel='noopener'>Gruniożerca</a>（Public Domain / Music: Ozzed CC BY-SA 3.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>"
+    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩：Jamtendo 水果彈珠台 v2 ＆ 黃色潛水艇（皆為本專案原創 6502 開源卡匣 · MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>"
   },
 
   en: {
@@ -213,11 +213,11 @@ export const WEB_I18N = {
     btn_resume: "▶ Resume",
     btn_reset: "↺ Reset",
     btn_touch_pad: "Pad",
-    demo_strip_lbl: "Play free open-source carts right now (Mobile & PC):",
-    demo_pinball_btn: "▶ Fruit Pinball (Original)",
-    demo_grunio_btn: "▶ Grunio Guinea Pig",
+    demo_strip_lbl: "Play free original open-source carts right now (Mobile & PC):",
+    demo_pinball_btn: "▶ Fruit Pinball v2 (3 Tables)",
+    demo_sub_btn: "▶ Yellow Submarine",
     demo_loading: (n) => `⏳ Loading open-source demo “${n}”...`,
-    demo_loaded: (n) => `🎮 Loaded “${n}”! Pinball: LEFT=Left Flipper · A=Right Flipper · B=Plunger!`,
+    demo_loaded: (n) => `🎮 Loaded “${n}”! Pinball: LEFT=Left Flipper · A=Right Flipper · B=Plunger · SEL=Next Table!`,
     demo_fail: (m) => `❌ Failed to load demo cart: ${m}`,
     link_issues: "GitHub Feedback ↗",
     tab_pad: "Gamepad Keys",
@@ -361,7 +361,7 @@ export const WEB_I18N = {
     link_release: "⬇️ Direct Download .fwsc (No Login)",
     link_mflasher: "💾 M-Flasher Rescue Tool",
     link_emu: "🕹 fm1-emu Simulator",
-    footer_credit: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a> (Apache-2.0) · Independent open-source community project, not affiliated with any console manufacturer."
+    footer_credit: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a> (Apache-2.0) · Built-in demos: Jamtendo Fruit Pinball v2 &amp; Yellow Submarine (original 6502 homebrew · MPL-2.0) · <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub Feedback</a>"
   },
 
   ja: {
@@ -394,11 +394,11 @@ export const WEB_I18N = {
     btn_resume: "▶ 再開",
     btn_reset: "↺ リセット",
     btn_touch_pad: "パッド",
-    demo_strip_lbl: "すぐ遊べるオープンソース試遊カセット（スマホ・PC対応）：",
-    demo_pinball_btn: "▶ フルーツピンボール",
-    demo_grunio_btn: "▶ モルモット Grunio",
+    demo_strip_lbl: "すぐ遊べるオリジナル試遊カセット（スマホ滑らせ操作・PC対応）：",
+    demo_pinball_btn: "▶ フルーツピンボール v2",
+    demo_sub_btn: "▶ 黄色い潜水艦（横スク）",
     demo_loading: (n) => `⏳ 試遊カセット「${n}」を読込中...`,
-    demo_loaded: (n) => `🎮 「${n}」を起動！◀＝左フリッパー・A＝右フリッパー・B＝発射！`,
+    demo_loaded: (n) => `🎮 「${n}」を起動！◀＝左フリッパー・A＝右フリッパー・B＝発射・SEL＝台チェンジ！`,
     demo_fail: (m) => `❌ 試遊カセットの読込に失敗：${m}`,
     link_issues: "GitHub フィードバック ↗",
     tab_pad: "ゲーム操作キー",
@@ -542,6 +542,6 @@ export const WEB_I18N = {
     link_release: "⬇️ 最新 .fwsc を直接ダウンロード（ログイン不要）",
     link_mflasher: "💾 M-Flasher レスキューツール",
     link_emu: "🕹 fm1-emu エミュレータ",
-    footer_credit: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）を使用 · 独立したオープンソース作品であり、各ゲーム機メーカーとは無関係です。"
+    footer_credit: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）· 同梱試遊：Jamtendo フルーツピンボール v2 ＆ 黄色い潜水艦（オリジナル 6502 開源カセット・MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub フィードバック</a>"
   }
 };

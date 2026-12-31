@@ -285,7 +285,7 @@ body {
 }
 
 @media (max-width: 860px) {
-  .grid-main { grid-template-columns: 1fr; }
+  .grid-main { grid-template-columns: minmax(0, 1fr); }
 }
 
 .col-stack {
@@ -300,6 +300,7 @@ body {
   border: 2.5px solid var(--ink);
   border-radius: 22px;
   padding: 16px;
+  min-width: 0;
   box-shadow: 0 3px 0 rgba(23, 24, 26, 0.85);
   display: flex;
   flex-direction: column;
@@ -547,10 +548,17 @@ body {
 }
 
 .tpad-dpad {
+  position: relative;
   display: grid;
-  grid-template-columns: repeat(3, 40px);
-  grid-template-rows: repeat(3, 40px);
+  grid-template-columns: repeat(3, 42px);
+  grid-template-rows: repeat(3, 42px);
   gap: 3px;
+  padding: 5px;
+  border-radius: 50%;
+  background: rgba(23, 24, 26, 0.08);
+  border: 2px solid rgba(23, 24, 26, 0.2);
+  touch-action: none;
+  cursor: pointer;
 }
 .tpad-dir {
   border: 2px solid var(--ink);
@@ -559,21 +567,47 @@ body {
   color: var(--sand);
   font-size: 0.9rem;
   font-weight: 900;
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 0 var(--ink);
-  touch-action: none;
+  pointer-events: none;
+  transition: background 0.06s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
-.tpad-dir.pressed, .tpad-dir:active {
-  background: var(--cactus);
+.tpad-dir.pressed {
+  background: var(--honey);
+  color: var(--ink);
   transform: translateY(1.5px);
-  box-shadow: none;
+  box-shadow: 0 0 10px rgba(241, 184, 77, 0.95);
 }
 .td-up    { grid-column: 2; grid-row: 1; }
 .td-left  { grid-column: 1; grid-row: 2; }
-.tpad-center { grid-column: 2; grid-row: 2; background: #2b2f36; border-radius: 8px; border: 2px solid var(--ink); }
+.tpad-center {
+  grid-column: 2;
+  grid-row: 2;
+  background: #2b2f36;
+  border-radius: 8px;
+  border: 2px solid var(--ink);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+.tpad-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(251, 250, 242, 0.35);
+  border: 1.5px solid rgba(251, 250, 242, 0.7);
+  transition: transform 0.05s ease, background 0.08s ease;
+  pointer-events: none;
+}
+.tpad-dpad.is-sliding .tpad-thumb {
+  background: var(--honey);
+  border-color: var(--ink);
+  box-shadow: 0 0 8px rgba(241, 184, 77, 0.9);
+}
 .td-right { grid-column: 3; grid-row: 2; }
 .td-down  { grid-column: 2; grid-row: 3; }
 
@@ -595,13 +629,14 @@ body {
   cursor: pointer;
   box-shadow: 0 2px 0 var(--ink);
   touch-action: none;
+  transition: background 0.06s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .tpad-start { background: var(--honey); }
 .tpad-sys.pressed, .tpad-sys:active {
   background: var(--cactus);
   color: var(--sand);
   transform: translateY(1.5px);
-  box-shadow: none;
+  box-shadow: 0 0 10px rgba(71, 146, 99, 0.85);
 }
 
 .tpad-ab {
@@ -622,19 +657,29 @@ body {
   cursor: pointer;
   box-shadow: 0 3px 0 var(--ink);
   touch-action: none;
+  transition: background 0.06s ease, transform 0.06s ease, box-shadow 0.06s ease;
 }
 .tpad-a { transform: translateY(-8px); }
 .tpad-round.pressed, .tpad-round:active {
-  background: var(--cactus);
+  background: var(--honey);
+  color: var(--ink);
   transform: translateY(1.5px);
-  box-shadow: none;
+  box-shadow: 0 0 12px rgba(241, 184, 77, 0.95);
 }
 .tpad-a.pressed, .tpad-a:active { transform: translateY(-6px); }
 
-@media (max-width: 440px) {
-  .touch-pad { padding: 10px; gap: 6px; }
-  .tpad-dpad { grid-template-columns: repeat(3, 36px); grid-template-rows: repeat(3, 36px); }
-  .tpad-round { width: 46px; height: 46px; }
+@media (max-width: 480px) {
+  .world-inner { padding: 10px 8px 18px; }
+  .console-card { padding: 10px; min-width: 0; max-width: 100%; }
+  .bezel { padding: 8px; min-width: 0; max-width: 100%; }
+  .bezel-top { gap: 6px; }
+  .bezel-title { font-size: 0.72rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .touch-pad { padding: 8px 7px; gap: 4px; max-width: 100%; overflow: hidden; }
+  .tpad-dpad { grid-template-columns: repeat(3, 33px); grid-template-rows: repeat(3, 33px); gap: 2px; padding: 4px; }
+  .tpad-sys { padding: 5px 8px; font-size: 0.64rem; }
+  .tpad-ab { gap: 6px; }
+  .tpad-round { width: 42px; height: 42px; font-size: 0.88rem; }
+  .piano-card { padding: 8px; min-width: 0; max-width: 100%; }
 }
 
 /* Interactive 27-Key Piano & JAM Guide */

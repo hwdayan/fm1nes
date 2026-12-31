@@ -184,31 +184,11 @@ const SPR_PINEAPPLE = [
   "....kkkkkkkkkk...."
 ];
 
-export function initOceanStage({ stageEl, bgCanvas, bannerCanvas, coinsEl, clockEl, themeButtons }) {
-  // 1. Synced Ocean / Warm Sand theme switcher (persisted across index.html & manual.html)
-  let curTheme = "ocean";
-  try {
-    const saved = localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === "sand" || saved === "ocean") curTheme = saved;
-  } catch (_) {}
-
-  function applyBgTheme(mode) {
-    curTheme = mode === "sand" ? "sand" : "ocean";
-    if (stageEl) stageEl.classList.toggle("bg-sand", curTheme === "sand");
-    if (themeButtons && themeButtons.length) {
-      themeButtons.forEach((btn) => {
-        btn.classList.toggle("active", btn.dataset.bg === curTheme);
-      });
-    }
-    try { localStorage.setItem(THEME_STORAGE_KEY, curTheme); } catch (_) {}
-  }
-
-  if (themeButtons && themeButtons.length) {
-    themeButtons.forEach((btn) => {
-      btn.addEventListener("click", () => applyBgTheme(btn.dataset.bg));
-    });
-  }
-  applyBgTheme(curTheme);
+export function initOceanStage({ stageEl, bgCanvas, bannerCanvas, coinsEl, clockEl }) {
+  // 1. Locked to Vintage Ocean Blue editorial theme
+  const curTheme = "ocean";
+  if (stageEl) stageEl.classList.remove("bg-sand");
+  function applyBgTheme() {}
 
   // 2. Full-Page Faint Ambient Bubbles & Vertical Botanical Kelp (aspect-matched crisp square pixels!)
   const bgCtx = bgCanvas ? bgCanvas.getContext("2d") : null;
