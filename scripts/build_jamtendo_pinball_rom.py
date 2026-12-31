@@ -1857,20 +1857,20 @@ def build_prg_rom():
     a.emit("BCS", "rel", "chk_flippers")
     a.emit("JMP", "abs", "bmp_loop")
 
-    # ==================== EXACT SWEPT DUAL FLIPPERS (28px CENTER DRAIN GAP!) ====================
+    # ==================== EXACT SWEPT DUAL FLIPPERS (14px CENTER DRAIN GAP!) ====================
     a.label("chk_flippers")
-    # ---- LEFT FLIPPER: X in [56..94] (leaves crisp 28px center drain gap 94..122!) ----
+    # ---- LEFT FLIPPER: X in [56..101] (leaves balanced 14px center drain gap 101..115!) ----
     a.emit("LDA", "zp", ZP_BX_HI)
     a.emit("CMP", "imm", 56)
     a.emit("BCC", "rel", "lf_skip_tramp")
-    a.emit("CMP", "imm", 95)
+    a.emit("CMP", "imm", 102)
     a.emit("BCC", "rel", "lf_in_x")
     a.label("lf_skip_tramp")
     a.emit("JMP", "abs", "chk_rflip")
 
     a.label("lf_in_x")
 
-    # dx = BX - 56 (0..38), slope_dy = dx >> 2 (0..9)
+    # dx = BX - 56 (0..45), slope_dy = dx >> 2 (0..11)
     a.emit("SEC"); a.emit("SBC", "imm", 56)
     a.emit("STA", "zp", ZP_TMP0)  # dx
     a.emit("LSR"); a.emit("LSR")
@@ -1936,10 +1936,10 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x98); a.emit("STA", "zp", ZP_VX_LO)
     a.emit("JMP", "abs", "chk_drain")
 
-    # ---- RIGHT FLIPPER: X in [122..160] ----
+    # ---- RIGHT FLIPPER: X in [115..160] ----
     a.label("chk_rflip")
     a.emit("LDA", "zp", ZP_BX_HI)
-    a.emit("CMP", "imm", 122)
+    a.emit("CMP", "imm", 115)
     a.emit("BCC", "rel", "chk_drain_tramp")
     a.emit("CMP", "imm", 161)
     a.emit("BCS", "rel", "chk_drain_tramp")
@@ -2083,7 +2083,7 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x00); a.emit("STA", "abs", 0x0202)  # SP Pal 0
     a.emit("SEC"); a.emit("LDA", "zp", ZP_BX_HI); a.emit("SBC", "imm", 4); a.emit("STA", "abs", 0x0203)
 
-    # Sprites 1..5: Left Flipper (5 plump overlapping joints from X=56..84 -> wider 28px center hole!)
+    # Sprites 1..6: Left Flipper (6 tight joints from X=56..91 -> balanced 14px center drain hole!)
     a.emit("LDX", "imm", 0)
     a.emit("LDY", "imm", 4)
     a.label("lf_spr")
@@ -2099,10 +2099,10 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", 0x0202)  # SP Pal 1
     a.emit("LDA", "abx", "lflip_x"); a.emit("STA", "aby", 0x0203)
     a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY")
-    a.emit("INX"); a.emit("CPX", "imm", 5)
+    a.emit("INX"); a.emit("CPX", "imm", 6)
     a.emit("BNE", "rel", "lf_spr")
 
-    # Sprites 6..10: Right Flipper (5 joints from X=152..124!)
+    # Sprites 7..12: Right Flipper (6 tight joints from X=152..117!)
     a.emit("LDX", "imm", 0)
     a.label("rf_spr")
     a.emit("LDA", "zp", ZP_R_UP)
@@ -2117,7 +2117,7 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", 0x0202)
     a.emit("LDA", "abx", "rflip_x"); a.emit("STA", "aby", 0x0203)
     a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY")
-    a.emit("INX"); a.emit("CPX", "imm", 5)
+    a.emit("INX"); a.emit("CPX", "imm", 6)
     a.emit("BNE", "rel", "rf_spr")
 
     # Sprite 13: Plunger Cap inside launch lane (moves down as you pull!)
@@ -2393,15 +2393,15 @@ def build_prg_rom():
     a.emit("RTS")
 
     # ==================== READ-ONLY DATA TABLES ====================
-    # Flipper sprite joint positions (5 smooth joints per flipper -> crisp 28px center drain hole!)
+    # Flipper sprite joint positions (6 tight joints per flipper -> balanced 14px center drain hole!)
     a.label("lflip_x")
-    a.bytes([56, 63, 70, 77, 84])
+    a.bytes([56, 63, 70, 77, 84, 91])
     a.label("rflip_x")
-    a.bytes([152, 145, 138, 131, 124])
+    a.bytes([152, 145, 138, 131, 124, 117])
     a.label("lflip_y_dn")
-    a.bytes([192, 194, 196, 198, 200])
+    a.bytes([192, 194, 196, 198, 200, 202])
     a.label("lflip_y_up")
-    a.bytes([192, 190, 188, 186, 184])
+    a.bytes([192, 190, 188, 186, 184, 182])
 
     # Bumper collision & squishy-pitch tables (3 stages x 6 entries = 18 bytes each)
     flat_bmps = [b for stg in STAGE_BUMPERS for b in stg]
