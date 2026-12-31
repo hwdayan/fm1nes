@@ -16,7 +16,7 @@ import {
 } from "./cartpack.js?v=30";
 import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=40";
+import { WEB_I18N } from "./i18n.js?v=42";
 import { FM1Showcase3D } from "./showcase3d.js?v=30";
 import { initOceanStage } from "./ocean_stage.js?v=30";
 
@@ -86,7 +86,7 @@ function applyLang(lang) {
   if (showcase) showcase.setLang(lang);
 
   if (!state.hasCustomSyncMsg) setSyncMsg(T("sync_msg_default"));
-  if (!state.hasCustomFwMsg) setFwMsg(T("fw_msg_legal"));
+  if (!state.hasCustomFwMsg) setFwMsg("");
 
   renderCartList();
   updateDeviceUi();
@@ -291,7 +291,7 @@ function setFwMsg(msg, kind = "", isCustom = false) {
   state.hasCustomFwMsg = isCustom;
   const el = $("fwMsg");
   el.textContent = msg;
-  el.className = "dock-msg" + (kind ? ` msg-${kind}` : "");
+  el.className = "dock-msg" + (kind ? ` msg-${kind}` : "") + (msg ? "" : " hidden");
 }
 
 function renderCartList() {

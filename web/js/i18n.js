@@ -181,7 +181,8 @@ export const WEB_I18N = {
     link_release: "⬇️ 直接下載最新 .fwsc（免登入）",
     link_mflasher: "💾 M-Flasher 救磚工具",
     link_emu: "🕹 fm1-emu 模擬器",
-    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩：Jamtendo 水果彈珠台 v2 ＆ 黃色潛水艇（皆為本專案原創 6502 開源卡匣 · MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>"
+    footer_credit: "基於 <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（MPL-2.0）與 <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）開發 · 內建試玩：Jamtendo 水果彈珠台 ＆ 黃色潛水艇（皆為本專案原創 6502 開源卡匣 · MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub 意見回饋</a>",
+    footer_disclaimer: "免責聲明：本網站僅傳送你自行選取的檔案，不含任何商業遊戲或原廠檔。"
   },
 
   en: {
@@ -363,7 +364,8 @@ export const WEB_I18N = {
     link_release: "⬇️ Direct Download .fwsc (No Login)",
     link_mflasher: "💾 M-Flasher Rescue Tool",
     link_emu: "🕹 fm1-emu Simulator",
-    footer_credit: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a> (Apache-2.0) · Built-in demos: Jamtendo Fruit Pinball v2 &amp; Yellow Submarine (original 6502 homebrew · MPL-2.0) · <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub Feedback</a>"
+    footer_credit: "Built on <a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a> (Hügelton Instruments · MPL-2.0) · 8-bit core powered by <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a> (Apache-2.0) · Built-in demos: Jamtendo Fruit Pinball &amp; Yellow Submarine (original 6502 homebrew · MPL-2.0) · <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub Feedback</a>",
+    footer_disclaimer: "Disclaimer: This site only transfers files you select and hosts no commercial ROMs or vendor firmware files."
   },
 
   ja: {
@@ -545,6 +547,7 @@ export const WEB_I18N = {
     link_release: "⬇️ 最新 .fwsc を直接ダウンロード（ログイン不要）",
     link_mflasher: "💾 M-Flasher レスキューツール",
     link_emu: "🕹 fm1-emu エミュレータ",
-    footer_credit: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）· 同梱試遊：Jamtendo フルーツピンボール v2 ＆ 黄色い潜水艦（オリジナル 6502 開源カセット・MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub フィードバック</a>"
+    footer_credit: "<a href='https://github.com/hugelton/felucca-bsp' target='_blank' rel='noopener'><strong>felucca-bsp</strong></a>（Hügelton Instruments・MPL-2.0）ベースで開発 · 8-Bit コアは <a href='https://github.com/PeakRacing/nes' target='_blank' rel='noopener'>PeakRacing/nes</a>（Apache-2.0）· 同梱試遊：Jamtendo フルーツピンボール ＆ 黄色い潜水艦（オリジナル 6502 開源カセット・MPL-2.0）· <a href='https://github.com/hwdayan/jamtendo/issues' target='_blank' rel='noopener'>GitHub フィードバック</a>",
+    footer_disclaimer: "免責事項：本サイトはお手元のファイルのみ転送し、商用ゲームや純正ファイルは一切含みません。"
   }
 };

@@ -1233,6 +1233,14 @@ body {
   text-underline-offset: 2px;
 }
 
+.site-disclaimer {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(251, 250, 242, 0.28);
+  font-size: 0.72rem;
+  opacity: 0.92;
+}
+
 /* ============================================================================
  * EDITORIAL TERRACOTTA BRICK & CACTUS-GREEN STAGE FLOOR FOOTER
  * ============================================================================ */
