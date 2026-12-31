@@ -16,7 +16,7 @@ import {
 } from "./cartpack.js?v=30";
 import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=33";
+import { WEB_I18N } from "./i18n.js?v=35";
 import { FM1Showcase3D } from "./showcase3d.js?v=30";
 import { initOceanStage } from "./ocean_stage.js?v=30";
 
