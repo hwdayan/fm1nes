@@ -16,7 +16,7 @@ import {
 } from "./cartpack.js?v=30";
 import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=42";
+import { WEB_I18N } from "./i18n.js?v=43";
 import { FM1Showcase3D } from "./showcase3d.js?v=30";
 import { initOceanStage } from "./ocean_stage.js?v=30";
 
@@ -1105,7 +1105,7 @@ function setStageMode(mode) {
     overlay.classList.add("hidden");
     $("screenModeLabel").textContent = T("screen_3d");
     $("btnStageToggle").textContent = T("btn_to_emu");
-    $("emuFpsLabel").textContent = "3D LIVE";
+    $("emuFpsLabel").classList.add("hidden");
     if (showcase) {
       showcase.resize();
       showcase.start();
@@ -1129,6 +1129,7 @@ function setStageMode(mode) {
     $("screenModeLabel").textContent = state.playingId
       ? T("screen_playing", (state.games.find((x) => x.id === state.playingId) || {}).title || "")
       : T("screen_preview");
+    $("emuFpsLabel").classList.remove("hidden");
     $("emuFpsLabel").textContent = state.playingId ? "60 FPS" : "READY";
   }
 }
