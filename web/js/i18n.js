@@ -36,7 +36,7 @@ export const WEB_I18N = {
     demo_pinball_btn: "▶ 水果彈珠台 v2（3 台）",
     demo_sub_btn: "▶ 黃色潛水艇（橫向）",
     demo_loading: (n) => `⏳ 正在載入開源試玩卡匣「${n}」...`,
-    demo_loaded: (n) => `🎮 已載入「${n}」！彈珠台：◀＝左板・A＝右板・B＝拉彈簧・SEL＝手動換台（每 500 分自動換台！）`,
+    demo_loaded: (n) => `🎮 已載入「${n}」！彈珠台：◀＝左板・A＝右板・B＝拉彈簧・SEL＝手動換台（每 2000 分自動換台！）`,
     demo_fail: (m) => `❌ 載入內建試玩卡匣失敗：${m}`,
     link_issues: "GitHub 意見回饋 ↗",
     tab_pad: "遊戲按鍵",

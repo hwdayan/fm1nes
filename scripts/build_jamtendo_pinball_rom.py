@@ -1327,7 +1327,7 @@ def build_prg_rom():
     a.emit("STA", "zp", ZP_POP_TIMER)
     a.emit("LDA", "imm", 1)
     a.emit("STA", "zp", ZP_STAGE_NUM)
-    a.emit("LDA", "imm", 5)  # Switch stage every 500 pts!
+    a.emit("LDA", "imm", 20)  # Switch stage every 2000 pts!
     a.emit("STA", "zp", ZP_NEXT_STG)
     a.emit("LDA", "imm", 3)
     a.emit("STA", "zp", ZP_BALLS)
@@ -1381,14 +1381,14 @@ def build_prg_rom():
     a.emit("LDA", "imm", 9)
     a.emit("STA", "zp", ZP_SC0)
 
-    # Check if we crossed next 500-point stage threshold -> advance stage A -> C -> D -> loop!
+    # Check if we earned 2000 pts since last stage switch -> advance stage A -> C -> D -> loop!
     a.label("as_chk_stg")
     a.emit("LDA", "zp", ZP_SCORE_HUND_TOTAL)
-    a.emit("CMP", "zp", ZP_NEXT_STG)
+    a.emit("CMP", "imm", 20)
     a.emit("BCC", "rel", "as_done")
-    a.emit("CLC")
-    a.emit("ADC", "imm", 5)  # Next switch in another 500 pts!
-    a.emit("STA", "zp", ZP_NEXT_STG)
+    a.emit("SEC")
+    a.emit("SBC", "imm", 20)
+    a.emit("STA", "zp", ZP_SCORE_HUND_TOTAL)
     a.emit("JSR", "abs", "advance_stage")
     a.label("as_done")
     a.emit("RTS")
@@ -1857,21 +1857,21 @@ def build_prg_rom():
     a.emit("BCS", "rel", "chk_flippers")
     a.emit("JMP", "abs", "bmp_loop")
 
-    # ==================== EXACT SWEPT DUAL FLIPPERS (ZERO TUNNELING!) ====================
+    # ==================== EXACT SWEPT DUAL FLIPPERS (28px CENTER DRAIN GAP!) ====================
     a.label("chk_flippers")
-    # ---- LEFT FLIPPER: X in [58..106] ----
+    # ---- LEFT FLIPPER: X in [56..94] (leaves crisp 28px center drain gap 94..122!) ----
     a.emit("LDA", "zp", ZP_BX_HI)
-    a.emit("CMP", "imm", 58)
+    a.emit("CMP", "imm", 56)
     a.emit("BCC", "rel", "lf_skip_tramp")
-    a.emit("CMP", "imm", 107)
+    a.emit("CMP", "imm", 95)
     a.emit("BCC", "rel", "lf_in_x")
     a.label("lf_skip_tramp")
     a.emit("JMP", "abs", "chk_rflip")
 
     a.label("lf_in_x")
 
-    # dx = BX - 58 (0..48), slope_dy = dx >> 2 (0..12)
-    a.emit("SEC"); a.emit("SBC", "imm", 58)
+    # dx = BX - 56 (0..38), slope_dy = dx >> 2 (0..9)
+    a.emit("SEC"); a.emit("SBC", "imm", 56)
     a.emit("STA", "zp", ZP_TMP0)  # dx
     a.emit("LSR"); a.emit("LSR")
     a.emit("STA", "zp", ZP_TMP1)  # slope_dy
@@ -1900,15 +1900,15 @@ def build_prg_rom():
     a.emit("STA", "zp", ZP_BY_HI)
     a.emit("LDA", "imm", 0xFD); a.emit("STA", "zp", ZP_VY_HI)  # -2.55 px/substep!
     a.emit("LDA", "imm", 0x70); a.emit("STA", "zp", ZP_VY_LO)
-    # Aim VX by hit position along flipper (dx: 0..48 -> -1.2 .. +1.4)
+    # Aim VX by hit position along flipper (dx: 0..38 -> left / mid / right)
     a.emit("LDA", "zp", ZP_TMP0)
-    a.emit("CMP", "imm", 20)
+    a.emit("CMP", "imm", 14)
     a.emit("BCS", "rel", "lf_aim_r")
     a.emit("LDA", "imm", 0xFF); a.emit("STA", "zp", ZP_VX_HI)  # aim left
     a.emit("LDA", "imm", 0x30); a.emit("STA", "zp", ZP_VX_LO)
     a.emit("JMP", "abs", "chk_drain")
     a.label("lf_aim_r")
-    a.emit("CMP", "imm", 34)
+    a.emit("CMP", "imm", 26)
     a.emit("BCS", "rel", "lf_aim_far")
     a.emit("LDA", "imm", 0x00); a.emit("STA", "zp", ZP_VX_HI)  # straight-right
     a.emit("LDA", "imm", 0x60); a.emit("STA", "zp", ZP_VX_LO)
@@ -1918,7 +1918,7 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x40); a.emit("STA", "zp", ZP_VX_LO)
     a.emit("JMP", "abs", "chk_drain")
 
-    # Passive flipper rest/roll (ball falling onto stationary flipper [y_surf-4 .. y_surf+7])
+    # Passive flipper roll toward center drain if player doesn't flip!
     a.label("lf_passive")
     a.emit("LDA", "zp", ZP_VY_HI)
     a.emit("BMI", "rel", "chk_rflip")
@@ -1931,25 +1931,25 @@ def build_prg_rom():
     a.emit("SEC"); a.emit("LDA", "zp", ZP_TMP2); a.emit("SBC", "imm", 4)
     a.emit("STA", "zp", ZP_BY_HI)
     a.emit("LDA", "imm", 0xFF); a.emit("STA", "zp", ZP_VY_HI)
-    a.emit("LDA", "imm", 0xA0); a.emit("STA", "zp", ZP_VY_LO)
+    a.emit("LDA", "imm", 0xD8); a.emit("STA", "zp", ZP_VY_LO)
     a.emit("LDA", "imm", 0x00); a.emit("STA", "zp", ZP_VX_HI)
-    a.emit("LDA", "imm", 0x70); a.emit("STA", "zp", ZP_VX_LO)
+    a.emit("LDA", "imm", 0x98); a.emit("STA", "zp", ZP_VX_LO)
     a.emit("JMP", "abs", "chk_drain")
 
-    # ---- RIGHT FLIPPER: X in [110..158] ----
+    # ---- RIGHT FLIPPER: X in [122..160] ----
     a.label("chk_rflip")
     a.emit("LDA", "zp", ZP_BX_HI)
-    a.emit("CMP", "imm", 110)
+    a.emit("CMP", "imm", 122)
     a.emit("BCC", "rel", "chk_drain_tramp")
-    a.emit("CMP", "imm", 159)
+    a.emit("CMP", "imm", 161)
     a.emit("BCS", "rel", "chk_drain_tramp")
     a.emit("JMP", "abs", "rf_in_x")
     a.label("chk_drain_tramp")
     a.emit("JMP", "abs", "chk_drain")
 
     a.label("rf_in_x")
-    # dx = 158 - BX (0..48), slope_dy = dx >> 2
-    a.emit("SEC"); a.emit("LDA", "imm", 158); a.emit("SBC", "zp", ZP_BX_HI)
+    # dx = 160 - BX (0..38), slope_dy = dx >> 2
+    a.emit("SEC"); a.emit("LDA", "imm", 160); a.emit("SBC", "zp", ZP_BX_HI)
     a.emit("STA", "zp", ZP_TMP0)
     a.emit("LSR"); a.emit("LSR")
     a.emit("STA", "zp", ZP_TMP1)
@@ -1977,13 +1977,13 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0xFD); a.emit("STA", "zp", ZP_VY_HI)
     a.emit("LDA", "imm", 0x70); a.emit("STA", "zp", ZP_VY_LO)
     a.emit("LDA", "zp", ZP_TMP0)
-    a.emit("CMP", "imm", 20)
+    a.emit("CMP", "imm", 14)
     a.emit("BCS", "rel", "rf_aim_l")
     a.emit("LDA", "imm", 0x00); a.emit("STA", "zp", ZP_VX_HI)  # aim right
     a.emit("LDA", "imm", 0xD0); a.emit("STA", "zp", ZP_VX_LO)
     a.emit("JMP", "abs", "chk_drain")
     a.label("rf_aim_l")
-    a.emit("CMP", "imm", 34)
+    a.emit("CMP", "imm", 26)
     a.emit("BCS", "rel", "rf_aim_far")
     a.emit("LDA", "imm", 0xFF); a.emit("STA", "zp", ZP_VX_HI)  # straight-left
     a.emit("LDA", "imm", 0xA0); a.emit("STA", "zp", ZP_VX_LO)
@@ -2005,9 +2005,9 @@ def build_prg_rom():
     a.emit("SEC"); a.emit("LDA", "zp", ZP_TMP2); a.emit("SBC", "imm", 4)
     a.emit("STA", "zp", ZP_BY_HI)
     a.emit("LDA", "imm", 0xFF); a.emit("STA", "zp", ZP_VY_HI)
-    a.emit("LDA", "imm", 0xA0); a.emit("STA", "zp", ZP_VY_LO)
+    a.emit("LDA", "imm", 0xD8); a.emit("STA", "zp", ZP_VY_LO)
     a.emit("LDA", "imm", 0xFF); a.emit("STA", "zp", ZP_VX_HI)
-    a.emit("LDA", "imm", 0x90); a.emit("STA", "zp", ZP_VX_LO)
+    a.emit("LDA", "imm", 0x68); a.emit("STA", "zp", ZP_VX_LO)
 
     # ---- DRAIN CHECK (BY >= 224) ----
     a.label("chk_drain")
@@ -2083,7 +2083,7 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x00); a.emit("STA", "abs", 0x0202)  # SP Pal 0
     a.emit("SEC"); a.emit("LDA", "zp", ZP_BX_HI); a.emit("SBC", "imm", 4); a.emit("STA", "abs", 0x0203)
 
-    # Sprites 1..6: Left Flipper (6 plump overlapping joints from X=60..100!)
+    # Sprites 1..5: Left Flipper (5 plump overlapping joints from X=56..84 -> wider 28px center hole!)
     a.emit("LDX", "imm", 0)
     a.emit("LDY", "imm", 4)
     a.label("lf_spr")
@@ -2099,10 +2099,10 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", 0x0202)  # SP Pal 1
     a.emit("LDA", "abx", "lflip_x"); a.emit("STA", "aby", 0x0203)
     a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY")
-    a.emit("INX"); a.emit("CPX", "imm", 6)
+    a.emit("INX"); a.emit("CPX", "imm", 5)
     a.emit("BNE", "rel", "lf_spr")
 
-    # Sprites 7..12: Right Flipper (6 joints from X=152..112!)
+    # Sprites 6..10: Right Flipper (5 joints from X=152..124!)
     a.emit("LDX", "imm", 0)
     a.label("rf_spr")
     a.emit("LDA", "zp", ZP_R_UP)
@@ -2117,7 +2117,7 @@ def build_prg_rom():
     a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", 0x0202)
     a.emit("LDA", "abx", "rflip_x"); a.emit("STA", "aby", 0x0203)
     a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY")
-    a.emit("INX"); a.emit("CPX", "imm", 6)
+    a.emit("INX"); a.emit("CPX", "imm", 5)
     a.emit("BNE", "rel", "rf_spr")
 
     # Sprite 13: Plunger Cap inside launch lane (moves down as you pull!)
@@ -2393,15 +2393,15 @@ def build_prg_rom():
     a.emit("RTS")
 
     # ==================== READ-ONLY DATA TABLES ====================
-    # Flipper sprite joint positions (6 smooth joints per flipper!)
+    # Flipper sprite joint positions (5 smooth joints per flipper -> crisp 28px center drain hole!)
     a.label("lflip_x")
-    a.bytes([56, 64, 72, 80, 88, 96])
+    a.bytes([56, 63, 70, 77, 84])
     a.label("rflip_x")
-    a.bytes([152, 144, 136, 128, 120, 112])
+    a.bytes([152, 145, 138, 131, 124])
     a.label("lflip_y_dn")
-    a.bytes([192, 194, 196, 198, 200, 202])
+    a.bytes([192, 194, 196, 198, 200])
     a.label("lflip_y_up")
-    a.bytes([192, 190, 188, 186, 184, 182])
+    a.bytes([192, 190, 188, 186, 184])
 
     # Bumper collision & squishy-pitch tables (3 stages x 6 entries = 18 bytes each)
     flat_bmps = [b for stg in STAGE_BUMPERS for b in stg]
