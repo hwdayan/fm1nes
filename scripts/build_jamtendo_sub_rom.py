@@ -754,9 +754,39 @@ def build_chr_rom():
 
     # Pack Monumental 1/3~1/2-Screen Half-Buried Airplane Wreck (12x11) & Shipwreck (13x12) with auto-dedup!
     next_bg = 0x1B
-    plane_map, next_bg = pack_canvas_dedup(generate_monumental_plane_canvas(), bg, next_bg, 256)
-    ship_map, next_bg = pack_canvas_dedup(generate_monumental_ship_canvas(), bg, next_bg, 256)
-    print(f"  BG CHR-ROM used: {next_bg}/256 unique tiles (Monumental Plane 96x88 + Shipwreck 104x96!)")
+    plane_map, next_bg = pack_canvas_dedup(generate_monumental_plane_canvas(), bg, next_bg, 0xEB)
+    ship_map, next_bg = pack_canvas_dedup(generate_monumental_ship_canvas(), bg, next_bg, 0xEB)
+    assert next_bg <= 0xEB, f"Wrecks overflowed 0xEB: {next_bg}"
+
+    # --- FILL REMAINING 21 SLOTS (0xEB..0xFF) -> EXACTLY 256/256 BG TILES MAXED OUT! ---
+    # 1. TOWERING SUNKEN LIGHTHOUSE (7 tiles: 0xEB..0xF1)
+    bg[0xEB] = encode_tile(["32222222","32222222","32222222","33333333","31111111","31111311","31111111","33333333"])  # Striped wall L
+    bg[0xEC] = encode_tile(["22222223","22222223","22232223","33333333","11111113","11111113","11311113","33333333"])  # Striped wall R
+    bg[0xED] = encode_tile(["32233322","32330332","32300032","33300033","31300031","31330331","31133311","33333333"])  # Cracked window
+    bg[0xEE] = encode_tile(["33333333","32.32.32","32.32.32","33333333","31111111","32222222","33333333",".3111111"])  # Balcony rail L
+    bg[0xEF] = encode_tile(["33333333","23.23.23","23.23.23","33333333","11111113","22222223","33333333","1111113."])  # Balcony rail R
+    bg[0xF0] = encode_tile(["33333333","32230032","32030032","32032032","32000032","32300332","32233222","33333333"])  # Shattered lantern
+    bg[0xF1] = encode_tile(["...33...","..3213..",".321113.","32111113","31111113","33333333","32222223","33333333"])  # Roof dome cap
+
+    # 2. TOWERING SUNKEN ATLANTIS TEMPLE (6 tiles: 0xF2..0xF7)
+    bg[0xF2] = encode_tile(["......33","....3322","..332211","33221111","32111131","31111111","33333333","32222222"])  # Pediment slope L
+    bg[0xF3] = encode_tile(["..3333..",".322223.","32133123","31322313","31322313","31133113","33333333","22222222"])  # Pediment keystone
+    bg[0xF4] = encode_tile(["33......","2233....","112233..","11112233","13111123","11111113","33333333","22222223"])  # Pediment slope R
+    bg[0xF5] = encode_tile(["32132132","32132132","32132132","32133132","32132132","32132132","32132132","32132132"])  # Thick fluted col L
+    bg[0xF6] = encode_tile(["13213213","13213213","13233213","13213213","13213213","13213213","13213213","13213213"])  # Thick fluted col R
+    bg[0xF7] = encode_tile(["..33....",".3213.33","32113321","32132132","32132132","32132132","32132132","32132132"])  # Jagged broken col
+
+    # 3. TOWERING DEEP-SEA VOLCANO & GIANT CORAL ROCK ARCH (8 tiles: 0xF8..0xFF)
+    bg[0xF8] = encode_tile(["......33",".....321","....3211","...32131","..321111",".3211311","32111111","31131111"])  # Volcano cliff L
+    bg[0xF9] = encode_tile(["33......","123.....","1123....","13123...","111123..","1131123.","11111123","11113113"])  # Volcano cliff R
+    bg[0xFA] = encode_tile(["11131111","12111131","11113111","31111121","11311111","11112131","13111111","11131121"])  # Basalt rocky fill
+    bg[0xFB] = encode_tile(["..22.22.",".322222.","32122111","31112111","31311111","31111311","31111111","31131111"])  # Magma crater L
+    bg[0xFC] = encode_tile([".22.22..",".222223.","11122123","11121113","11111313","11311113","11111113","11113113"])  # Magma crater R
+    bg[0xFD] = encode_tile(["..222...",".22122..","..12222.","...2212.","..222...",".21222..","..221...","...2...."])  # Rising steam plume
+    bg[0xFE] = encode_tile(["32111111","31111111","31111211","31113333","3113....","313.....","33......","3......."])  # Coral arch under L
+    bg[0xFF] = encode_tile(["11111123","11111113","11211113","33331113","....3113",".....313","......33",".......3"])  # Coral arch under R
+
+    print(f"  BG CHR-ROM MAXED: 256/256 unique tiles! (Wrecks={next_bg - 0x1B} + 21 Monumental Lighthouse/Temple/Volcano/Arch tiles!)")
 
     # --- SPRITE TILES ---
     sp[0x00] = encode_tile(["......33",".....311",".....313","....3313","...31111",".2311111","22311300","22311300"])
@@ -845,23 +875,32 @@ def build_biome_chunks(plane_map, ship_map):
         put(11, 8 + (cid % 3), 0x01)
 
         if cid == 0:
-            # BIOME 0: Pineapple House + Vibrant Branching Corals!
-            put(4, 20, 0x0A); put(5, 20, 0x0B)
-            put(4, 21, 0x0A); put(5, 21, 0x0B)
-            pal_rect(4, 20, 2, 2, 2)
-            put(4, 22, 0x0C); put(5, 22, 0x0D)
-            put(4, 23, 0x0C); put(5, 23, 0x0D)
-            put(4, 24, 0x0E); put(5, 24, 0x0F)
-            put(4, 25, 0x0E); put(5, 25, 0x0F)
-            pal_rect(4, 22, 2, 4, 1)
-            # Corals flanking pineapple!
-            put(1, 25, 0x16); put(2, 24, 0x13); put(3, 24, 0x14); put(2, 25, 0x17)
-            pal_rect(0, 24, 4, 2, 1)
-            put(8, 25, 0x15); put(9, 25, 0x16); put(10, 24, 0x13); put(11, 24, 0x14); put(10, 25, 0x16); put(11, 25, 0x17)
-            pal_rect(8, 24, 4, 2, 3)
-            # Kelp right
-            for s in range(5): put(14, 25 - s, 0x04)
-            pal_rect(14, 20, 2, 6, 2)
+            # BIOME 0: Giant Pineapple House + TOWERING 13-TILE-TALL CRACKED SUNKEN LIGHTHOUSE (rows 13..25)!
+            put(2, 20, 0x0A); put(3, 20, 0x0B)
+            put(2, 21, 0x0A); put(3, 21, 0x0B)
+            pal_rect(2, 20, 2, 2, 2)
+            put(2, 22, 0x0C); put(3, 22, 0x0D)
+            put(2, 23, 0x0C); put(3, 23, 0x0D)
+            put(2, 24, 0x0E); put(3, 24, 0x0F)
+            put(2, 25, 0x0E); put(3, 25, 0x0F)
+            pal_rect(2, 22, 2, 4, 1)
+            # Corals left & mid
+            put(0, 25, 0x16); put(1, 24, 0x13); put(1, 25, 0x17)
+            put(5, 25, 0x15); put(6, 24, 0x13); put(7, 24, 0x14); put(6, 25, 0x16); put(7, 25, 0x17)
+            pal_rect(4, 24, 4, 2, 3)
+            # TOWERING SUNKEN RED-WHITE STRIPED LIGHTHOUSE (cols 10..11, rows 13..25 = 104px tall!)
+            put(10, 13, 0xF1); put(11, 13, 0xF1)   # Roof dome cap
+            put(10, 14, 0xF0); put(11, 14, 0xF0)   # Shattered glass lantern room!
+            put(10, 15, 0xEE); put(11, 15, 0xEF)   # Rusted iron balcony rail
+            for ly in range(16, 26):
+                put(10, ly, 0xED if ly in (18, 22) else 0xEB)
+                put(11, ly, 0xEC)
+            pal_rect(10, 12, 2, 4, 3)              # Golden dome & lantern top
+            pal_rect(10, 16, 2, 10, 1)             # Classic red-terracotta striped lighthouse body!
+            # Corals & tall kelp clinging to lighthouse base
+            put(9, 25, 0x16); put(12, 24, 0x13); put(13, 24, 0x14); put(12, 25, 0x17)
+            for s in range(7): put(14, 25 - s, 0x04)
+            pal_rect(12, 20, 4, 6, 2)
 
         elif cid == 1:
             # BIOME 1: MONUMENTAL HALF-BURIED CRASHED AIRPLANE WRECK (12x11 = 96x88 px, rows 16..26!)
@@ -879,25 +918,33 @@ def build_biome_chunks(plane_map, ship_map):
             pal_rect(14, 20, 2, 6, 2)
 
         elif cid == 2:
-            # BIOME 2: Towering Coral Mountain Reef + Climbing Sky Vine!
-            # Layered grand coral reef mound rising 6 tiles high!
-            for y in range(21, 26):
-                for x in range(2, 7):
-                    if y == 21 and x in (2, 6): continue
-                    put(x, y, 0x10)
-            put(3, 20, 0x13); put(4, 20, 0x14); put(5, 20, 0x15)
-            put(1, 25, 0x16); put(2, 24, 0x17); put(6, 24, 0x16); put(7, 25, 0x17)
-            pal_rect(0, 20, 4, 6, 1)
-            pal_rect(4, 20, 4, 6, 3)
-            # Floating [Brick][?][Brick] + Climbing Sky Vine!
-            put(9, 16, 0x02); put(10, 16, 0x03); put(11, 16, 0x02)
-            pal_rect(8, 16, 4, 2, 3)
-            for vy in range(5, 16): put(10, vy, 0x05)
-            pal_rect(10, 4, 2, 12, 2)
-            # Lush coral ridge right
-            put(12, 24, 0x15); put(12, 25, 0x10); put(13, 23, 0x13); put(14, 23, 0x14)
-            put(13, 24, 0x10); put(14, 24, 0x10); put(13, 25, 0x16); put(14, 25, 0x17)
-            pal_rect(12, 22, 4, 4, 1)
+            # BIOME 2: TOWERING 11-TILE-TALL GIANT NATURAL CORAL ROCK ARCH + SKY VINE (rows 15..25)!
+            # Left rock pillar of giant arch
+            put(1, 18, 0xF8); put(2, 17, 0xF8); put(3, 16, 0xF8)
+            for y in range(19, 26): put(1, y, 0xFA); put(2, y, 0xFA)
+            put(3, 17, 0xFA); put(3, 18, 0xFE)
+            # Arch bridge span soaring high at rows 15..17!
+            for x in range(4, 9):
+                put(x, 15, 0x10 if (x % 2 == 0) else 0xFA)
+                put(x, 16, 0xFA)
+            put(4, 17, 0xFE); put(8, 17, 0xFF)
+            # Right rock pillar of giant arch
+            put(9, 16, 0xF9); put(10, 17, 0xF9); put(11, 18, 0xF9)
+            put(9, 17, 0xFA); put(9, 18, 0xFF)
+            for y in range(19, 26): put(10, y, 0xFA); put(11, y, 0xFA)
+            # Crown the soaring arch with blooming branching corals & anemones!
+            put(4, 14, 0x13); put(5, 14, 0x14); put(6, 14, 0x15); put(7, 14, 0x17)
+            put(4, 25, 0x16); put(5, 24, 0x13); put(6, 24, 0x14); put(7, 25, 0x1A)  # treasure under arch!
+            pal_rect(0, 14, 12, 12, 1)
+            pal_rect(4, 14, 4, 2, 3)     # Pink-gold corals crowning top of arch!
+            pal_rect(4, 24, 4, 2, 3)     # Glowing coral & chest beneath arch!
+            # Sky Vine rising from ?-block right
+            put(13, 17, 0x02); put(14, 17, 0x03); put(15, 17, 0x02)
+            pal_rect(12, 16, 4, 2, 3)
+            for vy in range(5, 17): put(14, vy, 0x05)
+            pal_rect(14, 4, 2, 12, 2)
+            put(13, 25, 0x16); put(14, 24, 0x13); put(15, 24, 0x14); put(15, 25, 0x17)
+            pal_rect(12, 24, 4, 2, 1)
 
         elif cid == 3:
             # BIOME 3: MONUMENTAL HALF-BURIED PIRATE GALLEON SHIPWRECK (13x12 = 104x96 px, rows 15..26!)
@@ -913,37 +960,57 @@ def build_biome_chunks(plane_map, ship_map):
             pal_rect(14, 24, 2, 2, 3)
 
         elif cid == 4:
-            # BIOME 4: Towering Sunken Atlantis Temple Ruins + Emerald Warp Pipe!
-            # Tall cracked marble colonnade (rising 9 tiles high!)
-            put(2, 17, 0x18)
-            for y in range(18, 26): put(2, y, 0x19)
-            put(6, 18, 0x18)
-            for y in range(19, 26): put(6, y, 0x19)
-            put(3, 17, 0x02); put(4, 17, 0x03); put(5, 17, 0x02)  # broken temple arch lintel!
-            pal_rect(2, 16, 6, 10, 0)    # Pale sunken marble ruins!
-            put(3, 25, 0x1A); put(4, 24, 0x13); put(5, 24, 0x14); put(4, 25, 0x16); put(5, 25, 0x17)
-            pal_rect(2, 24, 4, 2, 3)
-            # Emerald Warp Pipe + tall kelp
-            put(10, 21, 0x06); put(11, 21, 0x07)
-            for y in range(22, 26): put(10, y, 0x08); put(11, y, 0x09)
-            pal_rect(10, 20, 2, 6, 2)
-            put(13, 24, 0x13); put(14, 24, 0x14); put(13, 25, 0x16); put(14, 25, 0x17)
-            pal_rect(12, 24, 4, 2, 1)
+            # BIOME 4: TOWERING 12-TILE-TALL SUNKEN ATLANTIS TEMPLE FACADE (rows 14..25 = 96px tall!)
+            # Grand cracked triangular Greek pediment roof (rows 14..16)!
+            put(4, 14, 0xF2); put(5, 14, 0xF3); put(6, 14, 0xF4)
+            put(3, 15, 0xF2); put(4, 15, 0xFA); put(5, 15, 0xF3); put(6, 15, 0xFA); put(7, 15, 0xF4)
+            for x in range(2, 9): put(x, 16, 0x03 if x == 5 else 0x02)
+            # Thick 2-tile-wide fluted marble columns soaring 9 tiles high (rows 17..25)!
+            for y in range(17, 26):
+                put(2, y, 0xF5); put(3, y, 0xF6)
+                put(7, y, 0xF5); put(8, y, 0xF6)
+            # Jagged broken third column right (cols 10..11, rows 20..25)
+            put(10, 20, 0xF7); put(11, 21, 0xF7)
+            for y in range(21, 26): put(10, y, 0xF5)
+            for y in range(22, 26): put(11, y, 0xF6)
+            pal_rect(2, 14, 10, 12, 0)   # Towering weathered sunken marble temple!
+            # Glowing golden altar treasure & pink corals inside the temple!
+            put(4, 25, 0x16); put(5, 25, 0x1A); put(6, 25, 0x17); put(5, 24, 0x15)
+            pal_rect(4, 24, 4, 2, 3)
+            # Tall kelp creeping up the ruined columns
+            for s in range(8): put(1, 25 - s, 0x04)
+            for s in range(6): put(13, 25 - s, 0x04)
+            pal_rect(0, 18, 2, 8, 2)
+            pal_rect(12, 20, 4, 6, 2)
+            put(14, 24, 0x13); put(15, 24, 0x14); put(14, 25, 0x16); put(15, 25, 0x17)
+            pal_rect(14, 24, 2, 2, 1)
 
         else:
-            # BIOME 5: Deep Kelp Canyon & Twin Warp Pipes + Fan Corals!
-            for s in range(6): put(1, 25 - s, 0x04)
-            for s in range(4): put(3, 25 - s, 0x04)
-            pal_rect(0, 20, 4, 6, 2)
-            # Tall Pipe + Short Pipe
-            put(5, 20, 0x06); put(6, 20, 0x07)
-            for y in range(21, 26): put(5, y, 0x08); put(6, y, 0x09)
-            pal_rect(4, 20, 4, 6, 2)
-            put(9, 25, 0x15); put(10, 24, 0x13); put(11, 24, 0x14); put(10, 25, 0x16); put(11, 25, 0x17)
-            pal_rect(8, 24, 4, 2, 1)
-            put(13, 23, 0x06); put(14, 23, 0x07)
-            for y in range(24, 26): put(13, y, 0x08); put(14, y, 0x09)
-            pal_rect(12, 22, 4, 4, 2)
+            # BIOME 5: TOWERING 13-TILE-TALL SMOKING DEEP-SEA VOLCANO + EMERALD WARP PIPE!
+            # Billowing underwater steam plumes rising all the way up to row 9!!
+            put(4, 9, 0xFD); put(5, 10, 0xFD); put(6, 11, 0xFD)
+            put(4, 12, 0xFD); put(5, 13, 0xFD); put(4, 14, 0xFD); put(5, 14, 0xFD)
+            pal_rect(4, 8, 4, 8, 0)      # Pale ghostly steam clouds rising!
+            # Steep craggy volcanic cone (rows 15..25 = 88px tall, plus steam = 136px total!)
+            put(4, 15, 0xFB); put(5, 15, 0xFC)  # Glowing magma crater rim!
+            pal_rect(4, 14, 2, 2, 3)
+            for i in range(1, 11):
+                y = 15 + i
+                lx = max(0, 4 - (i // 2))
+                rx = min(9, 5 + (i // 2))
+                put(lx, y, 0xF8)
+                put(rx, y, 0xF9)
+                for fx in range(lx + 1, rx):
+                    put(fx, y, 0xFA)
+            pal_rect(0, 16, 10, 10, 1)   # Deep volcanic rock & coral slopes!
+            # Corals clinging to volcano base
+            put(1, 25, 0x16); put(8, 24, 0x13); put(9, 24, 0x14); put(9, 25, 0x17)
+            # Tall Emerald Warp Pipe + Kelp Forest right
+            put(11, 19, 0x06); put(12, 19, 0x07)
+            for y in range(20, 26): put(11, y, 0x08); put(12, y, 0x09)
+            for s in range(8): put(14, 25 - s, 0x04)
+            for s in range(5): put(15, 25 - s, 0x04)
+            pal_rect(10, 18, 6, 8, 2)
 
         # Pack column-major tiles (16 cols x 28 rows [rows 2..29] = 448 bytes)
         col_bytes = bytearray()
