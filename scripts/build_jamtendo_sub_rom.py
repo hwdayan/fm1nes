@@ -1,29 +1,29 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
 """
-Build script for Jamtendo's 100% original 6502 NES Underwater Shmup homebrew (v4):
-  "Jamtendo: Yellow Submarine v4" (web/roms/jamtendo-sub.nes)
+Build script for Jamtendo's 100% original 6502 NES Underwater Shmup homebrew (v5):
+  "Jamtendo: Yellow Submarine v5 — Demoscene Procedural Abyss" (web/roms/jamtendo-sub.nes)
 
-v4 Arcade Shmup Overhaul:
-  - 3-Bar Charge Fuel Gauge (⚡⚡⚡ in HUD): fills as you defeat fish & collect coins!
-    When FULL (3/3), press B to unleash SUPER WEAPON:
-      1) Instant Deep-Sea Shockwave Bomb (blasts all enemy fish & formations + heavy Boss damage!)
-      2) 4-Second GIANT PIERCING MEGA LASER beam slicing across the entire screen!
-  - Floating Sea Treasure Chests -> 5 Distinct Weapon Systems (with HUD badge!):
-      0 [T] Rapid Torpedoes      — 3-shot rapid bubble torpedoes (auto-fire on hold A!)
-      1 [S] 3-Way Spread Shot    — triple fan spray (up-diag, straight, down-diag)
-      2 [M] Giant Heavy Missile  — huge 16x8 warhead, 3x power + mild homing!
-      3 [O] Mini Helper Sub      — autonomous 8x8 companion sub hunts fish & fires on its own!
-      4 [L] Repel Searchlight    — projects glowing light cone ahead that scares & pushes fish away!
-  - Classic Shmup High-Speed Enemy Formations (7-fish squadrons!):
-      * Sine Snake Stream / V-Wedge Arrowhead / Double-Row Dive!
-      * Clear all 7 fish in a squadron -> +100 Bonus + guaranteed Treasure Chest drop!
-  - 256/256 Maxed BG CHR-ROM with 6 Towering Dynamic Streaming Biomes:
-      Lighthouse + Pineapple, Monumental Crashed Airplane Wreck, Giant Coral Rock Arch,
-      Monumental Pirate Galleon Shipwreck, Towering Atlantis Temple, Smoking Deep-Sea Volcano!
-  - 15 Sea Creature Species (incl. slow homing Jellyfish/Octopus/Puffer + fast Shark)
-  - 3,000-Point Giant 32x32 Kraken King Boss + Periodic 1-Up Healing Apples (+1 Heart up to 5!)
-  - 3 Contrasting 128-Step Chill OSTs (D Dorian Mystery / A Mixolydian Reggae / E Minor Jazz)
+v5 4K/16K Demoscene Procedural Art & Gameplay Overhaul:
+  - Real-Time 6502 Procedural Reef & Coral Synthesizer (every streamed column evolves!):
+      * Multi-octave undulating coral seabed terraces, stacked reef sculptures (staghorn coral,
+        brain coral, glowing crystal geodes, blooming anemones, tube sponges, table coral,
+        sunken amphorae/clams, swaying kelp forests) & shimmering diagonal sunlight caustics!
+      * Kaleidoscopic 4-subpalette per-16x16 seabed mosaic attributes!
+      * Monumental 256/256 sunken landmarks (Lighthouse, Crashed Airplane Wreck, Coral Arch,
+        Pirate Galleon Shipwreck, Atlantis Temple, Smoking Volcano) embedded organically in reefs!
+  - Live Demoscene Palette Morphing & Bioluminescent Color Cycling (safe VBlank palette blit!):
+      * Evolves smoothly across 4 vibrant underwater color worlds (Tropical Rainbow Reef ->
+        Bioluminescent Neon Abyss -> Golden Sunset Lagoon -> Royal Atlantis Prism) + shimmering
+        crystal/caustic/lava accent cycling every 14 frames!
+  - Procedural Evolving Sea Creatures (15 species):
+      * Each creature spawns with procedural color/harmonic morph variation + bioluminescent pulse!
+      * Squid (species #4) actively SPRAYS DARK PULSING INK CLOUDS toward the submarine!
+  - Sunken Seabed Treasure Chests:
+      * Treasure chests ALWAYS sink to the seabed floor (Y=176) — dive deep to scoop them up!
+      * Cycles 5 Weapons [T] Torp / [S] 3-Spread / [M] Giant Missile / [O] Mini Helper Sub / [L] Searchlight
+  - 3-Bar Charge Fuel + Super Weapon (B when full): Screen-clearing Shockwave Bomb + 4s Mega Laser!
+  - 7-Fish High-Speed Shmup Formation Squadrons + 3,000-pt Giant Kraken Boss + 3 Contrasting OSTs!
 
 Format: iNES 1.0, Mapper 0 (NROM-256: 32 KiB PRG-ROM + 8 KiB CHR-ROM = 40,976 bytes, Vertical Mirroring)
 """
@@ -497,18 +497,24 @@ TILE_SP_LASER  = 0xBE  # Giant Piercing Mega Laser segment
 TILE_SP_BOOM   = 0xBF  # Bomb shockwave / sparkle ring
 TILE_SP_SQD0   = 0xC0  # High-speed squadron fish frame 0
 TILE_SP_SQD1   = 0xC1  # High-speed squadron fish frame 1
+TILE_SP_INK    = 0xC2  # Dark bubbling Squid Ink Cloud!
 
 
 def build_chr_rom():
     bg = [bytes(16)] * 256
     sp = [bytes(16)] * 256
 
-    # --- BG TILES (256/256 MAXED!) ---
-    bg[0x01] = encode_tile(["........",".111....","........","....11..","........","........","........","........"])
-    bg[0x02] = encode_tile(["33333333","32222223","31113113","31113113","33333333","32322223","31311113","31311113"])
-    bg[0x03] = encode_tile(["33333333","31111113","31222113","31112113","31121113","31111113","31121113","33333333"])
+    # --- BG TILES (256/256 MAXED — RICH DEMOSCENE PROCEDURAL REEF VOCABULARY!) ---
+    # 0x01: Silky translucent diagonal underwater sunlight caustic beam (soft color 1 only — keeps HUD razor sharp!)
+    bg[0x01] = encode_tile(["..11....",".11.....","11......","1.......",".....11.","....11..","...11...","..11...."])
+    # 0x02: Craggy mosaic coral-limestone reef block (organic multi-layered strata)
+    bg[0x02] = encode_tile(["33333333","32211323","31113213","31331113","33222333","32113123","31131113","33333333"])
+    # 0x03: Glowing crystal geode / pearl-inlaid reef stone (pulses with palette cycle!)
+    bg[0x03] = encode_tile(["33333333","31222113","32212213","31222123","31121223","31212213","31112113","33333333"])
+    # 0x04: Lush swaying giant kelp stem
     bg[0x04] = encode_tile(["...323..","..3213..",".31213..","..3123..","...3213.","...3123.","..3213..","...323.."])
-    bg[0x05] = encode_tile(["..323...","32123...",".332323.","...3213.","...323..",".32123..","..3323..","...323.."])
+    # 0x05: Feathered sea-fan / coral fern frond
+    bg[0x05] = encode_tile([".23.32..","3123213.",".32323..","..3123..",".321323.","32131213","..3213..","...33..."])
     bg[0x06] = encode_tile(["33333333","32211111","32211111","32211111","33333333",".3221111",".3221111",".3221111"])
     bg[0x07] = encode_tile(["33333333","11111113","11111113","11111113","33333333","1111113.","1111113.","1111113."])
     bg[0x08] = encode_tile([".3221111"] * 8)
@@ -519,17 +525,28 @@ def build_chr_rom():
     bg[0x0D] = encode_tile(["333333..","2121213.","1212123.","33212123","00312123","00321213","00312123","33212123"])
     bg[0x0E] = encode_tile(["31212121","32121233","31212300","32121302",".3121300",".3212300","..312300","..333333"])
     bg[0x0F] = encode_tile(["12121213","33212123","00312123","00321213","0031213.","0032123.","003213..","333333.."])
-    bg[0x10] = encode_tile([".333333.","32111113","31121113","31111213","31211113","31111113","31112113","33333333"])
-    bg[0x11] = encode_tile(["33333333","22122122","11111111","33333333","31131113","31131113","33333333","31111313"])
+    # 0x10: Intricate labyrinth brain-coral dome
+    bg[0x10] = encode_tile(["..3333..",".322223.","32133123","31322313","32131213","31313123","32112113","33333333"])
+    # 0x11: Stacked seabed shells, pebbles & fossil rubble crust
+    bg[0x11] = encode_tile(["33333333","22123221","12312123","33133313","31223123","31132113","33333333","32113123"])
+    # 0x12: Shimmering surface ocean wave foam
     bg[0x12] = encode_tile(["2222....",".1111222","........","........","........","........","........","........"])
-    bg[0x13] = encode_tile(["..33....",".3213.33",".3213321","..311311","...31111","....3111","...31111","..311111"])
-    bg[0x14] = encode_tile(["....33..","33.3123.","1233123.","113113..","11113...","1113....","11113...","111113.."])
-    bg[0x15] = encode_tile([".33..33.","32133213","31211213",".311113.","..3113..","..3113..","...33...","...33..."])
-    bg[0x16] = encode_tile(["..3333..",".322113.","32133113","31321313","31113113","31311313","31111113","33333333"])
-    bg[0x17] = encode_tile(["323..323","31332313",".3131313","..31113.",".3111113","31211123","31111113","33333333"])
-    bg[0x18] = encode_tile(["33333333","32222223","31122113",".333333.","..3213..","..3213..","..3213..","..3213.."])
-    bg[0x19] = encode_tile(["..3213..","..3213..","..3313..","..3233..","..3213..","..3213..","..3213..","..3213.."])
-    bg[0x1A] = encode_tile([".333333.","32222223","31122113","33322333","31133113","31111113","31111113","33333333"])
+    # 0x13: Tall branching staghorn coral (left cluster)
+    bg[0x13] = encode_tile(["..33....",".3213.33",".3213321","..311311","...31111","..321111","..311111",".3311111"])
+    # 0x14: Tall branching staghorn coral (right cluster)
+    bg[0x14] = encode_tile(["....33..","33.3123.","1233123.","113113..","11113...","111123..","111113..","1111133."])
+    # 0x15: Blooming glowing sea anemone (radiant tentacles!)
+    bg[0x15] = encode_tile(["2.2..2.2",".323323.","32122123",".311113.","..3223..",".311113.",".312213.","..3333.."])
+    # 0x16: Stacked tube-sponge cluster
+    bg[0x16] = encode_tile([".323.323",".313.313","32133213","31133113","31233123","31133113","31133113","33333333"])
+    # 0x17: Radiant abyssal crystal spire cluster!
+    bg[0x17] = encode_tile(["...23...","..3213..",".321232.","32121313","31211313","31121113","31111113","33333333"])
+    # 0x18: Table coral / mushroom reef canopy
+    bg[0x18] = encode_tile([".333333.","32222223","31212123","33333333","..3213..","..3123..","..3213..","..3213.."])
+    # 0x19: Sea-whip / ornate coral pillar stalk
+    bg[0x19] = encode_tile(["..3213..",".32123..","..3123..","..3213..","..3123..","..3213..",".31213..","..3213.."])
+    # 0x1A: Ancient sunken amphora / giant pearl clam!
+    bg[0x1A] = encode_tile(["..3333..",".321123.","31222213","31233213","33122133",".311113.",".312213.","..3333.."])
 
     next_bg = 0x1B
     plane_map, next_bg = pack_canvas_dedup(generate_monumental_plane_canvas(), bg, next_bg, 0xEB)
@@ -607,6 +624,8 @@ def build_chr_rom():
     # High-Speed Shmup Formation Squadron Fish (2-frame tail wiggle!)
     sp[TILE_SP_SQD0]   = encode_tile(["..333...",".31213.3","31311131","31111113",".31113.3","..333...","........","........"])
     sp[TILE_SP_SQD1]   = encode_tile(["..333...",".31213..","31311133","31111113",".31113..","..333...","........","........"])
+    # Dark Bubbling Squid Ink Cloud ($C2 — menacing dark core with swirling ink tendrils!)
+    sp[TILE_SP_INK]    = encode_tile(["..333...",".333333.","33313333","33133313","33333333",".333133.","..3333.3","3..33..."])
 
     return b"".join(bg) + b"".join(sp), base_tiles, plane_map, ship_map
 
@@ -632,11 +651,26 @@ def build_biome_chunks(plane_map, ship_map):
                     if tid != 0: put(x0 + dx, y0 + dy, tid)
 
         for x in range(0, 16, 2): put(x, 1, 0x12)
+        # Silky airy diagonal sunlight caustics below HUD (rows 4..10)
         for x in range(16):
-            put(x, 26, 0x11 if ((x + cid * 3) % 5 == 0) else 0x02)
-            put(x, 27, 0x02); put(x, 28, 0x02); put(x, 29, 0x02)
-        pal_rect(0, 26, 16, 4, 1)
-        put(2 + (cid % 3), 6 + (cid % 4), 0x01); put(11, 8 + (cid % 3), 0x01)
+            if (x & 3) < 2:
+                cy = 4 + ((x + cid * 3) & 5)
+                if grid[cy][x] == 0: put(x, cy, 0x01)
+                if cy + 1 < 11 and grid[cy + 1][x] == 0 and (x & 1) == 0: put(x, cy + 1, 0x01)
+
+        # Dazzling multi-layered mosaic reef seabed (rows 26..29) + undulating coral terraces!
+        for x in range(16):
+            wx = cid * 16 + x
+            put(x, 26, [0x11, 0x10, 0x03, 0x11][(wx + (wx >> 1)) & 3])
+            put(x, 27, 0x03 if ((wx * 3 + 1) % 5 == 0) else 0x02)
+            put(x, 28, 0x11 if ((wx * 5 + 2) % 4 == 0) else 0x02)
+            put(x, 29, 0x03 if ((wx + 2) % 3 == 0) else 0x02)
+        # Vibrant 4-palette alternating reef seabed mosaic!
+        for x in range(0, 16, 2):
+            p_top = ((cid * 3 + (x >> 1)) & 3)
+            p_bot = ((cid * 2 + (x >> 1) + 1) & 3)
+            pal_rect(x, 26, 2, 2, p_top if p_top != 0 else 3)
+            pal_rect(x, 28, 2, 2, p_bot if p_bot != 0 else 1)
 
         if cid == 0:
             put(2, 20, 0x0A); put(3, 20, 0x0B); put(2, 21, 0x0A); put(3, 21, 0x0B); pal_rect(2, 20, 2, 2, 2)
@@ -709,6 +743,52 @@ def build_biome_chunks(plane_map, ship_map):
             for s in range(8): put(14, 25 - s, 0x04)
             for s in range(5): put(15, 25 - s, 0x04)
             pal_rect(10, 18, 6, 8, 2)
+
+        # Organic procedural coral reef terrace & stacked accretion pass on initial biome chunks!
+        # Only paints into empty water (0x00), wrapping all monumental landmarks in lush colorful reefs!
+        for x in range(16):
+            wx = cid * 16 + x
+            # Multi-octave reef terrace height (0..3 tiles above row 26)
+            th = int(round(1.4 + math.sin(wx * 0.42) * 1.1 + math.cos(wx * 0.89 + cid) * 0.7))
+            th = max(0, min(3, th))
+            top_y = 26 - th
+            for y in range(top_y, 26):
+                if grid[y][x] == 0x00:
+                    if y == top_y:
+                        grid[y][x] = [0x11, 0x10, 0x18, 0x03][(wx + cid) & 3]
+                    else:
+                        grid[y][x] = 0x03 if ((wx + y) % 3 == 0) else 0x02
+            # Stack colorful corals, sea-fans, glowing crystals, anemones & sunken amphorae above!
+            kind = (wx * 3 + cid * 5) & 7
+            y0 = top_y - 1
+            if 18 <= y0 < 26 and grid[y0][x] == 0x00:
+                if kind == 0:
+                    for k, tl in enumerate((0x04, 0x05, 0x04)):
+                        if grid[y0 - k][x] == 0x00: grid[y0 - k][x] = tl
+                elif kind == 1:
+                    grid[y0][x] = 0x16
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x13
+                elif kind == 2:
+                    grid[y0][x] = 0x17
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x15
+                elif kind == 3:
+                    grid[y0][x] = 0x19
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x18
+                elif kind == 4:
+                    grid[y0][x] = 0x1A
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x14
+                elif kind == 5:
+                    grid[y0][x] = 0x10
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x15
+                elif kind == 6:
+                    grid[y0][x] = 0x05
+                    if grid[y0 - 1][x] == 0x00: grid[y0 - 1][x] = 0x17
+            # Give lower reef zones on non-wreck biomes extra 4-color reef pop!
+            if cid not in (1, 3) and (x & 1) == 0:
+                if quad[12][x >> 1] == 0:
+                    quad[12][x >> 1] = [1, 2, 3, 1][(wx >> 1) & 3]
+                if quad[11][x >> 1] == 0:
+                    quad[11][x >> 1] = [2, 3, 1, 2][((wx >> 1) + cid) & 3]
 
         col_bytes = bytearray()
         for cx in range(16):
@@ -870,8 +950,9 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     ZP_TMP4     = 0x56
     ZP_OAM_IDX  = 0x57
     ZP_LOOP_I   = 0x58
+    ZP_CRE_VAR  = 0x59   # 2 bytes: procedural color/harmonic morph variant per creature!
 
-    # Dynamic Scenery Streaming
+    # Dynamic Procedural Demoscene Scenery & Live Palette Morphing!
     ZP_LAST_SCOL = 0x61
     ZP_STREAM_GO = 0x62
     ZP_STR_NT_HI = 0x63
@@ -880,6 +961,13 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     ZP_STR_ACOL  = 0x66
     ZP_CUR_BIOME = 0x67
     ZP_BIOME_COL = 0x68
+    ZP_WORLD_COL = 0x69  # endless scrolling column counter for 6502 procedural reef synthesis!
+    ZP_REEF_SEED = 0x6A  # mutating procedural seed (evolves every 16 columns!)
+    ZP_PAL_PHASE = 0x6B  # 0..3: 4 vibrant underwater ocean color worlds!
+    ZP_PAL_CYC   = 0x6C  # 0..3: live Demoscene bioluminescent shimmer step!
+    ZP_PAL_TMR   = 0x6D  # frame countdown for palette cycling
+    ZP_PAL_GO    = 0x6E  # flag for safe VBlank 16-byte BG palette upload!
+    ZP_PAL_SUB   = 0x6F  # counts shimmer cycles -> morphs to next color world!
 
     # 3,000-pt Giant Kraken Boss
     ZP_BOSS_ACT  = 0x70
@@ -907,6 +995,7 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
 
     RAM_COL_BUF  = 0x0300
     RAM_ATTR_BUF = 0x0320
+    RAM_PAL_BUF  = 0x0330  # 16-byte live Demoscene BG palette buffer!
 
     # -------------------- RESET --------------------
     a.label("reset")
@@ -957,6 +1046,7 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("JSR", "abs", "read_pad")
     a.emit("JSR", "abs", "update_game")
     a.emit("JSR", "abs", "check_scenery_stream")
+    a.emit("JSR", "abs", "update_demo_palette")
     a.emit("JSR", "abs", "build_oam")
     a.emit("JSR", "abs", "update_music")
     a.emit("JSR", "abs", "update_sfx")
@@ -1006,6 +1096,8 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "zp", ZP_PTR_HI); a.emit("ADC", "abx", "mul28_hi"); a.emit("STA", "zp", ZP_PTR_HI)
     a.emit("LDY", "imm", 27)
     a.label("css_cpt"); a.emit("LDA", "iny", ZP_PTR_LO); a.emit("STA", "aby", RAM_COL_BUF); a.emit("DEY"); a.emit("BPL", "rel", "css_cpt")
+    # 4K/16K DEMOSCENE PROCEDURAL EVOLUTION PASS ON THIS COLUMN!
+    a.emit("JSR", "abs", "proc_evolve_column")
     a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_STR_A_GO)
     a.emit("LDA", "zp", ZP_BIOME_COL); a.emit("AND", "imm", 0x03); a.emit("CMP", "imm", 0x03); a.emit("BNE", "rel", "css_arm")
     a.emit("LDA", "zp", ZP_STR_COL); a.emit("LSR"); a.emit("LSR"); a.emit("STA", "zp", ZP_STR_ACOL)
@@ -1017,9 +1109,111 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "zp", ZP_PTR_HI); a.emit("ADC", "imm", 0); a.emit("STA", "zp", ZP_PTR_HI)
     a.emit("LDY", "imm", 7)
     a.label("css_cpa"); a.emit("LDA", "iny", ZP_PTR_LO); a.emit("STA", "aby", RAM_ATTR_BUF); a.emit("DEY"); a.emit("BPL", "rel", "css_cpa")
+    # Kaleidoscopic 4-subpalette procedural reef mosaic on seabed bands (rows 24..29, plus rows 20..23 on non-wreck biomes!)
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("CLC"); a.emit("ADC", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x07); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_attr_tbl"); a.emit("STA", "abs", RAM_ATTR_BUF + 6)
+    a.emit("TXA"); a.emit("CLC"); a.emit("ADC", "imm", 3); a.emit("AND", "imm", 0x07); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_attr_tbl"); a.emit("STA", "abs", RAM_ATTR_BUF + 7)
+    a.emit("LDA", "zp", ZP_CUR_BIOME); a.emit("CMP", "imm", 1); a.emit("BEQ", "rel", "css_as")
+    a.emit("CMP", "imm", 3); a.emit("BEQ", "rel", "css_as")
+    a.emit("TXA"); a.emit("CLC"); a.emit("ADC", "imm", 2); a.emit("AND", "imm", 0x07); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_attr_tbl"); a.emit("STA", "abs", RAM_ATTR_BUF + 5)
+    a.label("css_as")
     a.emit("LDA", "imm", 1); a.emit("STA", "zp", ZP_STR_A_GO)
     a.label("css_arm")
     a.emit("LDA", "imm", 1); a.emit("STA", "zp", ZP_STREAM_GO); a.emit("RTS")
+
+    # ==================== 6502 DEMOSCENE PROCEDURAL REEF & CAUSTIC SYNTHESIZER ====================
+    a.label("proc_evolve_column")
+    a.emit("INC", "zp", ZP_WORLD_COL)
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("AND", "imm", 0x0F); a.emit("BNE", "rel", "pec_caust")
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_REEF_SEED); a.emit("ADC", "imm", 7); a.emit("STA", "zp", ZP_REEF_SEED)
+
+    # 1) Silky airy diagonal sunlight caustic rays BELOW HUD (buf rows 2..8 = NT rows 4..10)
+    a.label("pec_caust")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("AND", "imm", 0x03); a.emit("CMP", "imm", 2); a.emit("BCS", "rel", "pec_reef")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("CLC"); a.emit("ADC", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x05)
+    a.emit("CLC"); a.emit("ADC", "imm", 2); a.emit("TAY")
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_c2")
+    a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", RAM_COL_BUF)
+    a.label("pec_c2")
+    a.emit("INY"); a.emit("CPY", "imm", 9); a.emit("BCS", "rel", "pec_reef")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("AND", "imm", 0x01); a.emit("BNE", "rel", "pec_reef")
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_reef")
+    a.emit("LDA", "imm", 0x01); a.emit("STA", "aby", RAM_COL_BUF)
+
+    # 2) Multi-octave organic undulating reef seabed terraces (buf indices 19..24 = NT rows 21..26!)
+    a.label("pec_reef")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("CLC"); a.emit("ADC", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x1F); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_h_tbl")   # 0..5 tiles high above baseline!
+    a.emit("STA", "zp", ZP_TMP0)
+    a.emit("LDA", "imm", 24); a.emit("SEC"); a.emit("SBC", "zp", ZP_TMP0); a.emit("STA", "zp", ZP_TMP1)  # top_idx (19..24)
+
+    # Fill organic coral strata from top_idx down to 24 (ONLY where empty water 0x00!)
+    a.emit("LDY", "zp", ZP_TMP1)
+    a.label("pec_flp")
+    a.emit("CPY", "imm", 25); a.emit("BCS", "rel", "pec_bed")
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_fnx")
+    a.emit("CPY", "zp", ZP_TMP1); a.emit("BNE", "rel", "pec_fmid")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("CLC"); a.emit("ADC", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x03); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_top_tbl"); a.emit("STA", "aby", RAM_COL_BUF); a.emit("JMP", "abs", "pec_fnx")
+    a.label("pec_fmid")
+    a.emit("TYA"); a.emit("CLC"); a.emit("ADC", "zp", ZP_WORLD_COL); a.emit("AND", "imm", 0x03); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_fill_tbl"); a.emit("STA", "aby", RAM_COL_BUF)
+    a.label("pec_fnx"); a.emit("INY"); a.emit("JMP", "abs", "pec_flp")
+
+    # Vary deep seabed mosaic bedrock (indices 24..27) so seabed is rich encrusted crystal/shell art!
+    a.label("pec_bed")
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("EOR", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x03); a.emit("TAX")
+    a.emit("LDA", "abx", "reef_top_tbl"); a.emit("STA", "abs", RAM_COL_BUF + 24)
+    a.emit("LDA", "abx", "reef_fill_tbl"); a.emit("STA", "abs", RAM_COL_BUF + 26)
+
+    # 3) Stack procedural colorful coral sculptures, crystals, kelp & amphorae ABOVE top_idx!
+    a.emit("LDA", "zp", ZP_WORLD_COL); a.emit("ASL"); a.emit("CLC"); a.emit("ADC", "zp", ZP_WORLD_COL)
+    a.emit("EOR", "zp", ZP_REEF_SEED); a.emit("AND", "imm", 0x07); a.emit("TAX")
+    a.emit("LDY", "zp", ZP_TMP1); a.emit("DEY")  # tier 0 right above top_idx
+    a.emit("LDA", "abx", "reef_s0_tbl"); a.emit("BEQ", "rel", "pec_ret")
+    a.emit("STA", "zp", ZP_TMP2)
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_ret")
+    a.emit("LDA", "zp", ZP_TMP2); a.emit("STA", "aby", RAM_COL_BUF)
+    a.emit("DEY")  # tier 1
+    a.emit("LDA", "abx", "reef_s1_tbl"); a.emit("BEQ", "rel", "pec_ret")
+    a.emit("STA", "zp", ZP_TMP2)
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_ret")
+    a.emit("LDA", "zp", ZP_TMP2); a.emit("STA", "aby", RAM_COL_BUF)
+    a.emit("DEY")  # tier 2
+    a.emit("LDA", "abx", "reef_s2_tbl"); a.emit("BEQ", "rel", "pec_ret")
+    a.emit("STA", "zp", ZP_TMP2)
+    a.emit("LDA", "aby", RAM_COL_BUF); a.emit("BNE", "rel", "pec_ret")
+    a.emit("LDA", "zp", ZP_TMP2); a.emit("STA", "aby", RAM_COL_BUF)
+    a.label("pec_ret"); a.emit("RTS")
+
+    # ==================== LIVE DEMOSCENE PALETTE MORPHING & BIOLUMINESCENT CYCLING ====================
+    a.label("update_demo_palette")
+    a.emit("INC", "zp", ZP_PAL_TMR)
+    a.emit("LDA", "zp", ZP_PAL_TMR); a.emit("CMP", "imm", 14); a.emit("BCS", "rel", "udp_go"); a.emit("RTS")
+    a.label("udp_go")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_PAL_TMR)
+    a.emit("INC", "zp", ZP_PAL_CYC); a.emit("LDA", "zp", ZP_PAL_CYC); a.emit("AND", "imm", 0x03); a.emit("STA", "zp", ZP_PAL_CYC)
+    a.emit("BNE", "rel", "udp_build")
+    # Every 9 full shimmer cycles (~8.4s), morph smoothly into the next underwater color world!
+    a.emit("INC", "zp", ZP_PAL_SUB); a.emit("LDA", "zp", ZP_PAL_SUB); a.emit("CMP", "imm", 9); a.emit("BCC", "rel", "udp_build")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_PAL_SUB)
+    a.emit("INC", "zp", ZP_PAL_PHASE); a.emit("LDA", "zp", ZP_PAL_PHASE); a.emit("AND", "imm", 0x03); a.emit("STA", "zp", ZP_PAL_PHASE)
+    a.label("udp_build")
+    # Copy 16 BG palette bytes for current ocean world (ZP_PAL_PHASE * 16)
+    a.emit("LDA", "zp", ZP_PAL_PHASE); a.emit("ASL"); a.emit("ASL"); a.emit("ASL"); a.emit("ASL"); a.emit("TAX")
+    a.emit("LDY", "imm", 0)
+    a.label("udp_cp")
+    a.emit("LDA", "abx", "pal_worlds"); a.emit("STA", "aby", RAM_PAL_BUF)
+    a.emit("INX"); a.emit("INY"); a.emit("CPY", "imm", 16); a.emit("BNE", "rel", "udp_cp")
+    # Live Demoscene shimmering accent color-cycle on caustics, coral/lava glow & crystals!
+    a.emit("LDX", "zp", ZP_PAL_CYC)
+    a.emit("LDA", "abx", "pal_shimmer_0"); a.emit("STA", "abs", RAM_PAL_BUF + 1)
+    a.emit("LDA", "abx", "pal_shimmer_1"); a.emit("STA", "abs", RAM_PAL_BUF + 6)
+    a.emit("LDA", "abx", "pal_shimmer_3"); a.emit("STA", "abs", RAM_PAL_BUF + 14)
+    a.emit("LDA", "imm", 1); a.emit("STA", "zp", ZP_PAL_GO)
+    a.emit("RTS")
 
     # -------------------- NMI --------------------
     a.label("nmi")
@@ -1027,7 +1221,7 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "imm", 0x00); a.emit("STA", "abs", 0x2003)
     a.emit("LDA", "imm", 0x02); a.emit("STA", "abs", 0x4014)
 
-    a.emit("LDA", "zp", ZP_STREAM_GO); a.emit("BEQ", "rel", "nmi_scroll")
+    a.emit("LDA", "zp", ZP_STREAM_GO); a.emit("BEQ", "rel", "nmi_chk_pal")
     a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_STREAM_GO)
     a.emit("BIT", "abs", 0x2002); a.emit("LDA", "imm", 0x8C); a.emit("STA", "abs", 0x2000)
     a.emit("LDA", "zp", ZP_STR_NT_HI); a.emit("STA", "abs", 0x2006)
@@ -1046,6 +1240,19 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "abx", RAM_ATTR_BUF); a.emit("STA", "abs", 0x2007)
     a.emit("CLC"); a.emit("LDA", "zp", ZP_TMP1); a.emit("ADC", "imm", 8); a.emit("STA", "zp", ZP_TMP1)
     a.emit("INX"); a.emit("CPX", "imm", 8); a.emit("BNE", "rel", "nmi_alp")
+    a.emit("JMP", "abs", "nmi_scroll")
+
+    # Safe VBlank Demoscene Palette Blit (only runs on non-streaming frames!)
+    a.label("nmi_chk_pal")
+    a.emit("LDA", "zp", ZP_PAL_GO); a.emit("BEQ", "rel", "nmi_scroll")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_PAL_GO)
+    a.emit("BIT", "abs", 0x2002)
+    a.emit("LDA", "imm", 0x3F); a.emit("STA", "abs", 0x2006)
+    a.emit("LDA", "imm", 0x00); a.emit("STA", "abs", 0x2006)
+    a.emit("LDX", "imm", 0)
+    a.label("nmi_plp")
+    a.emit("LDA", "abx", RAM_PAL_BUF); a.emit("STA", "abs", 0x2007)
+    a.emit("INX"); a.emit("CPX", "imm", 16); a.emit("BNE", "rel", "nmi_plp")
 
     a.label("nmi_scroll")
     a.emit("BIT", "abs", 0x2002)
@@ -1089,11 +1296,14 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "imm", 90);  a.emit("STA", "zp", ZP_CHST_CD)  # First weapon treasure chest spawns soon (~1.5s)!
     a.emit("LDA", "imm", 55);  a.emit("STA", "zp", ZP_SQD_CD)   # First 7-fish squadron spawns right away (~1s)!
 
-    # 2 Large/Medium Sea Creatures
+    # 2 Large/Medium Sea Creatures (slot 1 starts as an Ink-Spraying Squid!)
     a.emit("LDX", "imm", 0); a.emit("JSR", "abs", "spawn_creature")
     a.emit("LDA", "imm", 185); a.emit("STA", "zp", ZP_CRE_XHI + 0)
     a.emit("LDX", "imm", 1); a.emit("JSR", "abs", "spawn_creature")
-    a.emit("LDA", "imm", 240); a.emit("STA", "zp", ZP_CRE_XHI + 1)
+    a.emit("LDA", "imm", 4);   a.emit("STA", "zp", ZP_CRE_TYPE + 1)  # Squid!
+    a.emit("LDA", "imm", 1);   a.emit("STA", "zp", ZP_CRE_HP + 1)
+    a.emit("LDA", "imm", 232); a.emit("STA", "zp", ZP_CRE_XHI + 1)
+    a.emit("LDA", "imm", 88);  a.emit("STA", "zp", ZP_CRE_BY + 1); a.emit("STA", "zp", ZP_CRE_Y + 1)
 
     a.emit("LDA", "imm", 150); a.emit("STA", "zp", ZP_COIN_X)
     a.emit("LDA", "imm", 72);  a.emit("STA", "zp", ZP_COIN_Y)
@@ -1158,13 +1368,14 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     # -------------------- SPAWN SEA CREATURE (0..14) IN SLOT X --------------------
     a.label("spawn_creature")
     a.emit("JSR", "abs", "next_rng"); a.emit("AND", "imm", 0x0F); a.emit("CMP", "imm", 15); a.emit("BCC", "rel", "sc_t_ok")
-    a.emit("LDA", "zp", ZP_FRAME); a.emit("AND", "imm", 0x07)
+    a.emit("LDA", "imm", 4)  # Extra Squid frequency so ink-spraying Squids appear regularly!
     a.label("sc_t_ok")
     a.emit("STA", "zpx", ZP_CRE_TYPE); a.emit("TAY")
     a.emit("LDA", "imm", 248); a.emit("STA", "zpx", ZP_CRE_XHI)
     a.emit("LDA", "imm", 0);   a.emit("STA", "zpx", ZP_CRE_XLO)
     a.emit("LDA", "aby", "cre_hp"); a.emit("STA", "zpx", ZP_CRE_HP)
     a.emit("JSR", "abs", "next_rng"); a.emit("STA", "zpx", ZP_CRE_PH)
+    a.emit("JSR", "abs", "next_rng"); a.emit("STA", "zpx", ZP_CRE_VAR)  # procedural morph & bioluminescent seed!
     a.emit("CPY", "imm", 10); a.emit("BNE", "rel", "sc_nc")
     a.emit("LDA", "imm", 174); a.emit("JMP", "abs", "sc_sy")
     a.label("sc_nc")
@@ -1172,13 +1383,12 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.label("sc_sy")
     a.emit("STA", "zpx", ZP_CRE_BY); a.emit("STA", "zpx", ZP_CRE_Y); a.emit("RTS")
 
-    # -------------------- SPAWN TREASURE CHEST (WEAPON DROP!) --------------------
+    # -------------------- SPAWN SUNKEN TREASURE CHEST (ALWAYS SINKS TO SEABED Y=176!) --------------------
     a.label("spawn_chest")
     a.emit("LDA", "zp", ZP_CHST_ACT); a.emit("BNE", "rel", "sch_ret")
-    a.emit("LDA", "imm", 1); a.emit("STA", "zp", ZP_CHST_ACT)
+    a.emit("LDA", "imm", 1);   a.emit("STA", "zp", ZP_CHST_ACT)
     a.emit("LDA", "imm", 244); a.emit("STA", "zp", ZP_CHST_X)
-    a.emit("JSR", "abs", "next_rng"); a.emit("AND", "imm", 0x5F); a.emit("CLC"); a.emit("ADC", "imm", 52)
-    a.emit("STA", "zp", ZP_CHST_Y)
+    a.emit("LDA", "imm", 142); a.emit("STA", "zp", ZP_CHST_Y)  # drops & sinks swiftly onto seabed floor Y=176!
     a.label("sch_ret"); a.emit("RTS")
 
     # -------------------- SPAWN 3,000-PT GIANT KRAKEN BOSS --------------------
@@ -1293,6 +1503,7 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.label("ug_ocean_foes")
     a.emit("JSR", "abs", "update_creatures")
     a.emit("JSR", "abs", "update_squadron")
+    a.emit("JSR", "abs", "update_ink_clouds")
 
     a.label("ug_items")
     a.emit("JSR", "abs", "update_items")
@@ -1321,6 +1532,7 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.label("tsw_bdead"); a.emit("LDA", "imm", 1)  # Leave 1 HP for laser finish!
     a.label("tsw_bkeep"); a.emit("STA", "zp", ZP_BOSS_HP); a.emit("RTS")
     a.label("tsw_cre")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_ORB_ACT + 0); a.emit("STA", "zp", ZP_ORB_ACT + 1); a.emit("STA", "zp", ZP_ORB_ACT + 2)
     a.emit("LDX", "imm", 0); a.emit("JSR", "abs", "spawn_creature")
     a.emit("LDX", "imm", 1); a.emit("JSR", "abs", "spawn_creature")
     a.emit("LDA", "imm", 8); a.emit("JSR", "abs", "add_score_tens")
@@ -1454,6 +1666,15 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "zpx", ZP_CRE_XHI); a.emit("SBC", "zp", ZP_TMP1); a.emit("BCS", "rel", "cre_xok")
     a.emit("JSR", "abs", "spawn_creature"); a.emit("JMP", "abs", "cre_next")
     a.label("cre_xok"); a.emit("STA", "zpx", ZP_CRE_XHI)
+
+    # SQUID INK SPRAY! (Creature #4 Squid sprays dark pulsing ink clouds every 32 frames!)
+    a.emit("LDA", "zpx", ZP_CRE_TYPE); a.emit("CMP", "imm", 4); a.emit("BNE", "rel", "cre_no_ink")
+    a.emit("LDA", "zpx", ZP_CRE_XHI); a.emit("CMP", "imm", 36); a.emit("BCC", "rel", "cre_no_ink")
+    a.emit("CMP", "imm", 236); a.emit("BCS", "rel", "cre_no_ink")
+    a.emit("LDA", "zpx", ZP_CRE_PH); a.emit("AND", "imm", 0x1F); a.emit("CMP", "imm", 0x10); a.emit("BNE", "rel", "cre_no_ink")
+    a.emit("JSR", "abs", "squid_spray_ink")
+    a.emit("LDX", "zp", ZP_LOOP_I); a.emit("LDA", "zpx", ZP_CRE_TYPE); a.emit("TAY")
+    a.label("cre_no_ink")
 
     # Y motion (with WEAPON 4 SEARCHLIGHT REPEL OVERRIDE!)
     a.emit("LDA", "zp", ZP_WEAP); a.emit("CMP", "imm", 4); a.emit("BNE", "rel", "cre_norm_y")
@@ -1680,6 +1901,83 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("BCS", "rel", "usq_ret"); a.emit("JMP", "abs", "usq_lp")
     a.label("usq_ret"); a.emit("RTS")
 
+    # ==================== SQUID INK SPRAY & DARK INK CLOUD PHYSICS ====================
+    a.label("squid_spray_ink")
+    # Creature index is in ZP_LOOP_I; spawns up to 2 dark billowing ink clouds in ZP_ORB_ACT[0..2]!
+    a.emit("LDX", "zp", ZP_LOOP_I)
+    a.emit("LDA", "zpx", ZP_CRE_XHI); a.emit("STA", "zp", ZP_TMP0)
+    a.emit("CLC"); a.emit("LDA", "zpx", ZP_CRE_Y); a.emit("ADC", "imm", 5); a.emit("STA", "zp", ZP_TMP1)
+    a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_TMP2)  # spawned count (max 2 per spray!)
+    a.emit("LDX", "imm", 0)
+    a.label("ssi_lp")
+    a.emit("LDA", "zpx", ZP_ORB_ACT); a.emit("BNE", "rel", "ssi_nx")
+    a.emit("LDA", "imm", 2); a.emit("STA", "zpx", ZP_ORB_ACT)  # 2 = Squid Ink Cloud!
+    a.emit("LDA", "zp", ZP_TMP0); a.emit("STA", "zpx", ZP_ORB_X)
+    a.emit("LDA", "zp", ZP_TMP1); a.emit("STA", "zpx", ZP_ORB_Y)
+    a.emit("LDA", "zp", ZP_TMP2); a.emit("BNE", "rel", "ssi_dn")
+    a.emit("LDA", "imm", 0xFF); a.emit("JMP", "abs", "ssi_dy")  # cloud 1 drifts up-left (-1)
+    a.label("ssi_dn"); a.emit("LDA", "imm", 0x01)               # cloud 2 drifts down-left (+1)
+    a.label("ssi_dy"); a.emit("STA", "zpx", ZP_ORB_DY)
+    a.emit("INC", "zp", ZP_TMP2); a.emit("LDA", "zp", ZP_TMP2); a.emit("CMP", "imm", 2); a.emit("BEQ", "rel", "ssi_sfx")
+    a.label("ssi_nx"); a.emit("INX"); a.emit("CPX", "imm", 3); a.emit("BNE", "rel", "ssi_lp")
+    a.emit("LDA", "zp", ZP_TMP2); a.emit("BEQ", "rel", "ssi_ret")
+    a.label("ssi_sfx"); a.emit("JSR", "abs", "sfx_torp")
+    a.label("ssi_ret"); a.emit("RTS")
+
+    a.label("update_ink_clouds")
+    a.emit("LDX", "imm", 0)
+    a.label("uic_lp")
+    a.emit("STX", "zp", ZP_LOOP_I)
+    a.emit("LDA", "zpx", ZP_ORB_ACT); a.emit("BNE", "rel", "uic_go")
+    a.emit("JMP", "abs", "uic_nx")
+    a.label("uic_go")
+    # Drift left at -2 px/f + gentle vertical billow every 4 frames!
+    a.emit("SEC"); a.emit("LDA", "zpx", ZP_ORB_X); a.emit("SBC", "imm", 2); a.emit("BCS", "rel", "uic_xok")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zpx", ZP_ORB_ACT); a.emit("JMP", "abs", "uic_nx")
+    a.label("uic_xok"); a.emit("STA", "zpx", ZP_ORB_X)
+    a.emit("LDA", "zp", ZP_FRAME); a.emit("AND", "imm", 0x03); a.emit("BNE", "rel", "uic_las")
+    a.emit("CLC"); a.emit("LDA", "zpx", ZP_ORB_Y); a.emit("ADC", "zpx", ZP_ORB_DY)
+    a.emit("CMP", "imm", 28); a.emit("BCC", "rel", "uic_las")
+    a.emit("CMP", "imm", 190); a.emit("BCS", "rel", "uic_las")
+    a.emit("STA", "zpx", ZP_ORB_Y)
+    # Mega Laser vaporizes ink clouds!
+    a.label("uic_las")
+    a.emit("LDA", "zp", ZP_LASER_TM); a.emit("BEQ", "rel", "uic_blt")
+    a.emit("LDA", "zpx", ZP_ORB_X); a.emit("CMP", "zp", ZP_SUB_X); a.emit("BCC", "rel", "uic_blt")
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_SUB_Y); a.emit("ADC", "imm", 14)
+    a.emit("SEC"); a.emit("SBC", "zpx", ZP_ORB_Y); a.emit("CMP", "imm", 28); a.emit("BCS", "rel", "uic_blt")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zpx", ZP_ORB_ACT); a.emit("JMP", "abs", "uic_nx")
+    # Player Bullets can shoot through & clear ink clouds (+10 pts)!
+    a.label("uic_blt")
+    a.emit("LDY", "imm", 0)
+    a.label("uicb_lp")
+    a.emit("TYA"); a.emit("TAX"); a.emit("LDA", "zpx", ZP_BLT_ACT); a.emit("BEQ", "rel", "uicb_nx")
+    a.emit("LDA", "zpx", ZP_BLT_X); a.emit("STA", "zp", ZP_TMP0)
+    a.emit("LDA", "zpx", ZP_BLT_Y); a.emit("STA", "zp", ZP_TMP1)
+    a.emit("LDX", "zp", ZP_LOOP_I)
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_TMP0); a.emit("ADC", "imm", 8)
+    a.emit("SEC"); a.emit("SBC", "zpx", ZP_ORB_X); a.emit("CMP", "imm", 16); a.emit("BCS", "rel", "uicb_nx")
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_TMP1); a.emit("ADC", "imm", 8)
+    a.emit("SEC"); a.emit("SBC", "zpx", ZP_ORB_Y); a.emit("CMP", "imm", 16); a.emit("BCS", "rel", "uicb_nx")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zpx", ZP_ORB_ACT)
+    a.emit("TYA"); a.emit("TAX"); a.emit("LDA", "imm", 0); a.emit("STA", "zpx", ZP_BLT_ACT)
+    a.emit("LDA", "imm", 1); a.emit("JSR", "abs", "add_score_tens")
+    a.emit("JMP", "abs", "uic_nx")
+    a.label("uicb_nx"); a.emit("INY"); a.emit("CPY", "imm", 3); a.emit("BNE", "rel", "uicb_lp")
+    a.emit("LDX", "zp", ZP_LOOP_I)
+    # Player Submarine collision with ink cloud!
+    a.emit("LDA", "zp", ZP_INV); a.emit("BNE", "rel", "uic_nx")
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_SUB_X); a.emit("ADC", "imm", 10)
+    a.emit("SEC"); a.emit("SBC", "zpx", ZP_ORB_X); a.emit("CMP", "imm", 15); a.emit("BCS", "rel", "uic_nx")
+    a.emit("CLC"); a.emit("LDA", "zp", ZP_SUB_Y); a.emit("ADC", "imm", 10)
+    a.emit("SEC"); a.emit("SBC", "zpx", ZP_ORB_Y); a.emit("CMP", "imm", 15); a.emit("BCS", "rel", "uic_nx")
+    a.emit("LDA", "imm", 0); a.emit("STA", "zpx", ZP_ORB_ACT)
+    a.emit("JSR", "abs", "hurt_player")
+    a.label("uic_nx")
+    a.emit("LDX", "zp", ZP_LOOP_I); a.emit("INX"); a.emit("CPX", "imm", 3); a.emit("BCS", "rel", "uic_ret")
+    a.emit("JMP", "abs", "uic_lp")
+    a.label("uic_ret"); a.emit("RTS")
+
     # ==================== ITEMS: COIN, 1-UP APPLE, WEAPON TREASURE CHEST & BUBBLES ====================
     a.label("update_items")
     # 1. Coin
@@ -1697,14 +1995,21 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "imm", 248); a.emit("STA", "zp", ZP_COIN_X)
     a.emit("JSR", "abs", "next_rng"); a.emit("AND", "imm", 0x5F); a.emit("CLC"); a.emit("ADC", "imm", 44); a.emit("STA", "zp", ZP_COIN_Y)
 
-    # 2. Floating Weapon Treasure Chest! (Cycles/picks new weapon 0..4!)
+    # 2. Sunken Seabed Weapon Treasure Chest! (Always sinks to seabed Y=176 — dive deep to collect!)
     a.label("ui_chest")
     a.emit("LDA", "zp", ZP_CHST_ACT); a.emit("BNE", "rel", "ch_mv")
     a.emit("DEC", "zp", ZP_CHST_CD); a.emit("BNE", "rel", "ui_apple")
     a.emit("LDA", "imm", 240); a.emit("STA", "zp", ZP_CHST_CD)
-    a.emit("JSR", "abs", "spawn_chest"); a.emit("JMP", "abs", "ui_apple")
+    a.emit("JSR", "abs", "spawn_chest")
+    # Periodic ocean chests start ALREADY resting deep on the seabed floor (Y=176)!
+    a.emit("LDA", "imm", 176); a.emit("STA", "zp", ZP_CHST_Y)
+    a.emit("JMP", "abs", "ui_apple")
     a.label("ch_mv")
-    a.emit("LDA", "zp", ZP_FRAME); a.emit("AND", "imm", 0x03); a.emit("BEQ", "rel", "ch_col")
+    # Sink down swiftly until resting solidly on the seabed (Y=176)!
+    a.emit("LDA", "zp", ZP_CHST_Y); a.emit("CMP", "imm", 176); a.emit("BCS", "rel", "ch_scr")
+    a.emit("INC", "zp", ZP_CHST_Y); a.emit("INC", "zp", ZP_CHST_Y)
+    a.label("ch_scr")
+    # Scroll along with seabed (-1 px/f; slightly slower while sinking)
     a.emit("DEC", "zp", ZP_CHST_X); a.emit("BNE", "rel", "ch_col")
     a.emit("LDA", "imm", 0); a.emit("STA", "zp", ZP_CHST_ACT); a.emit("JMP", "abs", "ui_apple")
     a.label("ch_col")
@@ -2154,7 +2459,13 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "aby", "cre_base"); a.emit("STA", "zp", ZP_TMP0)
     a.emit("LDA", "aby", "cre_tw");   a.emit("STA", "zp", ZP_TMP1)
     a.emit("LDA", "aby", "cre_th");   a.emit("STA", "zp", ZP_TMP2)
-    a.emit("LDA", "aby", "cre_pal");  a.emit("STA", "zp", ZP_TMP3)
+    # Procedural Evolving Bioluminescent Creature Palette Morph!
+    a.emit("LDA", "zpx", ZP_CRE_VAR); a.emit("AND", "imm", 0x03); a.emit("CLC"); a.emit("ADC", "aby", "cre_pal")
+    a.emit("STA", "zp", ZP_TMP3)
+    a.emit("LDA", "zpx", ZP_CRE_VAR); a.emit("AND", "imm", 0x08); a.emit("BEQ", "rel", "ocr_pfix")
+    a.emit("LDA", "zpx", ZP_CRE_PH); a.emit("LSR"); a.emit("LSR"); a.emit("LSR"); a.emit("LSR"); a.emit("AND", "imm", 0x01)
+    a.emit("CLC"); a.emit("ADC", "zp", ZP_TMP3)
+    a.label("ocr_pfix"); a.emit("AND", "imm", 0x03); a.emit("STA", "zp", ZP_TMP3)
     a.emit("LDA", "zpx", ZP_CRE_Y);   a.emit("STA", "zp", ZP_TMP4)
     a.label("ocr_lp")
     a.emit("LDX", "zp", ZP_LOOP_I)
@@ -2193,6 +2504,22 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.emit("LDA", "zpx", ZP_SQD_X); a.emit("STA", "aby", 0x0203)
     a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("STY", "zp", ZP_OAM_IDX)
     a.label("osq_n"); a.emit("INX"); a.emit("CPX", "imm", 7); a.emit("BNE", "rel", "osq_lp")
+
+    # Dark Bubbling Squid Ink Clouds (in normal ocean mode! Writhing H/V flip animation!)
+    a.emit("LDA", "zp", ZP_FRAME); a.emit("AND", "imm", 0x08); a.emit("BEQ", "rel", "oik_a0")
+    a.emit("LDA", "imm", 0xC2); a.emit("JMP", "abs", "oik_at")  # H+V flip + Pal 2!
+    a.label("oik_a0"); a.emit("LDA", "imm", 0x02)
+    a.label("oik_at"); a.emit("STA", "zp", ZP_TMP0)
+    a.emit("LDX", "imm", 0)
+    a.label("oik_lp")
+    a.emit("LDA", "zpx", ZP_ORB_ACT); a.emit("BEQ", "rel", "oik_nx")
+    a.emit("LDY", "zp", ZP_OAM_IDX)
+    a.emit("LDA", "zpx", ZP_ORB_Y); a.emit("STA", "aby", 0x0200)
+    a.emit("LDA", "imm", TILE_SP_INK); a.emit("STA", "aby", 0x0201)
+    a.emit("LDA", "zp", ZP_TMP0);   a.emit("STA", "aby", 0x0202)
+    a.emit("LDA", "zpx", ZP_ORB_X); a.emit("STA", "aby", 0x0203)
+    a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("INY"); a.emit("STY", "zp", ZP_OAM_IDX)
+    a.label("oik_nx"); a.emit("INX"); a.emit("CPX", "imm", 3); a.emit("BNE", "rel", "oik_lp")
 
     # 9. Bubbles + START!/OVER!
     a.label("oam_bubs")
@@ -2286,11 +2613,42 @@ def build_prg_rom(base_tiles, chunks_t, chunks_a):
     a.label("umd"); a.emit("RTS")
 
     # ==================== READ-ONLY DATA TABLES ====================
+    # Initial 32-byte Palette (BG World 0 + Vibrant Sprite Palettes)
     a.label("pal_data")
     a.bytes([
-        0x11, 0x21, 0x30, 0x0F,   0x11, 0x16, 0x27, 0x0F,   0x11, 0x1A, 0x2A, 0x0F,   0x11, 0x28, 0x35, 0x0F,
+        0x11, 0x21, 0x30, 0x0F,   0x11, 0x16, 0x27, 0x0F,   0x11, 0x1A, 0x2A, 0x0F,   0x11, 0x14, 0x25, 0x0F,
         0x11, 0x28, 0x30, 0x0F,   0x11, 0x2C, 0x30, 0x0F,   0x11, 0x16, 0x30, 0x0F,   0x11, 0x1A, 0x2A, 0x0F,
     ])
+    # 4 Evolving Demoscene Underwater Color Worlds (16 BG bytes each!):
+    # 0: Tropical Rainbow Reef | 1: Bioluminescent Neon Abyss | 2: Golden Sunset Lagoon | 3: Royal Atlantis Prism
+    a.label("pal_worlds")
+    a.bytes([
+        # World 0: Tropical Rainbow Coral Reef (Sapphire, Coral Orange, Emerald Kelp, Rose-Magenta Reef!)
+        0x11, 0x21, 0x30, 0x0F,   0x11, 0x16, 0x27, 0x0F,   0x11, 0x1A, 0x2A, 0x0F,   0x11, 0x14, 0x25, 0x0F,
+        # World 1: Bioluminescent Midnight Abyss (Deep Indigo, Electric Cyan, Hot Neon Violet, Glowing Acid-Lime!)
+        0x02, 0x1C, 0x3C, 0x0F,   0x02, 0x14, 0x24, 0x0F,   0x02, 0x1A, 0x3B, 0x0F,   0x02, 0x27, 0x38, 0x0F,
+        # World 2: Golden Sunset Lagoon (Deep Teal, Sunlit Turquoise, Terracotta Coral, Tropical Jade, Amber Gold!)
+        0x0C, 0x2B, 0x30, 0x0F,   0x0C, 0x16, 0x26, 0x0F,   0x0C, 0x1B, 0x2A, 0x0F,   0x0C, 0x27, 0x37, 0x0F,
+        # World 3: Abyssal Royal Violet Prism (Deep Violet Water, Ice Crystal, Ruby Coral, Sea Emerald, Sunlit Gold!)
+        0x03, 0x21, 0x3C, 0x0F,   0x03, 0x15, 0x25, 0x0F,   0x03, 0x1A, 0x2B, 0x0F,   0x03, 0x28, 0x38, 0x0F,
+    ])
+    # Live Demoscene Shimmer Cycling Tables (caustics, magma/coral pulse, glowing reef crystals!)
+    a.label("pal_shimmer_0"); a.bytes([0x21, 0x2C, 0x31, 0x2C])
+    a.label("pal_shimmer_1"); a.bytes([0x27, 0x28, 0x37, 0x27])
+    a.label("pal_shimmer_3"); a.bytes([0x25, 0x35, 0x38, 0x24])
+
+    # Procedural Demoscene Multi-Octave Reef Synthesis Tables!
+    # Organic seabed terrace height (0..4 tiles above baseline, smooth canyons + coral plateaus!)
+    a.label("reef_h_tbl")
+    a.bytes([1, 2, 3, 4, 4, 3, 2, 1, 0, 1, 2, 3, 3, 2, 1, 0, 2, 3, 4, 3, 2, 2, 1, 0, 1, 3, 4, 4, 3, 1, 0, 1])
+    a.label("reef_top_tbl");  a.bytes([0x11, 0x10, 0x18, 0x03])  # shells / brain coral / table coral / crystal geode
+    a.label("reef_fill_tbl"); a.bytes([0x02, 0x03, 0x11, 0x02])  # craggy reef stone / embedded geode / fossil strata
+    # 8 Procedural Stacked Reef Sculptures (3 vertical tiers: s0 bottom -> s1 mid -> s2 crown)
+    a.label("reef_s0_tbl");   a.bytes([0x04, 0x16, 0x17, 0x19, 0x1A, 0x10, 0x05, 0x00])
+    a.label("reef_s1_tbl");   a.bytes([0x05, 0x13, 0x15, 0x19, 0x14, 0x16, 0x05, 0x00])
+    a.label("reef_s2_tbl");   a.bytes([0x04, 0x00, 0x00, 0x18, 0x00, 0x15, 0x17, 0x00])
+    # Kaleidoscopic 4-Subpalette Packed Attribute Mosaic Bytes (every 16x16 block pops with vibrant color!)
+    a.label("reef_attr_tbl"); a.bytes([0xE4, 0xB1, 0x6C, 0x93, 0xD8, 0x4E, 0x72, 0xC9])
     a.label("txt_start"); a.bytes([ord(c) for c in "START!"])
     a.label("txt_over");  a.bytes([ord(c) for c in "OVER! "])
     a.label("weap_chr");  a.bytes([ord("T"), ord("S"), ord("M"), ord("O"), ord("L")])  # Torp / Spread / Missile / Option-MiniSub / Light!
@@ -2363,9 +2721,9 @@ def main():
     with open(out_path, "wb") as f:
         f.write(rom)
     print(f"Built {out_path} ({len(rom)} bytes, Mapper 0 NROM-256, PRG used={used}/32762 bytes, BG CHR 256/256!)")
-    print("  Weapons (Chest): [T] Rapid Torp | [S] 3-Spread | [M] Giant Missile | [O] Mini Helper Sub | [L] Repel Searchlight")
-    print("  Super (Fuel=3+B): Instant Shockwave Bomb + 4-second Giant Piercing Mega Laser!")
-    print("  Formations:      7-fish high-speed shmup squadrons (Sine Snake / V-Wedge / Double-Row Dive)")
+    print("  Demoscene Reef:  6502 procedural evolving coral terraces + 4 color worlds + live palette shimmer!")
+    print("  Creatures/Ink:   Procedural bioluminescent morphs + Ink-Spraying Squid + 7-fish shmup formations!")
+    print("  Chests/Weapons:  Sunken Seabed Chests (Y=176, dive to grab!) -> [T/S/M/O/L] + Fuel=3+B Bomb+MegaLaser!")
 
 
 if __name__ == "__main__":

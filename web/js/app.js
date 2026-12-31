@@ -16,7 +16,7 @@ import {
 } from "./cartpack.js?v=30";
 import { isZipBytes, extractZipEntries } from "./zip.js?v=30";
 import { crc32 } from "./fm1ota.js";
-import { WEB_I18N } from "./i18n.js?v=39";
+import { WEB_I18N } from "./i18n.js?v=40";
 import { FM1Showcase3D } from "./showcase3d.js?v=30";
 import { initOceanStage } from "./ocean_stage.js?v=30";
 
@@ -1177,7 +1177,7 @@ async function loadBuiltinDemo(url, fileName, displayTitle, msgKey = "demo_loade
       if ($("dropzone")) $("dropzone").scrollIntoView({ behavior: "smooth", block: "nearest" });
       return;
     }
-    const resp = await fetch(`${url}?v=39`);
+    const resp = await fetch(`${url}?v=41`);
     if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
     const bytes = new Uint8Array(await resp.arrayBuffer());
     const added = addRomBytes(bytes, fileName);
